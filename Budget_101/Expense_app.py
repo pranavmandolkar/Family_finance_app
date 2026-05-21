@@ -3623,6 +3623,7 @@ else:
                     write_file_to_s3(username, 'all_processed_transactions.csv', csv_out)
 
                     st.success("Aggregated transactions updated without duplicates (same bank & new file dates only).")
+                    load_all_transaction_data.clear()
                     st.rerun()
                 except Exception as e:
                     st.error(f"Failed to process uploaded file: {e}")
