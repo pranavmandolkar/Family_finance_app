@@ -124,7 +124,7 @@ def login_page():
 
         # Button to continue to the app
         st.markdown("---")
-        if st.button("Continue to Expense Tracker", type="primary", use_container_width=True):
+        if st.button("Continue to Expense Tracker", type="primary", width="stretch"):
             st.session_state.show_main_app = True
             st.rerun()
 

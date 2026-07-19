@@ -992,14 +992,15 @@ st.markdown("""
 <style>
 /* ── Metric cards ── */
 [data-testid="metric-container"] {
-    background: #f8f9fb;
-    border: 1px solid #e2e6ea;
+    background: rgba(128,128,128,.08);
+    border: 1px solid rgba(128,128,128,.3);
     border-radius: 12px;
     padding: 16px 20px;
     box-shadow: 0 1px 4px rgba(0,0,0,.06);
 }
 [data-testid="stMetricValue"] { font-size: 1.5rem !important; font-weight: 700; }
-[data-testid="stMetricLabel"] { font-size: .82rem !important; color: #6c757d; font-weight: 500; }
+[data-testid="stMetricLabel"] { font-size: .82rem !important; opacity: .75; font-weight: 500; }
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] { font-size: 1rem !important; opacity: 1; font-weight: 600; }
 
 /* ── Buttons ── */
 .stButton > button {
@@ -1014,45 +1015,48 @@ st.markdown("""
 .stButton > button[kind="primary"]:hover { background: #3550d3; }
 
 /* ── Sidebar ── */
-[data-testid="stSidebar"] { background: #f4f6fa; border-right: 1px solid #e2e6ea; }
-[data-testid="stSidebar"] [data-testid="stHeader"] { color: #2b2d42; font-weight: 700; }
+/* Lightens the sidebar a touch relative to whatever the active theme's
+   background is, via a translucent white overlay, instead of a hardcoded
+   hex color that only looked right in light mode. */
+[data-testid="stSidebar"] { box-shadow: inset 0 0 0 2000px rgba(255,255,255,.06); border-right: 1px solid rgba(128,128,128,.3); }
+[data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { font-weight: 700 !important; }
 
 /* ── Tabs ── */
-.stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 2px solid #e2e6ea; }
+.stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 2px solid rgba(128,128,128,.3); }
 .stTabs [data-baseweb="tab"] {
     border-radius: 8px 8px 0 0;
     padding: 8px 18px;
     font-weight: 500;
-    color: #6c757d;
+    opacity: .75;
     background: transparent;
 }
 .stTabs [aria-selected="true"] {
     background: #4361ee !important;
     color: white !important;
     font-weight: 600;
+    opacity: 1;
 }
 
 /* ── Dataframe ── */
-[data-testid="stDataFrame"] { border-radius: 10px; overflow: hidden; border: 1px solid #e2e6ea; }
+[data-testid="stDataFrame"] { border-radius: 10px; overflow: hidden; border: 1px solid rgba(128,128,128,.3); }
 
 /* ── Expander ── */
 .streamlit-expanderHeader {
     font-weight: 600;
     font-size: .95rem;
-    background: #f8f9fb;
+    background: rgba(128,128,128,.08);
     border-radius: 8px;
 }
 
 /* ── Forms ── */
 [data-testid="stForm"] {
-    background: #f8f9fb;
+    background: rgba(128,128,128,.08);
     border-radius: 12px;
     padding: 16px;
-    border: 1px solid #e2e6ea;
+    border: 1px solid rgba(128,128,128,.3);
 }
 
 /* ── Section headers ── */
-h2, h3 { color: #2b2d42 !important; }
 h3 { font-size: 1.05rem !important; letter-spacing: .01em; }
 
 /* ── Progress bar ── */
@@ -1268,7 +1272,7 @@ else:
             col1, col2 = st.columns([4, 1])
 
             with col1:
-                st.dataframe(income_data, use_container_width=True, hide_index=True)
+                st.dataframe(income_data, width="stretch", hide_index=True)
 
             with col2:
                 st.write("### Actions")
@@ -1491,7 +1495,7 @@ else:
             col1, col2 = st.columns([4, 1])
 
             with col1:
-                st.dataframe(recurring_payments, use_container_width=True, hide_index=True)
+                st.dataframe(recurring_payments, width="stretch", hide_index=True)
 
             with col2:
                 st.write("### Actions")
@@ -1716,7 +1720,7 @@ else:
             st.write("### Current Monthly Budget Items")
             colb1, colb2 = st.columns([4,1])
             with colb1:
-                st.dataframe(monthly_budget_df, use_container_width=True, hide_index=True)
+                st.dataframe(monthly_budget_df, width="stretch", hide_index=True)
             with colb2:
                 st.write("### Actions")
                 budget_options = [f"{row['description']} (${row['amount']}) [{row['id']}]" for _, row in monthly_budget_df.iterrows()]
@@ -1865,7 +1869,7 @@ else:
             st.write("### One time adjustments Items")
             colb1, colb2 = st.columns([4, 1])
             with colb1:
-                st.dataframe(one_time_adj_df, use_container_width=True, hide_index=True)
+                st.dataframe(one_time_adj_df, width="stretch", hide_index=True)
             with colb2:
                 st.write("### Actions")
                 one_time_adj_options = [f"{row['description']} (${row['amount']}) [{row['id']}]" for _, row in
@@ -2217,7 +2221,7 @@ else:
             plot_bgcolor='rgba(0,0,0,0)'
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         # Income vs Expense Ratio Analysis
         st.subheader("Income vs Expense Ratio Analysis")
@@ -2241,7 +2245,7 @@ else:
 
         fig_pie.update_traces(textposition='inside', textinfo='percent+label')
 
-        st.plotly_chart(fig_pie, use_container_width=True)
+        st.plotly_chart(fig_pie, width="stretch")
 
         # Expense Breakdown by Category for the selected month
         if not expenses_only.empty:
@@ -2380,7 +2384,7 @@ else:
                     customdata=np.stack((combined['Expenses'], combined['Variance']), axis=-1)
                 )
 
-                st.plotly_chart(fig_bar, use_container_width=True)
+                st.plotly_chart(fig_bar, width="stretch")
                 st.caption('Variance = Budget - Expenses (positive means under budget)')
                 # ------------------------------------------------------------------------------
             else:
@@ -2438,7 +2442,7 @@ else:
             plot_bgcolor='rgba(0,0,0,0)'
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         # Summary statistics
         col1, col2, col3 = st.columns(3)
@@ -2574,7 +2578,7 @@ else:
                         hole=0.4
                     )
                     fig_pie.update_traces(textposition='inside', textinfo='percent+label')
-                    st.plotly_chart(fig_pie, use_container_width=True)
+                    st.plotly_chart(fig_pie, width="stretch")
 
                 with col2:
                     # Table showing category totals
@@ -2606,7 +2610,7 @@ else:
                 )
 
                 fig_sunburst.update_layout(margin=dict(t=30, b=0, l=0, r=0))
-                st.plotly_chart(fig_sunburst, use_container_width=True)
+                st.plotly_chart(fig_sunburst, width="stretch")
 
                 # Table with details
                 st.subheader("Category and Subcategory Details")
@@ -2623,7 +2627,7 @@ else:
                 # Show the table
                 st.dataframe(
                     display_df[['Enhanced_Category', 'Sub_Category', 'Amount', 'Percentage']],
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True
                 )
 
@@ -2664,7 +2668,7 @@ else:
             )
 
             fig_merchants.update_layout(yaxis={'categoryorder':'total ascending'})
-            st.plotly_chart(fig_merchants, use_container_width=True)
+            st.plotly_chart(fig_merchants, width="stretch")
         else:
             st.info("No transactions found for the selected time period.")
 
@@ -2692,7 +2696,7 @@ else:
             plot_bgcolor='rgba(0,0,0,0)'
         )
 
-        st.plotly_chart(fig_trend, use_container_width=True)
+        st.plotly_chart(fig_trend, width="stretch")
 
         # Year-over-year comparison if enough data is available
         expenses_only['Year'] = expenses_only['Date'].dt.year
@@ -2726,7 +2730,7 @@ else:
                 plot_bgcolor='rgba(0,0,0,0)'
             )
 
-            st.plotly_chart(fig_yoy, use_container_width=True)
+            st.plotly_chart(fig_yoy, width="stretch")
 
         # Day of week analysis
         st.subheader("Spending by Day of Week")
@@ -2745,7 +2749,7 @@ else:
             color='Day_of_Week'
         )
 
-        st.plotly_chart(fig_dow, use_container_width=True)
+        st.plotly_chart(fig_dow, width="stretch")
 
     with tab6:
         st.header("Category Comparison")
@@ -2821,7 +2825,7 @@ else:
             display_df['Difference'] = display_df['Difference'].map('${:,.2f}'.format)
             display_df['% Change'] = display_df['% Change'].map('{:+.1f}%'.format)
 
-            st.dataframe(display_df, use_container_width=True)
+            st.dataframe(display_df, width="stretch")
 
             # Prepare data for visualization with color coding
             plot_data = comparison_df.reset_index()
@@ -2846,7 +2850,7 @@ else:
                 plot_bgcolor='rgba(0,0,0,0)'
             )
 
-            st.plotly_chart(fig_bar_compare, use_container_width=True)
+            st.plotly_chart(fig_bar_compare, width="stretch")
 
             # Significant changes analysis
             st.subheader("What Caused The Changes?")
@@ -2992,7 +2996,7 @@ else:
                 plot_bgcolor='rgba(0,0,0,0)'
             )
 
-            st.plotly_chart(fig_trend, use_container_width=True)
+            st.plotly_chart(fig_trend, width="stretch")
 
         else:
             st.info("You need at least two months of transaction data for comparison. Please add more transaction data.")
@@ -3050,7 +3054,7 @@ else:
             # Display the filtered transactions
             st.dataframe(
                 filtered_transactions[['Date', 'Description', 'Category', 'Enhanced_Category', 'Sub_Category', 'Amount', 'Bank']],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True
             )
 
@@ -3101,7 +3105,7 @@ else:
                 if not vendor_rules.empty:
                     st.dataframe(
                         vendor_rules,
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True
                     )
 
@@ -3237,7 +3241,7 @@ else:
                     # Display table with manual mappings
                     st.dataframe(
                         manual_categories,
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True
                     )
 
@@ -3409,7 +3413,7 @@ else:
                         # Show similar transactions
                         similar_display = similar_trans[['Description', 'Enhanced_Category', 'Sub_Category', 'Amount', 'Date']]
                         similar_display = similar_display.rename(columns={'Enhanced_Category': 'Category'})
-                        st.dataframe(similar_display, use_container_width=True, hide_index=True)
+                        st.dataframe(similar_display, width="stretch", hide_index=True)
                     else:
                         st.info("No similar transactions found in your data.")
 
@@ -3494,7 +3498,7 @@ else:
                                                              "Transaction Type"])
 
                     st.write("Preview of the uploaded file:")
-                    st.dataframe(df_preview.head(5), use_container_width=True)
+                    st.dataframe(df_preview.head(5), width="stretch")
                 except Exception as e:
                     st.error(f"Error reading the CSV file: {str(e)}")
                     st.stop()
