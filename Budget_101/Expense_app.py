@@ -365,7 +365,7 @@ def load_all_transaction_data(username):
                 combined_df[col] = None if col not in ['Amount', 'Is_Return'] else (0 if col == 'Amount' else False)
 
         # Normalize/convert types
-        combined_df['Date'] = pd.to_datetime(combined_df['Date'], errors='coerce')
+        combined_df['Date'] = pd.to_datetime(combined_df['Date'], format='mixed', errors='coerce')
         combined_df['Amount'] = pd.to_numeric(combined_df['Amount'], errors='coerce')
         combined_df['Is_Return'] = combined_df['Is_Return'].fillna(False).astype(bool)
 
@@ -708,6 +708,133 @@ def save_recurring_payments(df):
 
 RECURRING_CATEGORIES_DEFAULT = ["Day care", "India", "Loan", "Mortgage", "Savings", "Utilities"]
 BUDGET_CATEGORIES_DEFAULT = ["Day care", "Dining", "Entertainment", "Healthcare", "India", "Loan", "Rent", "Shopping", "Transportation", "Utilities"]
+NET_WORTH_ACCOUNT_TYPES_DEFAULT = ["Savings", "401k", "Brokerage", "Real Estate", "Other"]
+NET_WORTH_OWNERS_DEFAULT = ["Me", "Partner"]
+NET_WORTH_BANKS_DEFAULT = []
+NET_WORTH_ACCOUNT_COLUMNS = ['id', 'bank_name', 'account_type', 'account_name', 'account_number', 'owner']
+
+# Function to load the managed dropdown values (bank names, account types, owners) used
+# when adding a net worth account, so the list of choices stays consistent over time.
+@st.cache_data(ttl=300, show_spinner=False)
+def load_net_worth_fields(username):
+    try:
+        file_content = read_file_from_s3(username, 'net_worth_fields.json')
+        if file_content is not None:
+            return json.loads(file_content)
+    except Exception as e:
+        print(f"Error loading net worth fields from S3: {str(e)}")
+    # First run: seed with the built-in defaults so they show up as regular,
+    # editable/deletable entries instead of being permanently hardcoded.
+    return {
+        "bank_names": list(NET_WORTH_BANKS_DEFAULT),
+        "account_types": list(NET_WORTH_ACCOUNT_TYPES_DEFAULT),
+        "owners": list(NET_WORTH_OWNERS_DEFAULT),
+    }
+
+def save_net_worth_fields(fields):
+    username = st.session_state.username
+    try:
+        from s3_utils import write_file_to_s3
+        write_file_to_s3(username, 'net_worth_fields.json', json.dumps(fields, indent=2))
+        load_net_worth_fields.clear()
+    except Exception as e:
+        print(f"Error saving net worth fields to S3: {str(e)}")
+
+def render_net_worth_field_manager(plural_label, field_key, account_col, nw_fields, nw_accounts):
+    """Add/rename/delete UI for one managed dropdown list (bank names, account types, or owners).
+
+    Renaming cascades to existing accounts using that value; deleting only removes it
+    from the dropdown going forward (existing accounts keep whatever value they had).
+    """
+    values = sorted(nw_fields.get(field_key, []))
+    st.write(f"**{plural_label}**")
+    st.write(", ".join(values) if values else "_None yet_")
+
+    new_val = st.text_input(f"New {plural_label[:-1].lower()}", key=f"new_nw_{field_key}_input")
+    if st.button("Add", key=f"add_nw_{field_key}_btn"):
+        if new_val and new_val not in values:
+            nw_fields.setdefault(field_key, []).append(new_val)
+            save_net_worth_fields(nw_fields)
+            st.success(f"Added: {new_val}")
+            st.rerun()
+        elif new_val:
+            st.warning(f"'{new_val}' already exists.")
+
+    if values:
+        selected = st.selectbox("Edit/delete existing", options=values, key=f"edit_nw_{field_key}_select")
+        renamed = st.text_input("Rename to", value=selected, key=f"rename_nw_{field_key}_input")
+        col_rename, col_delete = st.columns(2)
+        with col_rename:
+            if st.button("Rename", key=f"rename_nw_{field_key}_btn"):
+                if renamed and renamed != selected:
+                    nw_fields[field_key] = [renamed if v == selected else v for v in values]
+                    save_net_worth_fields(nw_fields)
+                    if not nw_accounts.empty:
+                        matches = nw_accounts[account_col] == selected
+                        if matches.any():
+                            nw_accounts.loc[matches, account_col] = renamed
+                            save_net_worth_accounts(nw_accounts)
+                    st.success(f"Renamed '{selected}' to '{renamed}'")
+                    st.rerun()
+        with col_delete:
+            if st.button("Delete", key=f"delete_nw_{field_key}_btn"):
+                nw_fields[field_key] = [v for v in values if v != selected]
+                save_net_worth_fields(nw_fields)
+                st.success(f"Deleted: {selected}")
+                st.rerun()
+
+# Function to load net worth accounts (registry of accounts, one row per account)
+@st.cache_data(ttl=300, show_spinner=False)
+def load_net_worth_accounts(username):
+    try:
+        file_content = read_file_from_s3(username, 'net_worth_accounts.csv')
+        if file_content is not None:
+            df = pd.read_csv(StringIO(file_content), dtype={'account_number': str})
+            if 'id' not in df.columns:
+                df['id'] = [f"acct_{i}" for i in range(len(df))]
+                save_net_worth_accounts(df)
+            for col in NET_WORTH_ACCOUNT_COLUMNS:
+                if col not in df.columns:
+                    df[col] = ''
+            return df
+    except Exception as e:
+        print(f"Error loading net worth accounts from S3: {str(e)}")
+    return pd.DataFrame(columns=NET_WORTH_ACCOUNT_COLUMNS)
+
+def save_net_worth_accounts(df):
+    username = st.session_state.username
+    try:
+        csv_content = df.to_csv(index=False)
+        from s3_utils import write_file_to_s3
+        write_file_to_s3(username, 'net_worth_accounts.csv', csv_content)
+        load_net_worth_accounts.clear()
+    except Exception as e:
+        print(f"Error saving net worth accounts to S3: {str(e)}")
+
+# Function to load net worth balances (one row per account per month)
+@st.cache_data(ttl=300, show_spinner=False)
+def load_net_worth_balances(username):
+    try:
+        file_content = read_file_from_s3(username, 'net_worth_balances.csv')
+        if file_content is not None:
+            df = pd.read_csv(StringIO(file_content))
+            if 'id' not in df.columns:
+                df['id'] = [f"bal_{i}" for i in range(len(df))]
+                save_net_worth_balances(df)
+            return df
+    except Exception as e:
+        print(f"Error loading net worth balances from S3: {str(e)}")
+    return pd.DataFrame(columns=['id', 'account_id', 'month', 'balance'])
+
+def save_net_worth_balances(df):
+    username = st.session_state.username
+    try:
+        csv_content = df.to_csv(index=False)
+        from s3_utils import write_file_to_s3
+        write_file_to_s3(username, 'net_worth_balances.csv', csv_content)
+        load_net_worth_balances.clear()
+    except Exception as e:
+        print(f"Error saving net worth balances to S3: {str(e)}")
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -1247,7 +1374,8 @@ else:
     expenses_only = filter_expenses_only(enhanced_transactions)
 
     # Create a tab for category management
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+    tab_networth, tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+        "Net Worth",
         "Inputs",
         "Financial Overview",
         "Monthly Expense Summary",
@@ -1256,6 +1384,245 @@ else:
         "Category Comparison",
         "App Data"
     ])
+
+    with tab_networth:
+        st.header("Net Worth")
+
+        nw_overview_tab, nw_manage_tab = st.tabs(["Net Worth", "Manage Inputs"])
+
+        with nw_overview_tab:
+            nw_accounts = load_net_worth_accounts(st.session_state.username)
+            nw_balances = load_net_worth_balances(st.session_state.username)
+
+            if nw_accounts.empty or nw_balances.empty:
+                st.info("Add accounts and balances in the 'Manage Inputs' tab to see your net worth over time.")
+            else:
+                merged = nw_balances.merge(nw_accounts, left_on='account_id', right_on='id', suffixes=('', '_acct'))
+                merged['month'] = pd.to_datetime(merged['month'])
+                merged = merged.sort_values('month')
+
+                # Fixed-order categorical palette (colorblind-validated) - assigned by
+                # entity name so a given bank/type/owner keeps the same color everywhere.
+                NW_PALETTE = ["#2a78d6", "#008300", "#e87ba4", "#eda100",
+                              "#1baf7a", "#eb6834", "#4a3aa7", "#e34948"]
+
+                def nw_color_map(categories):
+                    cats = sorted({str(c) for c in categories})
+                    return {c: NW_PALETTE[i] if i < len(NW_PALETTE) else "#898781"
+                            for i, c in enumerate(cats)}
+
+                def nw_bucket(account_type):
+                    t = str(account_type).lower()
+                    return "Retirement (401k / Roth)" if ('401k' in t or 'ira' in t or 'roth' in t) \
+                        else "Investments & Savings"
+
+                # Each account's most recent recorded balance, regardless of month -
+                # this is "as of today", not scoped to a chart period.
+                latest_snapshot = merged.groupby('account_id', as_index=False).last()
+                latest_snapshot['bucket'] = latest_snapshot['account_type'].apply(nw_bucket)
+
+                total_nw = latest_snapshot['balance'].sum()
+                retirement_total = latest_snapshot.loc[
+                    latest_snapshot['bucket'] == "Retirement (401k / Roth)", 'balance'].sum()
+                invest_total = total_nw - retirement_total
+
+                st.markdown("#### Total Net Worth")
+                kpi_cols = st.columns(3)
+                with kpi_cols[0]:
+                    with st.container(border=True):
+                        st.metric("Total Net Worth", f"${total_nw:,.0f}")
+                with kpi_cols[1]:
+                    with st.container(border=True):
+                        st.metric("Investments & Savings", f"${invest_total:,.0f}")
+                        st.caption(f"{invest_total / total_nw * 100:.0f}% of total" if total_nw else "")
+                with kpi_cols[2]:
+                    with st.container(border=True):
+                        st.metric("Retirement (401k / Roth)", f"${retirement_total:,.0f}")
+                        st.caption(f"{retirement_total / total_nw * 100:.0f}% of total" if total_nw else "")
+
+                st.divider()
+                st.markdown("#### Breakdown")
+                bank_tab, type_tab, owner_tab = st.tabs(["By Bank", "By Account Type", "By Owner"])
+                for tab, dim_col, dim_label in [(bank_tab, 'bank_name', 'Bank'),
+                                                 (type_tab, 'account_type', 'Account Type'),
+                                                 (owner_tab, 'owner', 'Owner')]:
+                    with tab:
+                        grouped = latest_snapshot.groupby(dim_col, as_index=False)['balance'].sum() \
+                            .sort_values('balance', ascending=False)
+                        cmap = nw_color_map(grouped[dim_col])
+                        chart_col, table_col = st.columns([2, 1])
+                        with chart_col:
+                            fig_pie = px.pie(grouped, names=dim_col, values='balance', hole=0.55,
+                                              color=dim_col, color_discrete_map=cmap)
+                            fig_pie.update_traces(textinfo='percent+label', textposition='outside')
+                            fig_pie.update_layout(showlegend=True, margin=dict(t=10, b=10))
+                            st.plotly_chart(fig_pie, width="stretch")
+                        with table_col:
+                            table = grouped.rename(columns={dim_col: dim_label, 'balance': 'Balance'})
+                            table['Balance'] = table['Balance'].map(lambda v: f"${v:,.0f}")
+                            st.dataframe(table, hide_index=True, width="stretch")
+
+                st.divider()
+                st.markdown("#### Trend")
+                view_freq = st.radio("View", ["Monthly", "Yearly"], horizontal=True, key="nw_view_freq")
+                merged['period'] = merged['month'].dt.to_period('M' if view_freq == "Monthly" else 'Y').dt.to_timestamp()
+
+                # Net worth is a snapshot, not a flow: take each account's last known balance
+                # within a period rather than summing every balance entry recorded in it
+                # (summing would double-count an account across the months of a year).
+                per_account_period = merged.groupby(['account_id', 'period'], as_index=False).agg(
+                    balance=('balance', 'last'), owner=('owner', 'last'), account_type=('account_type', 'last'))
+
+                totals_by_owner = per_account_period.groupby(['period', 'owner'])['balance'].sum().reset_index()
+                totals_overall = per_account_period.groupby('period')['balance'].sum().reset_index()
+                totals_overall['owner'] = 'Total'
+                combined = pd.concat([totals_overall, totals_by_owner], ignore_index=True)
+
+                owner_cmap = nw_color_map(per_account_period['owner'])
+                owner_cmap['Total'] = "#0b0b0b"
+                fig = px.line(combined, x='period', y='balance', color='owner', markers=True,
+                              color_discrete_map=owner_cmap, title=f"Net Worth Over Time ({view_freq})")
+                st.plotly_chart(fig, width="stretch")
+
+                type_cmap = nw_color_map(per_account_period['account_type'])
+                by_type = per_account_period.groupby(['period', 'account_type'])['balance'].sum().reset_index()
+                fig_type = px.bar(by_type, x='period', y='balance', color='account_type',
+                                 color_discrete_map=type_cmap,
+                                 title=f"Net Worth by Account Type ({view_freq})", barmode='stack')
+                st.plotly_chart(fig_type, width="stretch")
+
+        with nw_manage_tab:
+            nw_fields = load_net_worth_fields(st.session_state.username)
+            nw_accounts = load_net_worth_accounts(st.session_state.username)
+            nw_balances = load_net_worth_balances(st.session_state.username)
+
+            with st.expander("Manage Dropdown Values"):
+                col_bank, col_type, col_owner = st.columns(3)
+
+                with col_bank:
+                    render_net_worth_field_manager("Bank Names", "bank_names", "bank_name", nw_fields, nw_accounts)
+
+                with col_type:
+                    render_net_worth_field_manager("Account Types", "account_types", "account_type", nw_fields, nw_accounts)
+
+                with col_owner:
+                    render_net_worth_field_manager("Owners", "owners", "owner", nw_fields, nw_accounts)
+
+            st.subheader("Accounts")
+
+            if not nw_accounts.empty:
+                # Latest month each account has a balance for, so it's obvious at a
+                # glance which accounts are overdue for a new entry.
+                if not nw_balances.empty:
+                    last_bal = nw_balances.sort_values('month').groupby('account_id', as_index=False).agg(
+                        last_month=('month', 'last'), last_balance=('balance', 'last'))
+                else:
+                    last_bal = pd.DataFrame(columns=['account_id', 'last_month', 'last_balance'])
+
+                accounts_display = nw_accounts.merge(last_bal, left_on='id', right_on='account_id', how='left')
+                accounts_display['Last Balance Entered'] = accounts_display['last_month'].apply(
+                    lambda m: pd.to_datetime(m).strftime('%b %Y') if pd.notna(m) else 'No entries yet')
+                accounts_display['Last Balance Amount'] = accounts_display['last_balance'].apply(
+                    lambda v: f"${v:,.0f}" if pd.notna(v) else '—')
+                accounts_display = accounts_display.rename(columns={
+                    'bank_name': 'Bank Name', 'account_type': 'Account Type', 'account_name': 'Account Name',
+                    'account_number': 'Account Number', 'owner': 'Owner'})
+                st.dataframe(accounts_display[['Bank Name', 'Account Type', 'Account Name', 'Account Number',
+                                                'Owner', 'Last Balance Entered', 'Last Balance Amount']],
+                             hide_index=True, width="stretch")
+                manage_options = [f"{row['bank_name']} - {row['account_name']} ({row['owner']}) [{row['id']}]"
+                                  for _, row in nw_accounts.iterrows()]
+                manage_selected = st.selectbox("Select account to edit or delete", options=manage_options,
+                                                key="nw_acct_manage_select")
+                manage_id = manage_selected.split('[')[-1].strip(']')
+                selected_row = nw_accounts[nw_accounts['id'] == manage_id].iloc[0]
+
+                with st.expander("Edit Account"):
+                    bank_options = sorted(nw_fields.get("bank_names", []))
+                    type_options = sorted(nw_fields.get("account_types", []))
+                    owner_options = sorted(nw_fields.get("owners", []))
+                    with st.form(f"nw_edit_account_form_{manage_id}"):
+                        edit_bank_name = st_free_text_select(
+                            "Bank Name", bank_options,
+                            index=bank_options.index(selected_row['bank_name']) if selected_row['bank_name'] in bank_options else None,
+                            key=f"nw_edit_bank_select_{manage_id}")
+                        edit_account_type = st_free_text_select(
+                            "Account Type", type_options,
+                            index=type_options.index(selected_row['account_type']) if selected_row['account_type'] in type_options else None,
+                            key=f"nw_edit_type_select_{manage_id}")
+                        edit_account_name = st.text_input("Account Name", value=selected_row['account_name'],
+                                                           key=f"nw_edit_account_name_{manage_id}")
+                        edit_account_number = st.text_input("Account Number", value=selected_row['account_number'],
+                                                             key=f"nw_edit_account_number_{manage_id}")
+                        edit_owner = st_free_text_select(
+                            "Owner", owner_options,
+                            index=owner_options.index(selected_row['owner']) if selected_row['owner'] in owner_options else None,
+                            key=f"nw_edit_owner_select_{manage_id}")
+                        if st.form_submit_button("Save Changes") and edit_account_name and edit_bank_name and edit_owner:
+                            nw_accounts.loc[nw_accounts['id'] == manage_id,
+                                             ['bank_name', 'account_type', 'account_name', 'account_number', 'owner']] = \
+                                [edit_bank_name, edit_account_type, edit_account_name, edit_account_number, edit_owner]
+                            save_net_worth_accounts(nw_accounts)
+                            st.success(f"Updated account: {edit_account_name}")
+                            st.rerun()
+
+                if st.button("Delete Account", key="nw_acct_delete_btn"):
+                    nw_accounts = nw_accounts[nw_accounts['id'] != manage_id]
+                    save_net_worth_accounts(nw_accounts)
+                    remaining_balances = load_net_worth_balances(st.session_state.username)
+                    remaining_balances = remaining_balances[remaining_balances['account_id'] != manage_id]
+                    save_net_worth_balances(remaining_balances)
+                    st.success("Account deleted")
+                    st.rerun()
+
+            with st.form("nw_add_account_form"):
+                st.write("Add Account")
+                bank_name = st_free_text_select("Bank Name", sorted(nw_fields.get("bank_names", [])), key="nw_bank_select")
+                account_type = st_free_text_select("Account Type", sorted(nw_fields.get("account_types", [])),
+                                                     key="nw_type_select")
+                account_name = st.text_input("Account Name")
+                account_number = st.text_input("Account Number")
+                owner = st_free_text_select("Owner", sorted(nw_fields.get("owners", [])), key="nw_owner_select")
+                if st.form_submit_button("Add Account") and account_name and bank_name and owner:
+                    new_id = f"acct_{len(nw_accounts) + 1}" if not nw_accounts.empty else "acct_0"
+                    new_account = pd.DataFrame({
+                        'id': [new_id], 'bank_name': [bank_name], 'account_type': [account_type],
+                        'account_name': [account_name], 'account_number': [account_number], 'owner': [owner]
+                    })
+                    nw_accounts = pd.concat([nw_accounts, new_account], ignore_index=True)
+                    save_net_worth_accounts(nw_accounts)
+                    st.success(f"Added account: {account_name}")
+                    st.rerun()
+
+            st.divider()
+            st.subheader("Monthly Balances")
+            if nw_accounts.empty:
+                st.info("Add an account above before entering balances.")
+            else:
+                nw_accounts = nw_accounts.copy()
+                nw_accounts['display_label'] = nw_accounts['bank_name'] + " - " + nw_accounts['account_name']
+
+                bal_month = st.date_input("Month", value=datetime.now().replace(day=1), key="nw_balance_month")
+                month_str = bal_month.strftime('%Y-%m-01')
+                acct_choice = st.selectbox("Account", options=nw_accounts['display_label'].tolist(), key="nw_balance_account")
+                acct_id = nw_accounts.loc[nw_accounts['display_label'] == acct_choice, 'id'].iloc[0]
+                existing = nw_balances[(nw_balances['account_id'] == acct_id) & (nw_balances['month'] == month_str)]
+                default_balance = float(existing['balance'].iloc[0]) if not existing.empty else 0.0
+                new_balance = st.number_input("Balance", min_value=0.0, format="%.2f", value=default_balance, key="nw_balance_input")
+                if st.button("Save Balance", key="nw_balance_save_btn"):
+                    nw_balances = nw_balances[~((nw_balances['account_id'] == acct_id) & (nw_balances['month'] == month_str))]
+                    new_id = f"bal_{len(nw_balances) + 1}"
+                    new_balance_row = pd.DataFrame({'id': [new_id], 'account_id': [acct_id], 'month': [month_str], 'balance': [new_balance]})
+                    nw_balances = pd.concat([nw_balances, new_balance_row], ignore_index=True)
+                    save_net_worth_balances(nw_balances)
+                    st.success(f"Saved balance for {acct_choice} - {month_str}")
+                    st.rerun()
+
+                if not nw_balances.empty:
+                    st.write("### All Balances")
+                    display_bal = nw_balances.merge(nw_accounts[['id', 'display_label']], left_on='account_id', right_on='id')
+                    display_bal = display_bal.rename(columns={'display_label': 'account'})
+                    st.dataframe(display_bal[['month', 'account', 'balance']].sort_values('month'), hide_index=True, width="stretch")
 
     with tab1:
         st.header("Inputs")
