@@ -77,7 +77,6 @@ def read_file_from_s3(username, file_name):
         return content
     except ClientError as e:
         if e.response['Error']['Code'] == 'NoSuchKey':
-            print(f"File not found in S3: {s3_path}")
             return None
         else:
             print(f"Error reading from S3: {e}")
