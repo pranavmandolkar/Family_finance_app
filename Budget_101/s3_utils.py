@@ -93,6 +93,16 @@ def write_file_to_s3(username, file_name, content):
         Body=content.encode('utf-8')
     )
 
+# Delete a file from S3
+def delete_file_from_s3(username, file_name):
+    s3_client = get_s3_client()
+    s3_path = f"{username}/user_transactions_data/{file_name}"
+    try:
+        s3_client.delete_object(Bucket=BUCKET_NAME, Key=s3_path)
+    except ClientError as e:
+        print(f"Error deleting from S3: {e}")
+        raise
+
 # Read JSON from S3
 def read_json_from_s3(username, file_name):
     content = read_file_from_s3(username, file_name)

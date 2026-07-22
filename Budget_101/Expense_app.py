@@ -23,15 +23,23 @@ if not st.session_state.authenticated or not st.session_state.show_main_app:
     st.stop()  # Stop execution here if showing login page
 
 # Continue with main app if authenticated
+from simplefin_client import exchange_setup_token, fetch_accounts, sanitize_csv_field, SimpleFINError
+from simplefin_store import (
+    save_simplefin_link, load_simplefin_link, delete_simplefin_link,
+    get_last_sync, set_last_sync,
+    load_simplefin_account_settings, save_simplefin_account_settings,
+)
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import glob
 import plotly.express as px
 import plotly.graph_objects as go
 import calendar
+import difflib
 from PIL import Image
 import numpy as np
 import re
@@ -355,14 +363,15 @@ def load_all_transaction_data(username):
         # Attempt to read the combined processed transactions file from S3
         combined_df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv")
         if combined_df is None or combined_df.empty:
-            return pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Is_Return'])
+            return pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Account', 'Is_Return'])
 
         # Ensure proper dtypes and columns
-        columns_to_keep = ['Date', 'Description', 'Category', 'Amount', 'Bank', 'Is_Return']
-        # Some banks may not have Category/Is_Return; enforce presence
+        columns_to_keep = ['Date', 'Description', 'Category', 'Amount', 'Bank', 'Account', 'Is_Return']
+        # Some banks may not have Category/Account/Is_Return; enforce presence
         for col in columns_to_keep:
             if col not in combined_df.columns:
                 combined_df[col] = None if col not in ['Amount', 'Is_Return'] else (0 if col == 'Amount' else False)
+        combined_df['Account'] = combined_df['Account'].fillna('')
 
         # Normalize/convert types
         combined_df['Date'] = pd.to_datetime(combined_df['Date'], format='mixed', errors='coerce')
@@ -375,7 +384,144 @@ def load_all_transaction_data(username):
         return combined_df
     except Exception as e:
         print(f"Error loading aggregated transactions: {e}")
-        return pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Is_Return'])
+        return pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Account', 'Is_Return'])
+
+
+def load_bank_aliases(username):
+    """Persistent {old_bank_label: new_bank_label} map, so a rename made via
+    rename_bank_in_transactions sticks for transactions synced/uploaded later —
+    not just the historical rows that already existed at rename time."""
+    try:
+        content = read_file_from_s3(username, 'bank_label_aliases.json')
+        if content:
+            return json.loads(content)
+    except Exception as e:
+        print(f"Error loading bank label aliases from S3: {e}")
+    return {}
+
+
+def save_bank_aliases(username, aliases):
+    from s3_utils import write_file_to_s3
+    try:
+        write_file_to_s3(username, 'bank_label_aliases.json', json.dumps(aliases, indent=2))
+    except Exception as e:
+        print(f"Error saving bank label aliases to S3: {e}")
+
+
+def merge_transactions_into_all(username, new_df, bank_name):
+    """Categorize, dedupe, and merge new_df into the user's aggregated
+    all_processed_transactions.csv. Shared by manual CSV upload and SimpleFIN
+    sync so both sources use one dedup implementation.
+
+    new_df columns: ['Date', 'Description', 'Category', 'Amount', 'Bank', 'Is_Return'],
+    plus an optional 'Account' (specific account name, e.g. distinguishing two
+    SimpleFIN accounts at the same bank_name/org) — defaults to '' if absent.
+    """
+    from s3_utils import write_file_to_s3
+    if 'Account' not in new_df.columns:
+        new_df = new_df.copy()
+        new_df['Account'] = ''
+
+    aliases = load_bank_aliases(username)
+    if aliases:
+        new_df = new_df.copy()
+        new_df['Bank'] = new_df['Bank'].replace(aliases)
+        bank_name = aliases.get(bank_name, bank_name)
+
+    processed_df = enhanced_categorize_transactions(new_df)
+
+    existing_df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv")
+    if existing_df is None or existing_df.empty:
+        existing_df = pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Account', 'Is_Return'])
+
+    if 'Date' in existing_df.columns and not existing_df.empty:
+        existing_df['Date'] = pd.to_datetime(existing_df['Date'], errors='coerce').dt.date
+
+    dedup_keys = ['Date', 'Description', 'Amount', 'Bank', 'Account']
+    for m in dedup_keys:
+        missing_default = '' if m == 'Account' else None
+        if m not in processed_df.columns:
+            processed_df[m] = missing_default
+        if m not in existing_df.columns:
+            existing_df[m] = missing_default
+    existing_df['Account'] = existing_df['Account'].fillna('').astype(str)
+    processed_df['Account'] = processed_df['Account'].fillna('').astype(str)
+
+    new_dates = set(processed_df['Date'].dropna().tolist())
+    if bank_name is not None and len(new_dates) > 0:
+        existing_subset = existing_df[(existing_df['Bank'] == bank_name) & (existing_df['Date'].isin(new_dates))]
+    else:
+        existing_subset = pd.DataFrame(columns=existing_df.columns)
+
+    if not existing_subset.empty:
+        existing_keys = existing_subset[dedup_keys].drop_duplicates()
+        merged = processed_df.merge(existing_keys, on=dedup_keys, how='left', indicator=True)
+        unique_processed_df = merged[merged['_merge'] == 'left_only'].drop(columns=['_merge'])
+    else:
+        unique_processed_df = processed_df
+
+    concat_df = pd.concat([existing_df, unique_processed_df], ignore_index=True)
+    concat_df = concat_df.sort_values(by=['Date', 'Bank', 'Amount', 'Description']).reset_index(drop=True)
+
+    csv_out = concat_df.to_csv(index=False)
+    write_file_to_s3(username, 'all_processed_transactions.csv', csv_out)
+    load_all_transaction_data.clear()
+
+
+def remove_account_transactions(username, bank, account):
+    """Delete rows tagged with this exact (Bank, Account) pair — used when a
+    SimpleFIN account's Transactions routing is turned off, so it disappears
+    from the Transactions tables the same way disabling Net Worth already
+    removes an account/balance row, instead of leftover history sticking
+    around forever regardless of the toggle."""
+    from s3_utils import write_file_to_s3
+    df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv")
+    if df is None or df.empty or 'Bank' not in df.columns or 'Account' not in df.columns:
+        return 0
+    mask = (df['Bank'] == bank) & (df['Account'] == account)
+    removed = int(mask.sum())
+    if removed == 0:
+        return 0
+    df = df[~mask]
+    write_file_to_s3(username, 'all_processed_transactions.csv', df.to_csv(index=False))
+    load_all_transaction_data.clear()
+    return removed
+
+
+def rename_bank_in_transactions(username, old_bank, new_bank):
+    """Relabel every transaction tagged old_bank as new_bank, then drop exact
+    duplicates this creates (e.g. old CSV history vs. a SimpleFIN import of the
+    same card under a different Bank label). Returns the number of duplicate
+    rows dropped.
+
+    Also persists old_bank -> new_bank as a standing alias (via save_bank_aliases)
+    so future syncs/uploads tagging transactions as old_bank get remapped too —
+    otherwise the next sync just recreates the duplicate under the original name.
+    """
+    from s3_utils import write_file_to_s3
+    aliases = load_bank_aliases(username)
+    aliases[old_bank] = new_bank
+    save_bank_aliases(username, aliases)
+
+    df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv")
+    if df is None or df.empty or 'Bank' not in df.columns:
+        return 0
+
+    mask = df['Bank'] == old_bank
+    if not mask.any():
+        return 0
+    df.loc[mask, 'Bank'] = new_bank
+
+    dedup_keys = [c for c in ['Date', 'Description', 'Amount', 'Bank'] if c in df.columns]
+    before = len(df)
+    df = df.drop_duplicates(subset=dedup_keys, keep='first')
+    dropped = before - len(df)
+
+    df = df.sort_values(by=['Date', 'Bank', 'Amount', 'Description']).reset_index(drop=True)
+    write_file_to_s3(username, 'all_processed_transactions.csv', df.to_csv(index=False))
+    load_all_transaction_data.clear()
+    return dropped
+
 
 def identify_related_refunds(df):
     """
@@ -469,10 +615,22 @@ def categorize_transactions(df):
 
     return categorized_df
 
+
+# Categories that represent transfers between the user's own accounts (e.g. a
+# credit card autopay debited from checking) rather than real spending. These
+# show up once SimpleFIN pulls every linked account's raw transactions, and
+# would otherwise double as a fake expense category.
+TRANSFER_CATEGORIES = {'Payments', 'Payment/Credit'}
+
 def filter_expenses_only(df):
-    """Filter to include only expenses (positive amounts) and exclude returns/credits."""
-    # Filter out returns and exclude transactions with zero or negative amounts
-    return df[(df['Amount'] > 0) & (~df['Is_Return'])].copy()
+    """Filter to include only expenses (positive amounts) and exclude returns/credits/transfers."""
+    # Filter out returns, zero/negative amounts, and inter-account transfers
+    is_transfer = pd.Series(False, index=df.index)
+    if 'Enhanced_Category' in df.columns:
+        is_transfer |= df['Enhanced_Category'].isin(TRANSFER_CATEGORIES)
+    if 'Category Group' in df.columns:
+        is_transfer |= df['Category Group'].isin(TRANSFER_CATEGORIES)
+    return df[(df['Amount'] > 0) & (~df['Is_Return']) & (~is_transfer)].copy()
 
 def load_vendor_rules():
     """Load vendor pattern rules for automatic categorization from the shared core_app_data folder."""
@@ -711,7 +869,16 @@ BUDGET_CATEGORIES_DEFAULT = ["Day care", "Dining", "Entertainment", "Healthcare"
 NET_WORTH_ACCOUNT_TYPES_DEFAULT = ["Savings", "401k", "Brokerage", "Real Estate", "Other"]
 NET_WORTH_OWNERS_DEFAULT = ["Me", "Partner"]
 NET_WORTH_BANKS_DEFAULT = []
-NET_WORTH_ACCOUNT_COLUMNS = ['id', 'bank_name', 'account_type', 'account_name', 'account_number', 'owner']
+NET_WORTH_ACCOUNT_COLUMNS = ['id', 'bank_name', 'account_type', 'account_name', 'account_number', 'owner',
+                             'source', 'simplefin_account_id']
+SIMPLEFIN_SYNC_STALENESS = timedelta(hours=4)
+# Without an explicit start-date, SimpleFIN Bridge servers fall back to their own
+# (often short, e.g. a few days) default transaction lookback — so real older
+# history can silently come back empty. Always ask for a wide window explicitly;
+# dedup makes re-fetching the same range on every sync harmless. 40 days stays
+# under the tightest recommended range we've seen from a provider so far (45
+# days) — if a provider warns of a lower cap than this, drop it further.
+SIMPLEFIN_TRANSACTION_LOOKBACK = timedelta(days=40)
 
 # Function to load the managed dropdown values (bank names, account types, owners) used
 # when adding a net worth account, so the list of choices stays consistent over time.
@@ -795,7 +962,13 @@ def load_net_worth_accounts(username):
                 save_net_worth_accounts(df)
             for col in NET_WORTH_ACCOUNT_COLUMNS:
                 if col not in df.columns:
-                    df[col] = ''
+                    df[col] = 'manual' if col == 'source' else ''
+            # Empty cells round-trip through CSV as NaN, not '' - normalize so
+            # truthiness checks (e.g. "does this account have a simplefin_account_id")
+            # behave consistently regardless of whether the column was just-added
+            # or read back from an existing file.
+            df['simplefin_account_id'] = df['simplefin_account_id'].fillna('').astype(str)
+            df['source'] = df['source'].fillna('manual').replace('', 'manual')
             return df
     except Exception as e:
         print(f"Error loading net worth accounts from S3: {str(e)}")
@@ -821,10 +994,12 @@ def load_net_worth_balances(username):
             if 'id' not in df.columns:
                 df['id'] = [f"bal_{i}" for i in range(len(df))]
                 save_net_worth_balances(df)
+            if 'source' not in df.columns:
+                df['source'] = 'manual'
             return df
     except Exception as e:
         print(f"Error loading net worth balances from S3: {str(e)}")
-    return pd.DataFrame(columns=['id', 'account_id', 'month', 'balance'])
+    return pd.DataFrame(columns=['id', 'account_id', 'month', 'balance', 'source'])
 
 def save_net_worth_balances(df):
     username = st.session_state.username
@@ -835,6 +1010,336 @@ def save_net_worth_balances(df):
         load_net_worth_balances.clear()
     except Exception as e:
         print(f"Error saving net worth balances to S3: {str(e)}")
+
+
+def run_simplefin_sync(username, force=False):
+    """Pull latest balances/transactions from SimpleFIN if linked and due for a sync.
+
+    Never raises: a sync failure degrades to a warning, leaving existing data and
+    manual entry untouched and usable.
+    """
+    try:
+        access_url = load_simplefin_link(username)
+        if access_url is None:
+            return  # not linked - manual entry is the only path, nothing to do
+
+        if not force:
+            if st.session_state.get("simplefin_synced_this_session"):
+                return
+            last_sync = get_last_sync(username)
+            if last_sync is not None and datetime.now(timezone.utc) - last_sync < SIMPLEFIN_SYNC_STALENESS:
+                st.session_state["simplefin_synced_this_session"] = True
+                return
+
+        try:
+            payload = fetch_accounts(access_url, start_date=datetime.now(timezone.utc) - SIMPLEFIN_TRANSACTION_LOOKBACK)
+        except SimpleFINError as e:
+            st.warning(f"SimpleFIN sync failed — showing last known data. You can still enter data manually. ({e})")
+            print(f"SimpleFIN sync error for {username}: {e}")
+            return
+
+        # SimpleFIN reports per-connection issues here (e.g. a newly-added account at your
+        # institution that this access token hasn't been granted yet) — surface verbatim
+        # rather than silently dropping the affected account.
+        sync_errors = list(payload.get("errors") or [])
+        for account in payload.get("accounts", []):
+            sync_errors.extend(account.get("errors") or [])
+        st.session_state["simplefin_last_sync_errors"] = sync_errors
+
+        nw_accounts = load_net_worth_accounts(username)
+        nw_balances = load_net_worth_balances(username)
+        account_settings = load_simplefin_account_settings(username)
+        month_str = datetime.now().strftime('%Y-%m-01')
+
+        for account in payload.get("accounts", []):
+            sf_id = account.get("id")
+            if not sf_id:
+                continue
+            org_name = sanitize_csv_field((account.get("org") or {}).get("name") or "SimpleFIN")
+            account_name = sanitize_csv_field(account.get("name") or sf_id)
+
+            # Per-account routing, user-editable in the SimpleFIN panel; defaults to
+            # both on (this account's original all-or-nothing behavior) until set.
+            routing = account_settings.get(sf_id, {})
+            net_worth_enabled = routing.get('net_worth', True)
+            transactions_enabled = routing.get('transactions', True)
+            account_settings[sf_id] = {
+                'name': account_name, 'org': org_name,
+                'net_worth': net_worth_enabled, 'transactions': transactions_enabled,
+            }
+
+            if net_worth_enabled:
+                existing = nw_accounts[nw_accounts['simplefin_account_id'] == sf_id]
+                if existing.empty:
+                    new_id = f"acct_sf_{sf_id}"
+                    new_row = pd.DataFrame({
+                        'id': [new_id], 'bank_name': [org_name], 'account_type': ['Other'],
+                        'account_name': [account_name], 'account_number': [''], 'owner': [''],
+                        'source': ['simplefin'], 'simplefin_account_id': [sf_id],
+                    })
+                    nw_accounts = pd.concat([nw_accounts, new_row], ignore_index=True)
+                    acct_id = new_id
+                else:
+                    acct_id = existing.iloc[0]['id']
+
+                try:
+                    balance = float(account.get("balance"))
+                except (TypeError, ValueError):
+                    balance = None
+                if balance is not None:
+                    nw_balances = nw_balances[~((nw_balances['account_id'] == acct_id) & (nw_balances['month'] == month_str))]
+                    new_bal_row = pd.DataFrame({
+                        'id': [f"bal_sf_{sf_id}_{month_str}"], 'account_id': [acct_id],
+                        'month': [month_str], 'balance': [balance], 'source': ['simplefin'],
+                    })
+                    nw_balances = pd.concat([nw_balances, new_bal_row], ignore_index=True)
+            else:
+                # Self-heal: drop any account/balance rows left over from before
+                # Net Worth was turned off for this account (e.g. toggled off in
+                # an earlier session before this cleanup existed).
+                stale = nw_accounts[nw_accounts['simplefin_account_id'] == sf_id]['id']
+                if not stale.empty:
+                    nw_accounts = nw_accounts[nw_accounts['simplefin_account_id'] != sf_id]
+                    nw_balances = nw_balances[~nw_balances['account_id'].isin(stale)]
+
+            if transactions_enabled:
+                transactions = account.get("transactions") or []
+                account_settings[sf_id]['last_tx_count'] = len(transactions)
+                if transactions:
+                    tx_df = pd.DataFrame({
+                        'Date': [pd.to_datetime(t.get("posted"), unit='s', errors='coerce') for t in transactions],
+                        'Description': [sanitize_csv_field(t.get("description") or "") for t in transactions],
+                        'Category': [None] * len(transactions),
+                        'Amount': [t.get("amount") for t in transactions],
+                        'Bank': [org_name] * len(transactions),
+                        'Account': [account_name] * len(transactions),
+                        'Is_Return': [False] * len(transactions),
+                    })
+                    tx_df['Amount'] = pd.to_numeric(tx_df['Amount'], errors='coerce')
+                    tx_df = tx_df.dropna(subset=['Date'])
+                    tx_df['Date'] = tx_df['Date'].dt.date
+                    if not tx_df.empty:
+                        merge_transactions_into_all(username, tx_df, org_name)
+            else:
+                account_settings[sf_id].pop('last_tx_count', None)
+                # Self-heal, mirroring the Net Worth side: drop any transaction rows a
+                # prior sync already merged in for this account before Transactions was
+                # turned off, using whatever Bank label they'd actually be stored under.
+                aliased_bank = load_bank_aliases(username).get(org_name, org_name)
+                remove_account_transactions(username, aliased_bank, account_name)
+
+        save_net_worth_accounts(nw_accounts)
+        save_net_worth_balances(nw_balances)
+        save_simplefin_account_settings(username, account_settings)
+        set_last_sync(username, datetime.now(timezone.utc))
+        st.session_state["simplefin_synced_this_session"] = True
+    except Exception as e:
+        # Belt-and-suspenders: never let a sync bug break the page.
+        st.warning("SimpleFIN sync failed — showing last known data. You can still enter data manually.")
+        print(f"Unexpected error during SimpleFIN sync for {username}: {e}")
+
+
+def render_simplefin_panel(username, label="SimpleFIN Bridge (automatic balances & transactions)", show_routing=True):
+    """Shared connect/status/Sync Now/Disconnect panel, reused on any tab that
+    cares whether this user's balances/transactions come from SimpleFIN.
+
+    Per-account Net Worth/Transactions routing is only editable where show_routing=True
+    (Net Worth tab) — it lives in one place so a checkbox change can't drift out of sync
+    with a duplicate control elsewhere.
+    """
+    with st.expander(label):
+        sf_link = load_simplefin_link(username)
+        if sf_link is None:
+            st.write(
+                "Connect a bank via [SimpleFIN Bridge](https://www.simplefin.org/) to automatically "
+                "sync balances and transactions. Manual entry/upload elsewhere always keeps working, "
+                "with or without a SimpleFIN connection."
+            )
+            setup_token = st.text_input("Setup Token", type="password", key=f"sf_setup_token_input_{label}")
+            if st.button("Connect", key=f"sf_connect_btn_{label}") and setup_token:
+                try:
+                    access_url = exchange_setup_token(setup_token)
+                    save_simplefin_link(username, access_url)
+                    st.session_state["simplefin_synced_this_session"] = False
+                    run_simplefin_sync(username, force=True)
+                    st.success("SimpleFIN connected and synced.")
+                    st.rerun()
+                except SimpleFINError as e:
+                    st.error(f"Could not connect: {e}")
+        else:
+            last_sync = get_last_sync(username)
+            last_sync_label = last_sync.strftime('%Y-%m-%d %H:%M UTC') if last_sync else "never"
+            st.success(f"Connected ✅ — last synced: {last_sync_label}")
+            col_sync, col_disconnect = st.columns(2)
+            with col_sync:
+                if st.button("Sync Now", key=f"sf_sync_now_btn_{label}"):
+                    run_simplefin_sync(username, force=True)
+                    st.success("Sync complete.")
+                    st.rerun()
+            with col_disconnect:
+                if st.button("Disconnect", key=f"sf_disconnect_btn_{label}"):
+                    delete_simplefin_link(username)
+                    st.session_state["simplefin_synced_this_session"] = False
+                    st.success("SimpleFIN disconnected. Linked accounts remain, editable manually.")
+                    st.rerun()
+
+            sync_errors = st.session_state.get("simplefin_last_sync_errors") or []
+            if sync_errors:
+                st.warning(
+                    "SimpleFIN reported the following on the last sync. Most are informational "
+                    "(e.g. a date-range cap); if an account is missing above, it usually means it "
+                    "needs to be authorized for this connection at simplefin.org or your provider's "
+                    "bridge settings — reauthorize there, then Sync Now again:\n\n"
+                    + "\n".join(f"- {e}" for e in sync_errors)
+                )
+
+            account_settings = load_simplefin_account_settings(username)
+            if account_settings and show_routing:
+                st.caption(
+                    "One bank connection can include several accounts (checking, savings, credit "
+                    "card, 401k...). Choose where each one shows up — e.g. turn off Transactions "
+                    "for a 401k, or off Net Worth for a card you track by spending only."
+                )
+
+                # Suggest merging a SimpleFIN account's Bank label with a similarly-named
+                # existing label (usually an old manual-upload folder) instead of making
+                # the user notice the duplicate and go find the merge tool themselves.
+                known_orgs = {info.get('org', '') for info in account_settings.values()}
+                other_labels = sorted(
+                    b for b in load_all_transaction_data(username)['Bank'].dropna().unique().tolist()
+                    if b and b not in known_orgs
+                )
+                aliases = load_bank_aliases(username)
+
+                pending = {}
+                for sf_id, info in sorted(account_settings.items(), key=lambda kv: (kv[1].get('org', ''), kv[1].get('name', ''))):
+                    col_name, col_nw, col_tx = st.columns([3, 1, 1])
+                    with col_name:
+                        tx_count = info.get('last_tx_count')
+                        tx_note = f" _({tx_count} transactions from last sync)_" if tx_count is not None else ""
+                        st.write(f"**{info.get('org', 'SimpleFIN')}** — {info.get('name', sf_id)}{tx_note}")
+                    with col_nw:
+                        nw_on = st.checkbox("Net Worth", value=info.get('net_worth', True), key=f"sf_route_nw_{sf_id}")
+                    with col_tx:
+                        tx_on = st.checkbox("Transactions", value=info.get('transactions', True), key=f"sf_route_tx_{sf_id}")
+                    pending[sf_id] = (nw_on, tx_on)
+
+                    org_name = info.get('org', '')
+                    match = next(iter(difflib.get_close_matches(org_name, other_labels, n=1, cutoff=0.6)), None)
+                    if match and aliases.get(match) != org_name:
+                        col_suggest, col_merge_btn = st.columns([3, 1])
+                        with col_suggest:
+                            st.caption(f"↳ This looks like it might be the same account as your existing \"{match}\" entries.")
+                        with col_merge_btn:
+                            if st.button(f"Merge \"{match}\" in", key=f"sf_suggest_merge_{sf_id}"):
+                                dropped = rename_bank_in_transactions(username, match, org_name)
+                                st.success(f"Merged \"{match}\" into \"{org_name}\" — {dropped} duplicate(s) removed.")
+                                st.rerun()
+
+                dirty = any(
+                    pending[sf_id] != (info.get('net_worth', True), info.get('transactions', True))
+                    for sf_id, info in account_settings.items()
+                )
+                if st.button("Save Changes", key="sf_save_routing_btn", disabled=not dirty):
+                    nw_accounts = load_net_worth_accounts(username)
+                    nw_balances = load_net_worth_balances(username)
+                    for sf_id, (nw_on, tx_on) in pending.items():
+                        was_nw_on = account_settings[sf_id].get('net_worth', True)
+                        was_tx_on = account_settings[sf_id].get('transactions', True)
+                        account_settings[sf_id]['net_worth'] = nw_on
+                        account_settings[sf_id]['transactions'] = tx_on
+                        if was_nw_on and not nw_on:
+                            # Turning Net Worth off removes the account/balance rows a prior
+                            # sync created, so it actually disappears from the Accounts table
+                            # instead of just freezing in place.
+                            dropped = nw_accounts[nw_accounts['simplefin_account_id'] == sf_id]['id']
+                            nw_accounts = nw_accounts[nw_accounts['simplefin_account_id'] != sf_id]
+                            nw_balances = nw_balances[~nw_balances['account_id'].isin(dropped)]
+                        if was_tx_on and not tx_on:
+                            # Same idea for Transactions: remove this account's rows now,
+                            # not just skip future updates. Done here (not only inside the
+                            # forced sync below) so it still happens even if that sync's
+                            # network fetch fails.
+                            info = account_settings[sf_id]
+                            aliased_bank = aliases.get(info.get('org', ''), info.get('org', ''))
+                            remove_account_transactions(username, aliased_bank, info.get('name', ''))
+                    save_net_worth_accounts(nw_accounts)
+                    save_net_worth_balances(nw_balances)
+                    save_simplefin_account_settings(username, account_settings)
+                    # A newly-enabled Transactions account has no data yet — only an
+                    # actual fetch pulls it in, so force one now instead of waiting
+                    # for the next auto-sync.
+                    st.session_state["simplefin_synced_this_session"] = False
+                    run_simplefin_sync(username, force=True)
+                    st.success("Routing saved and synced — tables refreshed.")
+                    st.rerun()
+            elif account_settings and not show_routing:
+                st.caption("Per-account Net Worth/Transactions routing is managed in the Net Worth tab.")
+
+
+def merge_net_worth_accounts(username, keep_id, remove_id):
+    """Merge two account rows that represent the same real-world account
+    (e.g. a manual entry and its SimpleFIN-synced duplicate) into one.
+
+    - Balance history from remove_id is reassigned to keep_id. For months
+      present on both sides, the SimpleFIN-sourced balance wins (it's synced
+      automatically going forward; the manual one was a point-in-time guess).
+    - If remove_id carries a simplefin_account_id, it's transferred onto
+      keep_id so future syncs update the kept row instead of recreating a
+      duplicate.
+    - remove_id's account row is deleted.
+    - If the two accounts have different Bank labels in the transactions store,
+      those are merged/deduped too (via rename_bank_in_transactions) so this one
+      merge action reconciles both balances and transaction history at once.
+
+    Returns the number of duplicate transaction rows dropped by the transactions
+    merge (0 if both accounts already shared the same Bank label, so there was
+    nothing to reconcile there).
+    """
+    nw_accounts = load_net_worth_accounts(username)
+    nw_balances = load_net_worth_balances(username)
+
+    keep_row = nw_accounts[nw_accounts['id'] == keep_id]
+    remove_row = nw_accounts[nw_accounts['id'] == remove_id]
+    if keep_row.empty or remove_row.empty:
+        raise ValueError("One or both accounts to merge no longer exist.")
+
+    keep_balances = nw_balances[nw_balances['account_id'] == keep_id].set_index('month')
+    remove_balances = nw_balances[nw_balances['account_id'] == remove_id].set_index('month')
+    keep_source = keep_row.iloc[0]['source']
+    remove_source = remove_row.iloc[0]['source']
+    # Prefer whichever side is SimpleFIN-sourced for overlapping months.
+    if remove_source == 'simplefin' and keep_source != 'simplefin':
+        combined = keep_balances.combine_first(remove_balances)
+        combined.update(remove_balances)
+    else:
+        combined = remove_balances.combine_first(keep_balances)
+        combined.update(keep_balances)
+    combined = combined.reset_index()
+    combined['account_id'] = keep_id
+    combined['id'] = [f"bal_{keep_id}_{i}" for i in range(len(combined))]
+
+    other_balances = nw_balances[~nw_balances['account_id'].isin([keep_id, remove_id])]
+    nw_balances = pd.concat([other_balances, combined], ignore_index=True)
+    save_net_worth_balances(nw_balances)
+
+    def _is_blank(v):
+        return pd.isna(v) or str(v).strip() == ''
+
+    remove_sf_id = remove_row.iloc[0]['simplefin_account_id']
+    keep_sf_id = keep_row.iloc[0]['simplefin_account_id']
+    if not _is_blank(remove_sf_id) and _is_blank(keep_sf_id):
+        nw_accounts.loc[nw_accounts['id'] == keep_id, 'simplefin_account_id'] = remove_sf_id
+        nw_accounts.loc[nw_accounts['id'] == keep_id, 'source'] = 'simplefin'
+    nw_accounts = nw_accounts[nw_accounts['id'] != remove_id]
+    save_net_worth_accounts(nw_accounts)
+
+    keep_bank_name = keep_row.iloc[0]['bank_name']
+    remove_bank_name = remove_row.iloc[0]['bank_name']
+    tx_dropped = 0
+    if not _is_blank(remove_bank_name) and not _is_blank(keep_bank_name) and remove_bank_name != keep_bank_name:
+        tx_dropped = rename_bank_in_transactions(username, remove_bank_name, keep_bank_name)
+    return tx_dropped
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -1202,6 +1707,12 @@ if not all_transactions.empty:
 
 # Sidebar for quick access to income and recurring payments
 with st.sidebar:
+    if load_simplefin_link(st.session_state.username) is not None:
+        if st.button("🔄 Sync Data Now", key="sf_sidebar_sync_btn"):
+            run_simplefin_sync(st.session_state.username, force=True)
+            st.success("Sync complete.")
+            st.rerun()
+
     st.header("Quick Overview")
 
     # Load income and payment data for sidebar display
@@ -1362,6 +1873,9 @@ with st.sidebar:
             st.session_state.is_admin = False
         st.rerun()  # Rerun the app to return to login page
 
+# Auto-sync SimpleFIN (no-op if not linked, or if synced recently this session)
+run_simplefin_sync(st.session_state.username)
+
 # Load all transaction data
 with st.spinner("Loading transaction data..."):
     all_transactions = load_all_transaction_data(st.session_state.username)
@@ -1479,9 +1993,10 @@ else:
                 combined = pd.concat([totals_overall, totals_by_owner], ignore_index=True)
 
                 owner_cmap = nw_color_map(per_account_period['owner'])
-                owner_cmap['Total'] = "#0b0b0b"
+                owner_cmap['Total'] = "#FFB000"
                 fig = px.line(combined, x='period', y='balance', color='owner', markers=True,
                               color_discrete_map=owner_cmap, title=f"Net Worth Over Time ({view_freq})")
+                fig.update_traces(line=dict(width=4), selector=dict(name='Total'))
                 st.plotly_chart(fig, width="stretch")
 
                 type_cmap = nw_color_map(per_account_period['account_type'])
@@ -1495,6 +2010,8 @@ else:
             nw_fields = load_net_worth_fields(st.session_state.username)
             nw_accounts = load_net_worth_accounts(st.session_state.username)
             nw_balances = load_net_worth_balances(st.session_state.username)
+
+            render_simplefin_panel(st.session_state.username)
 
             with st.expander("Manage Dropdown Values"):
                 col_bank, col_type, col_owner = st.columns(3)
@@ -1524,11 +2041,13 @@ else:
                     lambda m: pd.to_datetime(m).strftime('%b %Y') if pd.notna(m) else 'No entries yet')
                 accounts_display['Last Balance Amount'] = accounts_display['last_balance'].apply(
                     lambda v: f"${v:,.0f}" if pd.notna(v) else '—')
+                accounts_display['Source'] = accounts_display['source'].apply(
+                    lambda s: "🔗 SimpleFIN" if s == 'simplefin' else "Manual")
                 accounts_display = accounts_display.rename(columns={
                     'bank_name': 'Bank Name', 'account_type': 'Account Type', 'account_name': 'Account Name',
                     'account_number': 'Account Number', 'owner': 'Owner'})
                 st.dataframe(accounts_display[['Bank Name', 'Account Type', 'Account Name', 'Account Number',
-                                                'Owner', 'Last Balance Entered', 'Last Balance Amount']],
+                                                'Owner', 'Source', 'Last Balance Entered', 'Last Balance Amount']],
                              hide_index=True, width="stretch")
                 manage_options = [f"{row['bank_name']} - {row['account_name']} ({row['owner']}) [{row['id']}]"
                                   for _, row in nw_accounts.iterrows()]
@@ -1575,6 +2094,31 @@ else:
                     st.success("Account deleted")
                     st.rerun()
 
+                if len(nw_accounts) >= 2:
+                    with st.expander("Merge Duplicate Account"):
+                        st.caption(
+                            "Use this when the same real-world account shows up twice (e.g. a manual "
+                            "entry and its SimpleFIN-synced counterpart). Balance history moves to the "
+                            "account you keep; for months recorded on both sides, the SimpleFIN value wins. "
+                            "If the two accounts also have transactions under different Bank labels, those "
+                            "get merged and deduped too."
+                        )
+                        keep_choice = st.selectbox("Keep this account", options=manage_options,
+                                                    key="nw_merge_keep_select")
+                        remove_options = [o for o in manage_options if o != keep_choice]
+                        remove_choice = st.selectbox("Merge away this duplicate", options=remove_options,
+                                                      key="nw_merge_remove_select")
+                        if st.button("Merge Accounts", key="nw_merge_btn"):
+                            keep_id = keep_choice.split('[')[-1].strip(']')
+                            remove_id = remove_choice.split('[')[-1].strip(']')
+                            try:
+                                tx_dropped = merge_net_worth_accounts(st.session_state.username, keep_id, remove_id)
+                                tx_note = f" {tx_dropped} duplicate transaction(s) also removed." if tx_dropped else ""
+                                st.success(f"Accounts merged.{tx_note}")
+                                st.rerun()
+                            except ValueError as e:
+                                st.error(str(e))
+
             with st.form("nw_add_account_form"):
                 st.write("Add Account")
                 bank_name = st_free_text_select("Bank Name", sorted(nw_fields.get("bank_names", [])), key="nw_bank_select")
@@ -1587,7 +2131,8 @@ else:
                     new_id = f"acct_{len(nw_accounts) + 1}" if not nw_accounts.empty else "acct_0"
                     new_account = pd.DataFrame({
                         'id': [new_id], 'bank_name': [bank_name], 'account_type': [account_type],
-                        'account_name': [account_name], 'account_number': [account_number], 'owner': [owner]
+                        'account_name': [account_name], 'account_number': [account_number], 'owner': [owner],
+                        'source': ['manual'], 'simplefin_account_id': ['']
                     })
                     nw_accounts = pd.concat([nw_accounts, new_account], ignore_index=True)
                     save_net_worth_accounts(nw_accounts)
@@ -1612,7 +2157,8 @@ else:
                 if st.button("Save Balance", key="nw_balance_save_btn"):
                     nw_balances = nw_balances[~((nw_balances['account_id'] == acct_id) & (nw_balances['month'] == month_str))]
                     new_id = f"bal_{len(nw_balances) + 1}"
-                    new_balance_row = pd.DataFrame({'id': [new_id], 'account_id': [acct_id], 'month': [month_str], 'balance': [new_balance]})
+                    new_balance_row = pd.DataFrame({'id': [new_id], 'account_id': [acct_id], 'month': [month_str],
+                                                     'balance': [new_balance], 'source': ['manual']})
                     nw_balances = pd.concat([nw_balances, new_balance_row], ignore_index=True)
                     save_net_worth_balances(nw_balances)
                     st.success(f"Saved balance for {acct_choice} - {month_str}")
@@ -3792,6 +4338,70 @@ else:
             username = st.session_state.username
             data_dir = 'user_transactions_data'
 
+            render_simplefin_panel(username, label="SimpleFIN Bridge (skip manual upload for connected banks)",
+                                    show_routing=False)
+            # From account_settings, not net_worth_accounts: a Transactions-only account
+            # (Net Worth routing off) has no net_worth_accounts row at all, but it's still
+            # SimpleFIN-sourced and should show as such here.
+            simplefin_banks = {
+                info.get('org', '').lower()
+                for info in load_simplefin_account_settings(username).values()
+                if info.get('org')
+            }
+
+            all_tx = load_all_transaction_data(username)
+            existing_banks = sorted(all_tx['Bank'].dropna().unique().tolist())
+
+            if existing_banks:
+                st.subheader("Current Credit Cards / Banks")
+                tx_for_summary = all_tx.copy()
+                # Only split a Bank into multiple rows when it genuinely has 2+ distinct
+                # named accounts (one SimpleFIN connection, several accounts). Otherwise a
+                # blank-Account manual row and its merged single SimpleFIN account would
+                # show as two separate lines even though the Bank label was just merged.
+                distinct_accounts_per_bank = tx_for_summary[tx_for_summary['Account'] != ''].groupby('Bank')['Account'].nunique()
+                multi_account_banks = set(distinct_accounts_per_bank[distinct_accounts_per_bank > 1].index)
+                tx_for_summary['Account'] = [
+                    acct if (bank in multi_account_banks and acct) else ''
+                    for bank, acct in zip(tx_for_summary['Bank'], tx_for_summary['Account'])
+                ]
+                tx_for_summary['Account'] = tx_for_summary['Account'].replace('', '—')
+                bank_summary = tx_for_summary.groupby(['Bank', 'Account']).agg(
+                    Transactions=('Bank', 'size'), Last_Transaction=('Date', 'max')
+                ).reset_index().rename(columns={'Bank': 'Bank/Card', 'Last_Transaction': 'Last Transaction'})
+                bank_summary['Last Transaction'] = pd.to_datetime(bank_summary['Last Transaction']).dt.strftime('%Y-%m-%d')
+                bank_summary['Source'] = bank_summary['Bank/Card'].apply(
+                    lambda b: "🔗 SimpleFIN" if b.lower() in simplefin_banks else "Manual")
+                st.dataframe(bank_summary, hide_index=True, width="stretch")
+
+            if len(existing_banks) >= 2:
+                with st.expander("Merge/Rename Bank Label (avoid duplicate transactions)"):
+                    st.caption(
+                        "Use this when the same card shows up under two Bank labels (e.g. old CSV "
+                        "uploads used \"Discover\" but SimpleFIN reports a different name). Renaming "
+                        "merges both into one label, drops any resulting exact duplicates, and is "
+                        "remembered — future syncs/uploads tagged with the old label get relabeled too."
+                    )
+                    keep_bank = st.selectbox("Keep this label", options=existing_banks, key="tx_merge_keep_bank")
+                    rename_options = [b for b in existing_banks if b != keep_bank]
+                    old_bank = st.selectbox("Rename this label into it", options=rename_options, key="tx_merge_old_bank")
+                    if st.button("Merge/Rename", key="tx_merge_bank_btn"):
+                        dropped = rename_bank_in_transactions(username, old_bank, keep_bank)
+                        st.success(f"Renamed \"{old_bank}\" to \"{keep_bank}\" — {dropped} duplicate transaction(s) removed. Future data tagged \"{old_bank}\" will also map to \"{keep_bank}\".")
+                        st.rerun()
+
+            # Bank name mapping based on selected folder; also used when saving below.
+            FOLDER_BANK_MAP = {
+                'discover': 'Discover',
+                'old_bilt': 'old_bilt',
+                'venture_x': 'Capital One',
+                'Venture_X': 'Capital One',
+                'saver_one': 'Saver One',
+                'Savor_one': 'Saver One',
+                'BestBuy': 'Best Buy',
+                'bestbuy': 'Best Buy',
+            }
+
             try:
                 # List all files (keys) in the user's transaction data directory
                 _, all_s3_files = list_files_in_user_folder(data_dir, username)
@@ -3838,6 +4448,15 @@ else:
             else:
                 st.warning("No folders found. Please create a folder first.")
                 selected_folder = None
+
+            if selected_folder:
+                bank_for_folder = FOLDER_BANK_MAP.get(selected_folder.lower(), selected_folder)
+                if bank_for_folder.lower() in simplefin_banks:
+                    st.info(
+                        f"🔗 {bank_for_folder} is already connected via SimpleFIN — its transactions sync "
+                        "automatically. Manual upload here is only needed for banks SimpleFIN doesn't cover."
+                    )
+
             uploaded_file = st.file_uploader("Choose a CSV file", type=["csv"], key="upload_file_input")
             # Check if file exists in S3
             from s3_utils import s3_file_exists, write_file_to_s3
@@ -3928,73 +4547,13 @@ else:
                         new_df = pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Is_Return'])
                     new_df = new_df[columns_to_keep]
                     new_df['Date'] = new_df['Date'].dt.date
+                    new_df['Description'] = new_df['Description'].apply(sanitize_csv_field)
 
-                    # process input transaction data
-                    processed_df = enhanced_categorize_transactions(new_df)
+                    bank_for_folder = FOLDER_BANK_MAP.get((selected_folder or '').lower(), selected_folder)
 
-                    # Read existing aggregated CSV from S3
-                    existing_df = load_csv_from_s3(st.session_state.username, "user_transactions_data", "all_processed_transactions.csv")
-                    if existing_df is None or existing_df.empty:
-                        existing_df = pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Is_Return'])
-
-                    # Concatenate and de-duplicate
-                    # Prepare bank name mapping based on selected folder
-                    folder_bank_map = {
-                        'discover': 'Discover',
-                        'old_bilt': 'old_bilt',
-                        'venture_x': 'Capital One',
-                        'Venture_X': 'Capital One',
-                        'saver_one': 'Saver One',
-                        'Savor_one': 'Saver One',
-                        'BestBuy': 'Best Buy',
-                        'bestbuy': 'Best Buy',
-                    }
-                    sel_folder_key = (selected_folder or '').lower()
-                    bank_for_folder = folder_bank_map.get(sel_folder_key, selected_folder)
-
-                    # Ensure date types are consistent for comparison
-                    if 'Date' in existing_df.columns and not existing_df.empty:
-                        existing_df['Date'] = pd.to_datetime(existing_df['Date'], errors='coerce').dt.date
-
-                    # Define dedup keys
-                    dedup_keys = ['Date', 'Description', 'Amount', 'Bank']
-                    # Ensure required columns exist in both dataframes
-                    for m in dedup_keys:
-                        if m not in processed_df.columns:
-                            processed_df[m] = None
-                        if m not in existing_df.columns:
-                            existing_df[m] = None
-
-                    # Filter existing_df to only same bank and dates present in processed_df
-                    new_dates = set(processed_df['Date'].dropna().tolist())
-                    if bank_for_folder is not None and len(new_dates) > 0:
-                        existing_subset = existing_df[(existing_df['Bank'] == bank_for_folder) & (existing_df['Date'].isin(new_dates))]
-                    else:
-                        existing_subset = pd.DataFrame(columns=existing_df.columns)
-
-                    # Remove duplicates between processed_df and existing_subset on dedup_keys (left-anti join)
-                    if not existing_subset.empty:
-                        # Keep only rows in processed_df that do not match existing_subset on the dedup keys
-                        existing_keys = existing_subset[dedup_keys].drop_duplicates()
-                        merged = processed_df.merge(existing_keys, on=dedup_keys, how='left', indicator=True)
-                        unique_processed_df = merged[merged['_merge'] == 'left_only'].drop(columns=['_merge'])
-                    else:
-                        unique_processed_df = processed_df
-
-                    # Concatenate existing with unique new records (no further global duplicate removal)
-                    concat_df = pd.concat([existing_df, unique_processed_df], ignore_index=True)
-
-                    # Sort for consistency
-                    concat_df = concat_df.sort_values(by=['Date', 'Bank', 'Amount', 'Description']).reset_index(drop=True)
-
-                    # Write back to S3
-                    from s3_utils import write_file_to_s3
-
-                    csv_out = concat_df.to_csv(index=False)
-                    write_file_to_s3(username, 'all_processed_transactions.csv', csv_out)
+                    merge_transactions_into_all(username, new_df, bank_for_folder)
 
                     st.success("Aggregated transactions updated without duplicates (same bank & new file dates only).")
-                    load_all_transaction_data.clear()
                     st.rerun()
                 except Exception as e:
                     st.error(f"Failed to process uploaded file: {e}")
