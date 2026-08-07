@@ -67,7 +67,7 @@ def load_csv_from_s3(username, subfolder, filename, **kwargs):
         return pd.read_csv(StringIO(file_content), sep="\t")
 
     # Convert string content to DataFrame using StringIO
-    return pd.read_csv(StringIO(file_content))
+    return pd.read_csv(StringIO(file_content), dtype=kwargs.get("dtype"))
 
 # Utility functions for data processing
 def load_discover_data(username, file_name):
@@ -430,7 +430,7 @@ def merge_transactions_into_all(username, new_df, bank_name):
 
     processed_df = enhanced_categorize_transactions(new_df)
 
-    existing_df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv")
+    existing_df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv", dtype={'SimpleFIN_ID': str})
     if existing_df is None or existing_df.empty:
         existing_df = pd.DataFrame(columns=['Date', 'Description', 'Category', 'Amount', 'Bank', 'Account', 'Is_Return'])
 
@@ -462,6 +462,24 @@ def merge_transactions_into_all(username, new_df, bank_name):
     incoming_ids = set(processed_df.loc[processed_df['SimpleFIN_ID'] != '', 'SimpleFIN_ID'])
     if incoming_ids:
         existing_df = existing_df[~existing_df['SimpleFIN_ID'].isin(incoming_ids)]
+
+    # SimpleFIN doesn't always keep an id stable when a pending charge posts —
+    # some banks (observed with Capital One) reissue a new id, so the ID upsert
+    # above misses it and both rows would stick around. Fall back to the same
+    # (Description, |Amount|, within window_days) heuristic find_possible_duplicate_transactions
+    # uses for manual review, scoped to this account so it can't collide with an
+    # unrelated transaction elsewhere: replace the old row instead of stacking a
+    # second one every sync.
+    incoming_accounts = processed_df.loc[processed_df['Account'] != '', ['Account', 'Description', 'Amount', 'Date']]
+    for _, acct_row in incoming_accounts.iterrows():
+        near = existing_df[
+            (existing_df['Account'] == acct_row['Account']) &
+            (existing_df['Description'] == acct_row['Description']) &
+            ((existing_df['Amount'] - acct_row['Amount']).abs() < 0.01) &
+            ((pd.to_datetime(existing_df['Date']) - pd.to_datetime(acct_row['Date'])).abs().dt.days <= 2)
+        ]
+        if not near.empty:
+            existing_df = existing_df.drop(index=near.index)
 
     new_dates = set(processed_df['Date'].dropna().tolist())
     if bank_name is not None and len(new_dates) > 0:
@@ -659,8 +677,8 @@ def flip_simplefin_account_signs(username, account_name):
     return flipped, dropped
 
 
-def rename_bank_in_transactions(username, old_bank, new_bank, new_account=None):
-    """Relabel every transaction tagged old_bank as new_bank, then drop exact
+def rename_bank_in_transactions(username, old_bank, new_bank, new_account=None, source_account=None):
+    """Relabel transactions tagged old_bank as new_bank, then drop exact
     duplicates this creates (e.g. old CSV history vs. a SimpleFIN import of the
     same card under a different Bank label). Returns the number of duplicate
     rows dropped.
@@ -670,20 +688,31 @@ def rename_bank_in_transactions(username, old_bank, new_bank, new_account=None):
     tagged Bank="Savor One", Account blank) that should land under one specific
     Account of the destination bank, not as an unlabeled extra row next to it.
 
-    Also persists old_bank -> new_bank as a standing alias (via save_bank_aliases)
-    so future syncs/uploads tagging transactions as old_bank get remapped too —
-    otherwise the next sync just recreates the duplicate under the original name.
+    If source_account is given, only rows where Account also equals it are
+    matched (pass '' to mean blank/unset) — a single raw Bank string is often
+    shared by several real accounts (e.g. "Capital One" covering a manual
+    upload folder, one card's SimpleFIN sync, and another card's leaked rows
+    all at once), so renaming the whole Bank would incorrectly relabel every
+    one of them. Left as None (the default), the whole Bank is renamed as
+    before — only use this when old_bank alone doesn't uniquely identify one
+    account. A standing old_bank -> new_bank alias is persisted only in that
+    whole-Bank case; it's skipped when source_account is set, since a Bank-wide
+    alias would be too broad for a merge that was only ever meant to cover one
+    Account within it.
     """
     from s3_utils import write_file_to_s3
-    aliases = load_bank_aliases(username)
-    aliases[old_bank] = new_bank
-    save_bank_aliases(username, aliases)
+    if source_account is None:
+        aliases = load_bank_aliases(username)
+        aliases[old_bank] = new_bank
+        save_bank_aliases(username, aliases)
 
     df = load_csv_from_s3(username, "user_transactions_data", "all_processed_transactions.csv")
     if df is None or df.empty or 'Bank' not in df.columns:
         return 0
 
     mask = df['Bank'] == old_bank
+    if source_account is not None and 'Account' in df.columns:
+        mask = mask & (df['Account'].fillna('') == source_account)
     if not mask.any():
         return 0
     df.loc[mask, 'Bank'] = new_bank
@@ -4620,41 +4649,75 @@ else:
             if len(existing_banks) >= 2:
                 with st.expander("Merge/Rename Bank Label (avoid duplicate transactions)"):
                     st.caption(
-                        "Use this when the same card shows up under two Bank labels (e.g. old CSV "
-                        "uploads used \"Discover\" but SimpleFIN reports a different name). Renaming "
-                        "merges both into one label, drops any resulting exact duplicates, and is "
-                        "remembered — future syncs/uploads tagged with the old label get relabeled too."
+                        "A single Bank label (e.g. \"Capital One\") can end up covering several "
+                        "real accounts at once — a manual CSV upload folder, one card's SimpleFIN "
+                        "sync, another card's rows. Pick the exact Bank/Card + Account combination "
+                        "to rename, so only that one account moves — not everything sharing its "
+                        "raw Bank label. Renaming drops any resulting exact duplicates, and (for a "
+                        "whole-Bank rename with no other account sharing that label) is remembered "
+                        "for future syncs/uploads too."
                     )
-                    keep_bank = st.selectbox("Keep this label", options=existing_banks, key="tx_merge_keep_bank")
-                    rename_options = [b for b in existing_banks if b != keep_bank]
-                    old_bank = st.selectbox("Rename this label into it", options=rename_options, key="tx_merge_old_bank")
+                    combo_df = all_tx[['Bank', 'Account']].fillna('').drop_duplicates().sort_values(['Bank', 'Account'])
+                    combos = list(combo_df.itertuples(index=False, name=None))
+                    combo_label = lambda c: f"{c[0]} / {c[1] or '—'}"  # noqa: E731
+
+                    source_combo = st.selectbox(
+                        "Rename this Bank/Card + Account", options=combos, format_func=combo_label,
+                        key="tx_merge_source_combo",
+                    )
+                    keep_bank = st_free_text_select(
+                        "Into this Bank name (pick existing or type a new one)",
+                        existing_banks, key="tx_merge_keep_bank",
+                    )
                     # If the destination bank already has more than one card (e.g. a
-                    # SimpleFIN connection with Venture X and Savor One), old_bank was
-                    # itself a whole card — merging it in as a bare Bank rename would
-                    # land it as its own extra "—" row instead of under the right card.
+                    # SimpleFIN connection with Venture X and Savor One), assign the
+                    # renamed rows to a specific one instead of landing as an extra
+                    # unlabeled "—" row alongside them.
                     keep_bank_accounts = sorted(
                         a for a in all_tx.loc[all_tx['Bank'] == keep_bank, 'Account'].dropna().unique().tolist() if a
                     )
                     target_account = None
                     if keep_bank_accounts:
                         account_choice = st.selectbox(
-                            "Assign to this account on \"" + keep_bank + "\" (optional)",
+                            f"Assign to this account on \"{keep_bank}\" (optional)",
                             options=["(none)"] + keep_bank_accounts, key="tx_merge_target_account",
                         )
                         target_account = None if account_choice == "(none)" else account_choice
                     if st.button("Merge/Rename", key="tx_merge_bank_btn"):
-                        dropped = rename_bank_in_transactions(username, old_bank, keep_bank, new_account=target_account)
-                        st.success(f"Renamed \"{old_bank}\" to \"{keep_bank}\" — {dropped} duplicate transaction(s) removed. Future data tagged \"{old_bank}\" will also map to \"{keep_bank}\".")
+                        src_bank, src_account = source_combo
+                        # A whole-Bank rename (this Account is the ONLY one under src_bank) is
+                        # remembered as a standing alias for future syncs/uploads; a scoped
+                        # rename of just one Account sharing a Bank with others is not, since a
+                        # Bank-wide alias would then be too broad.
+                        is_whole_bank = (all_tx['Bank'] == src_bank).sum() == (
+                            (all_tx['Bank'] == src_bank) & (all_tx['Account'].fillna('') == src_account)
+                        ).sum()
+                        dropped = rename_bank_in_transactions(
+                            username, src_bank, keep_bank, new_account=target_account,
+                            source_account=None if is_whole_bank else src_account,
+                        )
+                        st.success(
+                            f"Renamed \"{combo_label(source_combo)}\" to \"{keep_bank}\""
+                            + (f" / {target_account}" if target_account else "")
+                            + f" — {dropped} duplicate transaction(s) removed."
+                        )
                         st.rerun()
 
             with st.expander("Possible Duplicate Transactions (review before deleting)"):
                 st.caption(
-                    "Same description and amount, posted within a couple of days of each "
-                    "other — often the same real charge double-counted (e.g. a manual CSV "
-                    "upload and a SimpleFIN sync covering overlapping dates). Nothing is "
-                    "deleted until you pick a row below."
+                    "Same description and amount, posted within a few days of each other — "
+                    "often the same real charge double-counted (e.g. a manual CSV upload and "
+                    "a SimpleFIN sync covering overlapping dates), or a purchase and its full "
+                    "refund a few days later (which nets to zero, so both sides are worth "
+                    "removing, not just one). Nothing is deleted until you pick a row below. "
+                    "Widen the window below to catch refunds that trail further behind the "
+                    "original charge, at the cost of more unrelated repeat-purchase noise."
                 )
-                dupe_pairs = find_possible_duplicate_transactions(username)
+                dupe_window_days = st.slider(
+                    "Look for matches within this many days", min_value=1, max_value=14,
+                    value=2, key="dupe_window_days",
+                )
+                dupe_pairs = find_possible_duplicate_transactions(username, window_days=dupe_window_days)
                 if not dupe_pairs:
                     st.write("No likely duplicates found.")
                 else:
