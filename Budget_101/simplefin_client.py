@@ -107,3 +107,38 @@ def fetch_accounts(access_url: str, start_date: datetime = None) -> dict:
         return response.json()
     except ValueError:
         raise SimpleFINError("SimpleFIN response was not valid JSON.")
+
+
+def match_reconnected_accounts(payload_accounts, settings) -> dict:
+    """Map {new_sf_id: old_sf_id} for accounts that reappeared under a new id.
+
+    Re-claiming a setup token (expired/errored connection) makes SimpleFIN issue
+    new account ids for the same real accounts. Match unknown ids to orphaned
+    (no longer reported) settings entries by account name, using org to break ties.
+    Only unambiguous matches are returned. # ponytail: name-based; two same-named
+    accounts at the same org stay unmatched (merge them manually).
+    """
+    norm = lambda v: str(v or "").strip().lower()
+    live = {a.get("id") for a in payload_accounts}
+    orphans = {k: v for k, v in settings.items() if k not in live}
+    result = {}
+    for a in payload_accounts:
+        sid = a.get("id")
+        if not sid or sid in settings:
+            continue
+        name = norm(sanitize_csv_field(a.get("name") or sid))
+        org = norm(sanitize_csv_field((a.get("org") or {}).get("name")))
+        cands = [k for k, v in orphans.items()
+                 if k not in result.values() and norm(v.get("name")) == name]
+        if len(cands) > 1:
+            cands = [k for k in cands if norm(orphans[k].get("org")) == org]
+        if len(cands) == 1:
+            result[sid] = cands[0]
+    return result
+
+
+def stale_account_ids(settings) -> list:
+    """Ids SimpleFIN did not report on the latest sync (their last_seen is older than the newest).
+    Empty until a sync has stamped at least one entry, so nothing is flagged by accident."""
+    latest = max((v.get("last_seen") or "" for v in settings.values()), default="")
+    return [k for k, v in settings.items() if latest and v.get("last_seen") != latest]

@@ -23,7 +23,7 @@ if not st.session_state.authenticated or not st.session_state.show_main_app:
     st.stop()  # Stop execution here if showing login page
 
 # Continue with main app if authenticated
-from simplefin_client import exchange_setup_token, fetch_accounts, sanitize_csv_field, SimpleFINError
+from simplefin_client import exchange_setup_token, fetch_accounts, sanitize_csv_field, SimpleFINError, match_reconnected_accounts, stale_account_ids
 from simplefin_store import (
     save_simplefin_link, load_simplefin_link, delete_simplefin_link,
     get_last_sync, set_last_sync,
@@ -1076,7 +1076,7 @@ def save_recurring_payments(df):
 
 RECURRING_CATEGORIES_DEFAULT = ["Day care", "India", "Loan", "Mortgage", "Savings", "Utilities"]
 BUDGET_CATEGORIES_DEFAULT = ["Day care", "Dining", "Entertainment", "Healthcare", "India", "Loan", "Rent", "Shopping", "Transportation", "Utilities"]
-NET_WORTH_ACCOUNT_TYPES_DEFAULT = ["Savings", "401k", "Brokerage", "Real Estate", "Other"]
+NET_WORTH_ACCOUNT_TYPES_DEFAULT = ["Savings", "401k", "529", "Brokerage", "Real Estate", "Other"]
 NET_WORTH_OWNERS_DEFAULT = ["Me", "Partner"]
 NET_WORTH_BANKS_DEFAULT = []
 NET_WORTH_ACCOUNT_COLUMNS = ['id', 'bank_name', 'account_type', 'account_name', 'account_number', 'owner',
@@ -1097,7 +1097,11 @@ def load_net_worth_fields(username):
     try:
         file_content = read_file_from_s3(username, 'net_worth_fields.json')
         if file_content is not None:
-            return json.loads(file_content)
+            fields = json.loads(file_content)
+            # ponytail: saved lists predate "529"; re-added if the user deletes it.
+            if "529" not in fields.get("account_types", []):
+                fields.setdefault("account_types", []).append("529")
+            return fields
     except Exception as e:
         print(f"Error loading net worth fields from S3: {str(e)}")
     # First run: seed with the built-in defaults so they show up as regular,
@@ -1261,6 +1265,13 @@ def run_simplefin_sync(username, force=False):
         account_settings = load_simplefin_account_settings(username)
         month_str = datetime.now().strftime('%Y-%m-01')
 
+        # Reconnecting (new setup token) re-issues account ids: re-point the existing
+        # account + routing settings to the new id instead of creating duplicates.
+        sync_ts = datetime.now(timezone.utc).isoformat()
+        for new_id, old_id in match_reconnected_accounts(payload.get("accounts", []), account_settings).items():
+            account_settings[new_id] = account_settings.pop(old_id)
+            nw_accounts.loc[nw_accounts['simplefin_account_id'] == old_id, 'simplefin_account_id'] = new_id
+
         for account in payload.get("accounts", []):
             sf_id = account.get("id")
             if not sf_id:
@@ -1287,6 +1298,7 @@ def run_simplefin_sync(username, force=False):
             account_settings[sf_id] = {
                 'name': account_name, 'org': sticky_org, 'custom_bank': custom_bank,
                 'net_worth': net_worth_enabled, 'transactions': transactions_enabled,
+                'last_seen': sync_ts,
             }
 
             if net_worth_enabled:
@@ -1441,6 +1453,7 @@ def render_simplefin_panel(username, label="SimpleFIN Bridge (automatic balances
                 )
                 aliases = load_bank_aliases(username)
 
+                stale_ids = set(stale_account_ids(account_settings))
                 pending = {}
                 for sf_id, info in sorted(account_settings.items(), key=lambda kv: (kv[1].get('org', ''), kv[1].get('name', ''))):
                     col_name, col_label, col_nw, col_tx = st.columns([2, 2, 1, 1])
@@ -1461,6 +1474,23 @@ def render_simplefin_panel(username, label="SimpleFIN Bridge (automatic balances
                     with col_tx:
                         tx_on = st.checkbox("Transactions", value=info.get('transactions', True), key=f"sf_route_tx_{sf_id}")
                     pending[sf_id] = (nw_on, tx_on, custom_bank.strip())
+
+                    if sf_id in stale_ids:
+                        col_stale, col_remove_btn = st.columns([3, 1])
+                        with col_stale:
+                            st.caption("↳ SimpleFIN no longer reports this account (likely left over from an earlier "
+                                       "connection). Removing it also deletes its Net Worth row and balances, "
+                                       "but not transactions.")
+                        with col_remove_btn:
+                            if st.button("Remove", key=f"sf_remove_stale_{sf_id}"):
+                                nw_accts = load_net_worth_accounts(username)
+                                gone = nw_accts[nw_accts['simplefin_account_id'] == sf_id]['id']
+                                save_net_worth_accounts(nw_accts[nw_accts['simplefin_account_id'] != sf_id])
+                                nw_bals = load_net_worth_balances(username)
+                                save_net_worth_balances(nw_bals[~nw_bals['account_id'].isin(gone)])
+                                account_settings.pop(sf_id)
+                                save_simplefin_account_settings(username, account_settings)
+                                st.rerun()
 
                     effective_bank = info.get('custom_bank') or info.get('org', '')
                     match = next(iter(difflib.get_close_matches(effective_bank, other_labels, n=1, cutoff=0.6)), None)

@@ -6,7 +6,7 @@ import os
 
 from cryptography.fernet import Fernet
 
-from simplefin_client import exchange_setup_token, sanitize_csv_field, SimpleFINError, _redact
+from simplefin_client import exchange_setup_token, sanitize_csv_field, SimpleFINError, _redact, match_reconnected_accounts, stale_account_ids
 
 
 def test_redact_strips_credentials():
@@ -30,6 +30,21 @@ def test_sanitize_csv_field():
     assert sanitize_csv_field(42) == 42
 
 
+def test_match_reconnected_accounts():
+    settings = {"old1": {"name": "Checking", "org": "Chase"}, "old2": {"name": "Visa", "org": "Chase"},
+                "old3": {"name": "Visa", "org": "Citi"}}
+    payload = [{"id": "n1", "name": "checking ", "org": {"name": "Chase"}},
+               {"id": "n2", "name": "Visa", "org": {"name": "Citi"}},
+               {"id": "n3", "name": "Brand New", "org": {"name": "X"}}]
+    assert match_reconnected_accounts(payload, settings) == {"n1": "old1", "n2": "old3"}
+    assert match_reconnected_accounts([{"id": "old1", "name": "Checking"}], settings) == {}
+
+
+def test_stale_account_ids():
+    assert stale_account_ids({"a": {}, "b": {}}) == []
+    assert stale_account_ids({"a": {"last_seen": "t2"}, "b": {"last_seen": "t1"}, "c": {}}) == ["b", "c"]
+
+
 def test_fernet_roundtrip():
     key = Fernet.generate_key()
     os.environ["SIMPLEFIN_ENCRYPTION_KEY"] = key.decode()
@@ -43,5 +58,7 @@ if __name__ == "__main__":
     test_redact_strips_credentials()
     test_exchange_setup_token_rejects_garbage()
     test_sanitize_csv_field()
+    test_match_reconnected_accounts()
+    test_stale_account_ids()
     test_fernet_roundtrip()
     print("All SimpleFIN self-checks passed.")
