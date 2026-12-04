@@ -4,7 +4,7 @@
   "compatibility_date": "2026-01-01",
   "d1_databases": [
     // database_id is filled in by `wrangler d1 create family-finance` (see README). Local dev works without it.
-    { "binding": "DB", "database_name": "family-finance", "database_id": "REPLACE_AFTER_d1_create", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "family-finance", "database_id": "21252170-cff4-4dc6-bb95-64fca5887a30", "migrations_dir": "migrations" }
   ],
   // The Worker also serves the built web app (web/dist), so the page and /api share one origin and one Access app. Anything that is not
   // /api goes to the files, and a path with no file (a page the router owns, like /transactions) gets index.html.
