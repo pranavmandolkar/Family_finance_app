@@ -3,8 +3,9 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieCh
 import { Segmented } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatWhole } from '@/lib/money'
-import { netWorth, TOTAL_COLOR, type Freq } from './compute'
+import { netWorth, TOTAL_COLOR, type Account, type Balance, type Freq } from './compute'
 import { demo } from './demo'
+import { Live, SourceNote, type Source } from '@/lib/api'
 
 type Dim = 'bank' | 'type' | 'owner'
 const DIMS: { value: Dim; label: string }[] = [
@@ -16,10 +17,10 @@ const periodLabel = (p: string, freq: Freq) =>
   new Date(`${p}T00:00:00Z`).toLocaleDateString('en-US', freq === 'Yearly' ? { year: 'numeric', timeZone: 'UTC' } : { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 
-export default function NetWorthPage() {
+export function NetWorthView({ data, source }: { data: { accounts: Account[]; balances: Balance[] }; source: Source }) {
   const [dim, setDim] = useState<Dim>('bank')
   const [freq, setFreq] = useState<Freq>('Monthly')
-  const r = useMemo(() => netWorth(demo.accounts, demo.balances, freq), [freq])
+  const r = useMemo(() => netWorth(data.accounts, data.balances, freq), [data, freq])
 
   if (!r) return <p>Add accounts and balances to see your net worth over time.</p>
 
@@ -40,7 +41,7 @@ export default function NetWorthPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-[28px] leading-[1.29] font-semibold">Net Worth</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Demo data. Your own accounts connect once the backend is in place.</p>
+        <SourceNote source={source} />
       </header>
 
       <section aria-labelledby="total-h" className="space-y-3">
@@ -139,4 +140,8 @@ export default function NetWorthPage() {
       </section>
     </div>
   )
+}
+
+export default function NetWorthPage() {
+  return <Live path="/api/net-worth" demo={demo}>{(d, s) => <NetWorthView data={d} source={s} />}</Live>
 }

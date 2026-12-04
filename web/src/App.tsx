@@ -5,6 +5,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+const TransactionsPage = lazy(() => import('@/features/transactions/TransactionsPage'))
+const InputsPage = lazy(() => import('@/features/inputs/InputsPage'))
 const ComparisonPage = lazy(() => import('@/features/comparison/ComparisonPage'))
 const TrendsPage = lazy(() => import('@/features/trends/TrendsPage'))
 const CategoryPage = lazy(() => import('@/features/category/CategoryPage'))
@@ -67,7 +69,7 @@ export default function App() {
           <Suspense fallback={<p role="status">Loading…</p>}>
           <Routes>
             {PAGES.map(({ path, label, golden }) => (
-              <Route key={path} path={path} element={path === '/net-worth' ? <NetWorthPage /> : path === '/' ? <OverviewPage /> : path === '/monthly' ? <MonthlySummaryPage /> : path === '/categories' ? <CategoryPage /> : path === '/trends' ? <TrendsPage /> : path === '/comparison' ? <ComparisonPage /> : <Placeholder label={label} golden={golden} />} />
+              <Route key={path} path={path} element={path === '/net-worth' ? <NetWorthPage /> : path === '/' ? <OverviewPage /> : path === '/monthly' ? <MonthlySummaryPage /> : path === '/categories' ? <CategoryPage /> : path === '/trends' ? <TrendsPage /> : path === '/comparison' ? <ComparisonPage /> : path === '/inputs' ? <InputsPage /> : path === '/transactions' ? <TransactionsPage /> : <Placeholder label={label} golden={golden} />} />
             ))}
           </Routes>
           </Suspense>

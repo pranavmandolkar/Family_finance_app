@@ -318,14 +318,40 @@ CSV_FIXTURES = {
                        "2026-01-09,2026-01-10,1111,CASH BACK,Awards and Rebate Credits,,5.00\n",
     "BestBuy/b.csv": "Transaction Date\tDescription\tDebit/Credit\n"
                      "01/07/2026\tBEST BUY 0123\t$1,234.56\n01/08/2026\tBEST BUY RETURN\t-$200.00\n",
+    "Venture_X/c_variants.csv": "Trans Date,Merchant Name,Debit Amount,Payment,Transaction Category\n"
+                                "2026-01-10,UBER *TRIP,18.40,,Services\n"
+                                "not a date,LOST DATE ROW,5.00,,Services\n"
+                                "2026-01-12,\"COMMA, INC\",,,Services\n"
+                                "2026-01-13,AUTOPAY,,500.00,Payment/Credit\n",
+    "Venture_X/c_credit_only.csv": "Date,Description,Credit\n2026-01-14,STATEMENT CREDIT,25.00\n",
+    "Venture_X/c_noamount.csv": "Transaction Date,Description,Card No.\n2026-01-15,CARD NUMBER AS AMOUNT,4688\n",
+    "old_bilt/o_bad.csv": "Transaction Date,Description,Debit/Credit\n01/03/2026,GOOD ROW,-40.00\n01/04/2026,GARBAGE AMOUNT,abc\n01/05/2026,BLANK AMOUNT,\n",
+    "old_bilt/o_isodate.csv": "Transaction Date,Description,Debit/Credit\n2026-01-03,ISO DATE,-40.00\n",
+    "BestBuy/b_bad.csv": "Transaction Date\tDescription\tDebit/Credit\n01/07/2026\tNOT AVAILABLE\tN/A\n01/08/2026\tCENTS\t$12.5\n",
+    "Saver_one/s_blank.csv": "Transaction Date,Posted Date,Card No.,Description,Category,Debit,Credit\n2026-01-08,2026-01-09,1111,BOTH BLANK,Dining,,\n",
+    "Saver_one/s_nocat.csv": "Transaction Date,Description,Debit,Credit\n2026-01-08,NO CATEGORY COLUMN,10.00,\n",
+    "Bilt/bl_nocat.csv": "Transaction Date,Description,Amount\n2026-02-02,NO CATEGORY,31.25\n2026-02-03,BLANK AMOUNT,\n",
+    "discover/d_commas.csv": "Trans. Date,Post Date,Description,Amount,Category\n01/05/2026,01/06/2026,BIG PURCHASE,\"1,234.56\",Merchandise\n",
+    "discover/d_baddate.csv": "Trans. Date,Post Date,Description,Amount,Category\n2026-01-05,01/06/2026,ISO IN A US FILE,10.00,Merchandise\n",
+    "discover/d_padless.csv": "Trans. Date,Post Date,Description,Amount,Category\n1/5/2026,1/6/2026,NO ZERO PADDING,10.00,\n",
+    "discover/d_bom.csv": "\ufeffTrans. Date,Post Date,Description,Amount,Category\n01/05/2026,01/06/2026,BOM FILE,10.00,Merchandise\n",
     "Bilt/bl.csv": "Transaction Date,Description,Amount,Category\n"
                    "2026-02-02,SOME LOCAL DINER,31.25,Restaurants\n2026-02-05,STATEMENT CREDIT,-25.00,\n",
 }
+EXTRA_LOADERS = [("load_capital_one_data", "c_variants.csv"), ("load_capital_one_data", "c_credit_only.csv"), ("load_capital_one_data", "c_noamount.csv"), ("load_old_bilt_data", "o_bad.csv"), ("load_old_bilt_data", "o_isodate.csv"),
+                 ("load_best_buy_data", "b_bad.csv"), ("load_saver_one_data", "s_blank.csv"), ("load_saver_one_data", "s_nocat.csv"),
+                 ("load_bilt_data", "bl_nocat.csv"), ("load_discover_data", "d_commas.csv"), ("load_discover_data", "d_baddate.csv"),
+                 ("load_discover_data", "d_padless.csv"), ("load_discover_data", "d_bom.csv")]
 LOADERS = [("load_discover_data", "d.csv"), ("load_old_bilt_data", "o.csv"),
            ("load_capital_one_data", "c_debitcredit.csv"), ("load_capital_one_data", "c_single.csv"),
            ("load_capital_one_data", "c_empty.csv"), ("load_saver_one_data", "s.csv"),
            ("load_best_buy_data", "b.csv"), ("load_bilt_data", "bl.csv"),
            ("load_discover_data", "missing.csv")]
+
+
+def read_csv_or(s3_key, committed):
+    """A rule file from the synced S3 copy if it is there, else the committed one (the same fallback the harness gives the app)."""
+    return pd.read_csv(io.StringIO(S3[s3_key])) if s3_key in S3 else pd.read_csv(os.path.join(DATA, committed))
 
 
 def seed_all(rows, f):
@@ -357,11 +383,13 @@ def run_importer(f):
         except Exception as e:  # the app's behavior on bad input is part of the spec
             out[label] = {"error": f"{type(e).__name__}: {e}"}
 
-    for fn_name, fname in LOADERS:
+    for fn_name, fname in LOADERS + EXTRA_LOADERS:
         S3.clear()
         S3.update(CSV_FIXTURES)
         attempt(f"loader_{fn_name}_{fname}", lambda: f[fn_name]("u", fname))
         out[f"loader_{fn_name}_{fname}"].pop("csv", None), out[f"loader_{fn_name}_{fname}"].pop("aliases", None)
+
+    out["fixtures"] = dict(CSV_FIXTURES)  # the loaders' input files, so other ports can replay them
 
     def merge(df, bank):
         return lambda: f["merge_transactions_into_all"]("u", df, bank)
@@ -463,6 +491,22 @@ def run_category_mgmt(f, enhanced):
     S3["core_app_data/vendor_rules.csv"] = pd.DataFrame(rules, columns=["vendor_pattern", "category", "subcategory"]).to_csv(index=False)
     df = pd.DataFrame({"Description": texts})
     out["rule_semantics"] = scrub(f["apply_vendor_rules"](df))
+
+    # The whole pipeline on a few rows: bank-category group, vendor rules, then manual mappings (exact description, last row wins, blanks override).
+    S3["core_app_data/vendor_rules.csv"] = pd.DataFrame(
+        [("LYFT", "Transportation", "Rideshare"), ("UBER", "Transportation", None), ("COFFEE", "Dining", "Cafes"), ("AMAZON", "Shopping", "Online")],
+        columns=["vendor_pattern", "category", "subcategory"]).to_csv(index=False)
+    S3["Spend_categories.csv"] = pd.DataFrame(
+        [("Lyft ride", "x", "Rides", "Transit"),              # exact text only: "LYFT RIDE" below does not match it
+         ("AMAZON MKTP", "x", "Gadgets", "Shopping"),         # overrides the vendor rule's category and sub-category
+         ("UBER EATS", "x", None, None),                      # blank fields override too: the vendor rule's category is lost
+         ("COFFEE", "x", "Beans", "Groceries"), ("COFFEE", "x", "Latte", "Cafes & Bars")],  # duplicate: the last row wins
+        columns=["Description", "Category", "Changed_Sub-Category", "Changed_Category"]).to_csv(index=False)
+    texts = ["LYFT RIDE", "Lyft ride", "UBER TRIP", "UBER EATS", "AMAZON MKTP", "COFFEE", "SOME RESTAURANT", "ZZZ"]
+    cats = ["Services", "Services", None, "Restaurants", "Merchandise", "Dining", "Restaurants", "Airlines"]
+    enh = f["enhanced_categorize_transactions"](pd.DataFrame({"Description": texts, "Category": cats}))
+    out["enhanced_semantics"] = scrub(enh[["Description", "Category", "Category Group", "New_Category", "Sub_Category", "Enhanced_Category"]])
+    S3.pop("Spend_categories.csv")
     S3["core_app_data/vendor_rules.csv"] = "vendor_pattern,category,subcategory\n(,Bad,Regex\n"
     try:
         f["apply_vendor_rules"](df)
@@ -512,6 +556,7 @@ def widgets(choice):
         "checkbox": lambda label, value=False, **k: choice.get(label, value),
         "multiselect": lambda label, options=None, default=None, **k: choice.get(label, list(default)),
         "text_input": lambda label, value="", **k: choice.get(label, value),
+        "slider": lambda label, min_value=None, max_value=None, value=None, **k: choice.get(label, value),
         "button": lambda label, **k: choice.get(label, False),
         "form_submit_button": lambda label, **k: choice.get(label, True),
     }
@@ -554,6 +599,30 @@ def run_trends(expenses_only):
 
 def run_comparison(expenses_only, **choice):
     return run_block("tab6", {"expenses_only": expenses_only.copy()}, widgets(choice))
+
+
+def run_tx_details(enhanced, **choice):
+    """The Transactions > Transaction Details sub-tab, run as the app wrote it."""
+    return run_block("tab7a", {"enhanced_transactions": enhanced.copy()}, widgets(choice))
+
+
+def fixture_tx_edge():
+    """Transaction Details edge cases: a missing bank, a missing bank category, a return and a refund, a date tie within a bank, regex-looking text."""
+    rows = [("2026-01-05", "UBER *TRIP", "Services", "Transportation", "Rideshare", 18.40, "Chase"),
+            ("2026-01-09", "Uber Eats", "Restaurants", "Food & Dining", "Delivery", 31.00, "Chase"),
+            ("2026-01-09", "SHELL OIL", "Gas", "Transportation", "Gas", 40.00, "Chase"),            # same date as Uber Eats: which is "last"?
+            ("2026-01-12", "NETFLIX.COM", "Entertainment", "Entertainment", "Streaming", 15.49, "Amex"),
+            ("2026-01-15", "AMAZON REFUND", "Merchandise", "Shopping", "General", -35.00, "Amex"),  # a negative amount
+            ("2026-01-20", "ODD MERCHANT", None, "Shopping", "General", 12.00, "Amex"),              # no bank category
+            ("2026-01-22", "NO BANK ROW", "Dining", "Food & Dining", "General", 9.00, None),         # no bank
+            ("2026-01-25", "C++ CAFE", "Dining", "Food & Dining", "General", 6.50, "Amex"),
+            ("2026-02-01", "SAME DAY A", "Dining", "Food & Dining", "General", 5.00, "Discover"),
+            ("2026-02-01", "SAME DAY B", "Dining", "Food & Dining", "General", 7.00, "Discover"),
+            ("2026-02-01", "OTHER BANK SAME DAY", "Dining", "Food & Dining", "General", 3.00, "Amex")]  # two banks share the newest date
+    df = pd.DataFrame(rows, columns=["Date", "Description", "Category", "Enhanced_Category", "Sub_Category", "Amount", "Bank"])
+    df["Date"] = pd.to_datetime(df["Date"])
+    df["Account"], df["Is_Return"] = "", False
+    return df
 
 
 def fixture_comparison_edge():
@@ -842,6 +911,20 @@ def compute():
             ("edge_trend_gas", fixture_comparison_edge(), {"Select First Month": "2026-03", "Select Second Month": "2026-04",
                                                            "Select a Category to View Trend": "Gas"}),
         ]},
+        **{f"txdetails_{name}": run_tx_details(fixture_tx_edge(), **c) for name, c in [
+            ("all", {}),
+            ("bank_chase", {"Filter by Bank": ["Chase"]}),
+            ("categories_drop_missing", {"Filter by Category": ["Food & Dining", "Shopping"]}),
+            ("amount_range", {"Amount Range": (6.0, 31.0)}),
+            ("search_description_case_insensitive", {"Search Transactions": "uber"}),
+            ("search_bank_category", {"Search Transactions": "dining"}),
+            ("search_regex_alternation", {"Search Transactions": "netflix|shell"}),
+            ("search_dot_matches_all", {"Search Transactions": "."}),
+            ("search_missing_category_description_matches", {"Search Transactions": "odd"}),
+            ("search_no_match", {"Search Transactions": "zzz"}),
+            ("search_star_is_regex", {"Search Transactions": "AMAZON*"}),
+        ]},
+        "txdetails_inputs": jsonable(fixture_tx_edge()),
         "comparison_inputs": {"hist": jsonable(hist[["Date", "Description", "Amount", "Enhanced_Category"]]),
                               "edge": jsonable(fixture_comparison_edge())},
         # Feb: all sections; Jan: recurring item ends; Jun: no expenses (empty branch); Dec 2025: year rollover
@@ -860,15 +943,21 @@ def compute():
     }
 
 
-def real_summary(folder):
-    """Same app code, YOUR data: golden/real/data/ mirrors s3://<bucket>/<user>/user_transactions_data/.
-    Writes golden/real/summary.json (gitignored). The TS port must reproduce it from the same files."""
+def load_real(folder):
+    """Load a synced copy of the S3 folder into the harness's fake S3 and return the app's functions."""
     f = load_app_functions()
     for root, _, names in os.walk(folder):
         for n in names:
             if not n.startswith("."):
                 p = os.path.join(root, n)
                 S3[os.path.relpath(p, folder).replace(os.sep, "/")] = open(p, encoding="utf-8").read()
+    return f
+
+
+def real_summary(folder):
+    """Same app code, YOUR data: golden/real/data/ mirrors s3://<bucket>/<user>/user_transactions_data/.
+    Writes golden/real/summary.json (gitignored). The TS port must reproduce it from the same files."""
+    f = load_real(folder)
     allx = f["enhanced_categorize_transactions"](f["load_all_transaction_data"]("u"))
     exp = f["filter_expenses_only"](allx).assign(Month=lambda d: d["Date"].dt.strftime("%Y-%m"))
     out = {"rows": len(allx), "expense_rows": len(exp),

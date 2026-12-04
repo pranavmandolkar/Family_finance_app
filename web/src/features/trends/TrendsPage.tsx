@@ -3,6 +3,7 @@ import { formatMoney } from '@/lib/money'
 import { cycleColors } from '@/lib/palette'
 import { trends } from './compute'
 import { demo } from './demo'
+import { Live, SourceNote, type Source } from '@/lib/api'
 
 const DASHES = ['0', '6 4', '2 3', '8 3 2 3', '10 4'] // series must differ by more than hue (WCAG 1.4.1)
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
@@ -11,8 +12,8 @@ const monthShort = (m: number) => new Date(Date.UTC(2000, m - 1, 1)).toLocaleDat
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const addMonth = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7) }
 
-export default function TrendsPage() {
-  const r = trends(demo)
+export function TrendsView({ data, source }: { data: { Date: string; Amount: number }[]; source: Source }) {
+  const r = trends(data)
   if (!r.monthly.length) return <p>No expenses yet. Upload transactions to see your spending trends.</p>
 
   // every month from first to last, so a month with no spending is a visible gap on the axis (the line still joins across it)
@@ -31,7 +32,7 @@ export default function TrendsPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-[28px] leading-[1.29] font-semibold">Spending Trends</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Demo data. Your own transactions connect once the backend is in place.</p>
+        <SourceNote source={source} />
       </header>
 
       <section aria-labelledby="monthly-h" className="space-y-3">
@@ -104,4 +105,8 @@ export default function TrendsPage() {
       </section>
     </div>
   )
+}
+
+export default function TrendsPage() {
+  return <Live path="/api/transactions" demo={demo}>{(d, s) => <TrendsView data={d} source={s} />}</Live>
 }

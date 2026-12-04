@@ -6,16 +6,18 @@ import { formatMoney } from '@/lib/money'
 import { cycleColors } from '@/lib/palette'
 import { monthlySummary } from './compute'
 import { demo } from './demo'
+import { Live, SourceNote, type Source } from '@/lib/api'
+import type { Expense } from '@/lib/types'
 
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 const money = (v: unknown) => formatMoney(Number(v))
 
-export default function MonthlySummaryPage() {
-  const dflt = useMemo(() => monthlySummary(demo)!.range, [])
+export function MonthlySummaryView({ data, source }: { data: Expense[]; source: Source }) {
+  const dflt = useMemo(() => monthlySummary(data)!.range, [data])
   const [start, setStart] = useState(dflt.start)
   const [end, setEnd] = useState(dflt.end)
-  const r = useMemo(() => monthlySummary(demo, start || undefined, end || undefined), [start, end])
+  const r = useMemo(() => monthlySummary(data, start || undefined, end || undefined), [data, start, end])
   if (!r) return <p>No expenses yet. Upload transactions to see your monthly summary.</p>
 
   const colors = cycleColors(r.categories)
@@ -30,7 +32,7 @@ export default function MonthlySummaryPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-[28px] leading-[1.29] font-semibold">Monthly Expense Summary</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Demo data. Your own transactions connect once the backend is in place.</p>
+        <SourceNote source={source} />
       </header>
 
       <div className="grid max-w-md grid-cols-2 gap-4">
@@ -79,5 +81,13 @@ export default function MonthlySummaryPage() {
         {uncharted > 0.004 ? <p className="text-sm text-muted-foreground">Total Expenses includes {formatMoney(uncharted)} from transactions with no category, which the chart and table can't show.</p> : null}
       </section>
     </div>
+  )
+}
+
+export default function MonthlySummaryPage() {
+  return (
+    <Live path="/api/transactions" demo={demo} isEmpty={(d) => !d.length} empty="No expenses yet. Import transactions to see your monthly summary.">
+      {(d, s) => <MonthlySummaryView data={d} source={s} />}
+    </Live>
   )
 }

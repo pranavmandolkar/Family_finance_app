@@ -4,15 +4,14 @@ import { Select } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import { categoryOrder, categoryTrend, compare, comparisonMonths, type Mover } from './compute'
 import { demo } from './demo'
+import { Live, SourceNote, type Source } from '@/lib/api'
+import type { Txn } from '@/lib/types'
 
-const MONTHS = comparisonMonths(demo)
-const CATEGORIES = categoryOrder(demo)
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 const money = (v: unknown) => formatMoney(Number(v))
 const signed = (n: number) => `${n > 0 ? '+' : ''}${formatMoney(n)}` // the sign is the cue, so it is never colour alone
 const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-const monthOptions = MONTHS.map((m) => ({ value: m, label: m }))
 
 function Movers({ title, movers, up, m1 }: { title: string; movers: Mover[]; up: boolean; m1: string }) {
   if (!movers.length) return null
@@ -45,7 +44,10 @@ function Movers({ title, movers, up, m1 }: { title: string; movers: Mover[]; up:
   )
 }
 
-export default function ComparisonPage() {
+export function ComparisonView({ data, source }: { data: Txn[]; source: Source }) {
+  const MONTHS = comparisonMonths(data)
+  const CATEGORIES = categoryOrder(data)
+  const monthOptions = MONTHS.map((m) => ({ value: m, label: m }))
   const [first, setFirst] = useState(MONTHS.at(-2) ?? '')
   const [second, setSecond] = useState(MONTHS.at(-1) ?? '')
   const [showAll, setShowAll] = useState(true)
@@ -57,16 +59,16 @@ export default function ComparisonPage() {
   const trendOptions = showAll ? CATEGORIES : picked
   const trendCategory = trendPick !== null && trendOptions.includes(trendPick) ? trendPick : trendOptions[0]
   // A month with nothing in this category is $0, not a skipped point. (The old app joined the line across the gap.)
-  const have = new Map(trendCategory ? categoryTrend(demo, trendCategory).map((p) => [p.month, p.amount]) : [])
+  const have = new Map(trendCategory ? categoryTrend(data, trendCategory).map((p) => [p.month, p.amount]) : [])
   const trendRows = MONTHS.map((month) => ({ month, amount: have.get(month) ?? 0 }))
 
-  const r = first === second ? null : compare(demo, first, second, showAll ? undefined : picked)
+  const r = first === second ? null : compare(data, first, second, showAll ? undefined : picked)
 
   return (
     <div className="space-y-8">
       <header>
         <h1 className="text-[28px] leading-[1.29] font-semibold">Category Comparison</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Demo data. Your own transactions connect once the backend is in place.</p>
+        <SourceNote source={source} />
         <p className="mt-2 max-w-prose text-sm">See how each category changed between two months and what caused it.</p>
       </header>
 
@@ -171,4 +173,8 @@ export default function ComparisonPage() {
       </section>
     </div>
   )
+}
+
+export default function ComparisonPage() {
+  return <Live path="/api/transactions" demo={demo}>{(d, s) => <ComparisonView data={d} source={s} />}</Live>
 }

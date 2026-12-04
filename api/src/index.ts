@@ -1,0 +1,88 @@
+import { Hono } from 'hono'
+import { verifyWithJwks } from 'hono/jwt'
+import type { Env } from './env'
+import { inputs } from './inputs'
+import { rules } from './rules'
+import { transactions } from './transactions'
+import { upload } from './upload'
+
+export const app = new Hono<{ Bindings: Env }>()
+
+app.get('/api/health', (c) => c.json({ ok: true }))
+
+// Access signs people in with a cookie, so a page on another site could make the browser send writes. Refuse them: writes must be JSON
+// (which a cross-site page cannot send without a CORS preflight we never allow) and, if the browser says where they came from, from this host
+// or from an origin listed in ALLOWED_ORIGINS (comma-separated, exact match: the dev server, or a separate Pages site).
+app.use('/api/*', async (c, next) => {
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    const origin = c.req.header('Origin')
+    const allowed = (c.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean)
+    const host = (() => { try { return new URL(origin!).host } catch { return null } })() // "null" and malformed origins are foreign
+    if (origin && !allowed.includes(origin) && host !== c.req.header('Host')) return c.json({ error: 'cross-site request refused' }, 403)
+    if (c.req.method !== 'DELETE' && !c.req.header('Content-Type')?.startsWith('application/json')) return c.json({ error: 'JSON required' }, 415)
+  }
+  return next()
+})
+
+// Cloudflare Access puts a signed JWT in Cf-Access-Jwt-Assertion. Check it here too: the workers.dev URL must not be a way around Access.
+app.use('/api/*', async (c, next) => {
+  const { ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: aud, DEV_BYPASS_AUTH } = c.env
+  if (DEV_BYPASS_AUTH === '1') return next() // only ever set in the untracked .dev.vars
+  if (!team || !aud) return c.json({ error: 'auth not configured' }, 500) // fail closed
+  const iss = `https://${team}`
+  const token = c.req.header('Cf-Access-Jwt-Assertion') // the bare JWT: hono/jwk would insist on "Bearer <jwt>", which Access does not send
+  if (!token) return c.json({ error: 'unauthorized' }, 401)
+  try {
+    await verifyWithJwks(token, { jwks_uri: `${iss}/cdn-cgi/access/certs`, verification: { iss, aud }, allowedAlgorithms: ['RS256'] })
+  } catch {
+    return c.json({ error: 'unauthorized' }, 401)
+  }
+  return next()
+})
+
+// Rows in the shape the web screens already use. Only rows the importer flagged as expenses (using the app's own filter).
+app.get('/api/transactions', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT date, description, amount_cents, enhanced_category, sub_category FROM transactions WHERE is_expense = 1 ORDER BY date, id',
+  ).all<{ date: string; description: string; amount_cents: number; enhanced_category: string | null; sub_category: string | null }>()
+  return c.json(results.map((r) => ({
+    Date: r.date, Description: r.description, Amount: r.amount_cents / 100,
+    Enhanced_Category: r.enhanced_category, Sub_Category: r.sub_category,
+  })))
+})
+
+app.get('/api/net-worth', async (c) => {
+  const [accounts, balances] = await c.env.DB.batch([
+    c.env.DB.prepare('SELECT id, bank_name, account_type, owner FROM accounts ORDER BY id'),
+    c.env.DB.prepare('SELECT account_id, month, balance_cents FROM balances ORDER BY month, id'),
+  ])
+  return c.json({
+    accounts: accounts.results,
+    balances: (balances.results as { account_id: string; month: string; balance_cents: number }[])
+      .map((b) => ({ account_id: b.account_id, month: b.month, balance: b.balance_cents / 100 })),
+  })
+})
+
+// Everything the Overview needs in one response, so the page can never show live inputs next to demo expenses.
+app.get('/api/overview', async (c) => {
+  const [items, expenses] = await c.env.DB.batch([
+    c.env.DB.prepare('SELECT kind, amount_cents, frequency, category, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
+    c.env.DB.prepare('SELECT date, amount_cents, enhanced_category FROM transactions WHERE is_expense = 1 ORDER BY date, id'),
+  ])
+  const inputs: Record<'income' | 'payments' | 'adjustments' | 'budget', unknown[]> = { income: [], payments: [], adjustments: [], budget: [] }
+  const list = { income: 'income', payment: 'payments', adjustment: 'adjustments', budget: 'budget' } as const
+  for (const r of items.results as { kind: keyof typeof list; amount_cents: number; frequency: string | null; category: string | null; start_month: string | null; end_month: string | null }[])
+    inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, start_month: r.start_month, end_month: r.end_month })
+  return c.json({
+    inputs,
+    expenses: (expenses.results as { date: string; amount_cents: number; enhanced_category: string | null }[])
+      .map((r) => ({ Date: r.date, Amount: r.amount_cents / 100, Enhanced_Category: r.enhanced_category })),
+  })
+})
+
+app.route('/', inputs)
+app.route('/', transactions)
+app.route('/', rules)
+app.route('/', upload)
+
+export default app
