@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Banknote, Coins, Home, PiggyBank, Scale, ShoppingCart } from 'lucide-react'
 import { Select } from '@/components/fields'
+import { PALETTE } from '@/lib/palette'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney, formatWhole } from '@/lib/money'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { overview, type Expense, type OverviewInputs } from './compute'
 import { DEMO_MONTH, demo } from './demo'
 
-// Series colours are design tokens (index.css): every one is >= 3:1 on white. Lines also differ by dash pattern.
-const C = { fixed: 'var(--color-warning)', variable: 'var(--color-negative)', income: 'var(--color-positive)', budget: 'var(--color-budget)', savings: 'var(--color-primary)' }
+// Series colours come from the validated palette (every one >= 3:1 on white). Lines also differ by dash pattern.
+const C = { fixed: PALETTE[1]!, variable: PALETTE[3]!, income: PALETTE[2]!, budget: PALETTE[6]!, savings: PALETTE[0]! } // palette slots, validated in lib/palette.ts
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2000, i, 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }))
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 const money = (v: unknown) => formatMoney(Number(v))
@@ -31,45 +33,47 @@ export function OverviewView({ data, source, start }: { data: { inputs: Overview
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-[28px] leading-[1.29] font-semibold">Financial Overview</h1>
-        <SourceNote source={source} />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Financial Overview</h1>
+          <p className="mt-1 text-muted-foreground">Income, spending and budget for the month, and how the last twelve compare.</p>
+          <SourceNote source={source} />
+        </div>
+        <div className="grid w-full max-w-sm grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-3 shadow-card sm:w-auto">
+          <Select label="Select Year" value={year} onChange={setYear} options={YEARS.map((y) => ({ value: y, label: String(y) }))} />
+          <Select label="Select Month" value={month} onChange={setMonth} options={MONTHS.map((n, i) => ({ value: i + 1, label: n }))} />
+        </div>
       </header>
 
-      <div className="grid max-w-md grid-cols-2 gap-4">
-        <Select label="Select Year" value={year} onChange={setYear} options={YEARS.map((y) => ({ value: y, label: String(y) }))} />
-        <Select label="Select Month" value={month} onChange={setMonth} options={MONTHS.map((n, i) => ({ value: i + 1, label: n }))} />
-      </div>
-
-      <section aria-labelledby="kpi-h" className="space-y-3">
-        <h2 id="kpi-h" className="text-xl font-semibold">{r.label}</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Kpi label="Monthly Income" value={formatMoney(m.income)} caption={`Based on ${m.activeSources} active income sources`} />
-          <Kpi label="Fixed Expenses" value={formatMoney(m.fixed)} />
-          <Kpi label="Variable Expenses" value={formatMoney(m.variable)} />
-          {m.oneTime !== null ? <Kpi label="One time adjustments" value={formatMoney(m.oneTime)} /> : null}
-          <Kpi label="Remaining Budget" value={formatMoney(m.remainingBudget)} tone={m.remainingBudget >= 0 ? 'positive' : 'negative'} note={m.remainingBudget >= 0 ? 'Under budget' : 'Over budget'} />
-          <Kpi label="Remaining Income" value={formatMoney(m.remainingIncome)} tone={m.remainingIncome >= 0 ? 'positive' : 'negative'} note={m.remainingIncome >= 0 ? 'Surplus' : 'Shortfall'} />
+      <section aria-labelledby="kpi-h" className="space-y-4">
+        <h2 id="kpi-h" className="text-xl font-semibold tracking-tight">{r.label}</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Kpi icon={Banknote} label="Monthly Income" value={formatMoney(m.income)} caption={`Based on ${m.activeSources} active income sources`} />
+          <Kpi icon={Home} label="Fixed Expenses" value={formatMoney(m.fixed)} />
+          <Kpi icon={ShoppingCart} label="Variable Expenses" value={formatMoney(m.variable)} />
+          {m.oneTime !== null ? <Kpi icon={Scale} label="One time adjustments" value={formatMoney(m.oneTime)} /> : null}
+          <Kpi icon={PiggyBank} label="Remaining Budget" value={formatMoney(m.remainingBudget)} tone={m.remainingBudget >= 0 ? 'positive' : 'negative'} note={m.remainingBudget >= 0 ? 'Under budget' : 'Over budget'} />
+          <Kpi icon={Coins} label="Remaining Income" value={formatMoney(m.remainingIncome)} tone={m.remainingIncome >= 0 ? 'positive' : 'negative'} note={m.remainingIncome >= 0 ? 'Surplus' : 'Shortfall'} />
         </div>
       </section>
 
-      <section aria-labelledby="monthly-h" className="space-y-3">
+      <section aria-labelledby="monthly-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="monthly-h" className="text-xl font-semibold">Monthly Financial Breakdown</h2>
         <div role="img" aria-label={`Twelve months ending ${r.label}. In ${last.label}: income ${formatWhole(last.income)}, fixed expenses ${formatWhole(last.fixed)}, variable expenses ${formatWhole(last.variable)}, savings ${formatWhole(last.savings)}. The table below lists every month.`} className="h-80">
           <ResponsiveContainer>
             <ComposedChart data={r.months} margin={{ left: 8, right: 16 }}>
-              <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+              <CartesianGrid vertical={false} />
               <XAxis dataKey="label" /><YAxis tickFormatter={compact} width={64} />
-              <Tooltip formatter={money} /><Legend />
-              <Bar dataKey="fixed" name="Fixed Expenses" stackId="e" fill={C.fixed} isAnimationActive={false} />
-              <Bar dataKey="variable" name="Variable Expenses" stackId="e" fill={C.variable} isAnimationActive={false} />
+              <Tooltip formatter={money} cursor={{ fill: 'var(--color-primary-soft)' }} /><Legend />
+              <Bar dataKey="fixed" name="Fixed Expenses" stackId="e" fill={C.fixed} maxBarSize={44} isAnimationActive={false} />
+              <Bar dataKey="variable" name="Variable Expenses" stackId="e" fill={C.variable} radius={[6, 6, 0, 0]} isAnimationActive={false} />
               <Line dataKey="income" name="Income" stroke={C.income} strokeWidth={3} dot isAnimationActive={false} />
               <Line dataKey="budget" name="Budget" stroke={C.budget} strokeWidth={3} strokeDasharray="2 3" dot={false} isAnimationActive={false} />
               <Line dataKey="savings" name="Savings" stroke={C.savings} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <details className="rounded-sm border border-border p-4">
+        <details className="rounded-xl border border-border px-4 py-1">
           <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the monthly data as a table</summary>
           <div className="overflow-x-auto">
             <table className="mt-2 w-full text-sm">
@@ -82,7 +86,7 @@ export function OverviewView({ data, source, start }: { data: { inputs: Overview
         </details>
       </section>
 
-      <section aria-labelledby="ratio-h" className="space-y-3">
+      <section aria-labelledby="ratio-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="ratio-h" className="text-xl font-semibold">Income vs Expense Ratio Analysis</h2>
         <div className="grid items-start gap-6 md:grid-cols-[2fr_1fr]">
           <div role="img" aria-label={`Donut chart: how income for ${r.label} splits into fixed expenses, variable expenses and savings. The table beside it lists the percentages.`} className="h-72">
@@ -111,21 +115,33 @@ export function OverviewView({ data, source, start }: { data: { inputs: Overview
         </div>
       </section>
 
-      <section aria-labelledby="cat-h" className="space-y-3">
+      <section aria-labelledby="cat-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="cat-h" className="text-xl font-semibold">Expense Breakdown by Category</h2>
         {r.categories.state !== 'ok' ? <p role="status">{r.categories.message}</p> : (
           <>
-            <div role="img" aria-label={`Budget versus actual expenses for each category in ${r.label}. The table below lists every value and the variance.`} style={{ height: Math.max(240, rows.length * 56) }}>
-              <ResponsiveContainer>
-                <BarChart data={rows} layout="vertical" margin={{ left: 16, right: 16 }}>
-                  <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
-                  <XAxis type="number" tickFormatter={compact} /><YAxis type="category" dataKey="category" width={120} />
-                  <Tooltip formatter={money} /><Legend />
-                  <Bar dataKey="budget" name="Budget" fill={C.savings} isAnimationActive={false} />
-                  <Bar dataKey="expenses" name="Expenses" fill={C.variable} isAnimationActive={false} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ul className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+              {rows.map((x) => {
+                const used = x.budget > 0 ? x.expenses / x.budget : null
+                const over = x.variance < 0
+                const bar = over ? 'bg-negative' : used !== null && used > 0.85 ? 'bg-warning' : 'bg-primary'
+                return (
+                  <li key={x.category}>
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="font-semibold">{x.category || '(No category)'}</span>
+                      <span className="tnum text-muted-foreground">{formatMoney(x.expenses)} of {formatMoney(x.budget)}</span>
+                    </div>
+                    <div aria-hidden="true" className="mt-2 h-2.5 overflow-hidden rounded-full bg-border-soft">
+                      <div className={`h-full rounded-full ${bar}`} style={{ width: `${Math.min(100, (used ?? (x.expenses > 0 ? 1 : 0)) * 100)}%` }} />
+                    </div>
+                    <p className={`mt-1 text-xs font-medium ${over ? 'text-negative' : 'text-muted-foreground'}`}>
+                      {over ? `Over budget by ${formatMoney(-x.variance)}` : used === null ? 'No budget set' : `${Math.round(used * 100)}% used, ${formatMoney(x.variance)} left`}
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
+            <details className="rounded-xl border border-border px-4 py-1">
+              <summary className="min-h-11 cursor-pointer text-sm font-semibold">View budget versus expenses as a table</summary>
             <table className="w-full text-sm">
               <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Category</th>{['Budget', 'Expenses', 'Variance'].map((h) => <th key={h} className="py-2 text-right font-semibold">{h}</th>)}</tr></thead>
               <tbody>{rows.map((x) => (
@@ -136,6 +152,7 @@ export function OverviewView({ data, source, start }: { data: { inputs: Overview
                 </tr>
               ))}</tbody>
             </table>
+            </details>
             <p className="text-xs text-muted-foreground">Variance = Budget − Expenses (positive means under budget)</p>
           </>
         )}

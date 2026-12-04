@@ -1,3 +1,4 @@
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { DateField, Select } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
@@ -46,7 +47,7 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
     await onChanged()
   }
 
-  const head = (cols: string[]) => <tr className="border-b border-border text-left">{cols.map((c, i) => <th key={c} className={`py-2 font-semibold ${c === 'Amount' ? 'text-right' : ''} ${i === cols.length - 1 ? 'w-40' : ''}`}>{c}</th>)}</tr>
+  const head = (cols: string[]) => <tr className="border-b border-border text-left">{cols.map((c, i) => <th key={c} className={`py-3 pr-3 font-semibold ${c === 'Amount' ? 'text-right pr-8' : ''} ${i === cols.length - 1 ? 'w-40' : ''}`}>{c}</th>)}</tr>
   const cols = route === 'income' ? ['Person', 'Source', 'Amount', 'Frequency', 'Start', 'End', 'Actions']
     : route === 'adjustments' ? ['Description', 'Amount', 'Frequency', 'Category', 'Sub-category', 'Start', 'End', 'Actions']
     : ['Description', 'Amount', 'Frequency', 'Category', 'Sub-category', 'Type', 'Start', 'End', 'Actions']
@@ -58,7 +59,7 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
   }
 
   return (
-    <section aria-labelledby={`${route}-h`} className="space-y-4">
+    <section aria-labelledby={`${route}-h`} className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
       <h2 id={`${route}-h`} className="text-xl font-semibold">{{ income: 'Income Sources', payments: 'Recurring Payments', budget: 'Monthly Budget', adjustments: 'One Time Adjustments' }[route]}</h2>
       {rows.length ? (
         <div className="overflow-x-auto">
@@ -67,10 +68,10 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
             <thead>{head(cols)}</thead>
             <tbody>{rows.map((it) => (
               <tr key={it.id} className="border-b border-border-soft">
-                {cells(it).map((c, i) => <td key={i} className={`py-2 ${i === 2 && route === 'income' || i === 1 && route !== 'income' ? 'text-right' : ''}`}>{c}</td>)}
-                <td className="py-1">
-                  <button type="button" className="min-h-11 px-3 text-primary underline" aria-label={`Edit ${label(it)}`} onClick={() => { setForm(fromItem(it)); setEditing(it.id); setError(null) }}>Edit</button>
-                  <button type="button" className="min-h-11 px-3 text-alert underline" aria-label={`Delete ${label(it)}`} onClick={() => remove(it)}>Delete</button>
+                {cells(it).map((c, i) => <td key={i} className={`py-3 pr-3 ${i === 2 && route === 'income' || i === 1 && route !== 'income' ? 'text-right pr-8 font-semibold' : ''}`}>{c}</td>)}
+                <td className="py-1 whitespace-nowrap">
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-primary hover:bg-primary-soft" aria-label={`Edit ${label(it)}`} onClick={() => { setForm(fromItem(it)); setEditing(it.id); setError(null) }}><Pencil aria-hidden="true" className="size-4" />Edit</button>
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-alert hover:bg-alert/10" aria-label={`Delete ${label(it)}`} onClick={() => remove(it)}><Trash2 aria-hidden="true" className="size-4" />Delete</button>
                 </td>
               </tr>
             ))}</tbody>
@@ -78,8 +79,8 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
         </div>
       ) : <p className="text-sm text-muted-foreground">None yet.</p>}
 
-      <details className="rounded-sm border border-border p-4" open={editing !== null || undefined}>
-        <summary className="min-h-11 cursor-pointer text-sm font-semibold">{editing ? `Edit ${noun}` : `Add ${noun}`}</summary>
+      <details className="rounded-xl bg-background px-4 py-1" open={editing !== null || undefined}>
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-primary-deep"><Plus aria-hidden="true" className="size-4" />{editing ? `Edit ${noun}` : `Add ${noun}`}</summary>
         <form onSubmit={submit} className="mt-3 grid max-w-xl gap-4 sm:grid-cols-2">
           {route === 'income' ? <>
             <Text label="Person" value={form.person} onChange={(v) => set('person', v)} required />

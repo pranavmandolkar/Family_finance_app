@@ -1,9 +1,12 @@
+import { CalendarDays, Receipt, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { DateField } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney } from '@/lib/money'
+import { RankBars } from '@/components/RankBars'
 import { cycleColors } from '@/lib/palette'
+import { pctChange, signedPct, topShares } from '@/lib/visuals'
 import { monthlySummary } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
@@ -24,38 +27,56 @@ export function MonthlySummaryView({ data, source }: { data: Expense[]; source: 
   const rows = r.months.map((month) => ({ month, ...Object.fromEntries(r.categories.map((c) => [c, r.bars.find((b) => b.month === month && b.category === c)?.amount ?? 0])) }))
   const charted = r.bars.reduce((s, b) => s + b.amount, 0)
   const uncharted = r.total - charted
+  const monthTotals = rows.map((row) => r.categories.reduce((t, c) => t + ((row as Record<string, number | string>)[c] as number), 0))
+  const last = monthTotals.at(-1), prev = monthTotals.at(-2)
+  const change = last !== undefined && prev !== undefined ? pctChange(last, prev) : null
+  const top = topShares(r.categories.map((c) => [c, r.bars.filter((b) => b.category === c).reduce((t, b) => t + b.amount, 0)]), 6)
   const summary = r.months.length
     ? `Expenses by category for ${r.months.length} month${r.months.length > 1 ? 's' : ''}, ${monthLabel(r.months[0])} to ${monthLabel(r.months.at(-1)!)}. The table below lists every value.`
     : 'No expenses in this date range.'
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-[28px] leading-[1.29] font-semibold">Monthly Expense Summary</h1>
-        <SourceNote source={source} />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Monthly Expense Summary</h1>
+          <p className="mt-1 text-muted-foreground">What you spent each month, and which categories drove it.</p>
+          <SourceNote source={source} />
+        </div>
+        <div className="grid w-full max-w-sm grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-3 shadow-card sm:w-auto">
+          <DateField label="Start Date" value={start} onChange={setStart} />
+          <DateField label="End Date" value={end} onChange={setEnd} />
+        </div>
       </header>
-
-      <div className="grid max-w-md grid-cols-2 gap-4">
-        <DateField label="Start Date" value={start} onChange={setStart} />
-        <DateField label="End Date" value={end} onChange={setEnd} />
-      </div>
       {start && end && start > end ? <p role="alert" className="text-sm font-semibold">The start date is after the end date, so there is nothing to show.</p> : null}
 
-      <section aria-labelledby="chart-h" className="space-y-3">
+      <section aria-labelledby="stats-h" className="space-y-3">
+        <h2 id="stats-h" className="sr-only">Summary statistics</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Kpi icon={Wallet} label="Total Expenses" value={formatMoney(r.total)} spark={monthTotals.length > 1 ? monthTotals : undefined}
+            delta={change === null ? undefined : { text: `${signedPct(change)} latest month vs ${monthLabel(r.months.at(-2)!)}`, good: change <= 0, up: change > 0 }} />
+          <Kpi icon={CalendarDays} label="Average Monthly Expense" value={r.average === null ? '—' : formatMoney(r.average)} caption="Months with expenses only" />
+          <Kpi icon={Receipt} label="Number of Transactions" value={String(r.count)} />
+        </div>
+        {uncharted > 0.004 ? <p className="text-sm text-muted-foreground">Total Expenses includes {formatMoney(uncharted)} from transactions with no category, which the chart and table can't show.</p> : null}
+      </section>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[2fr_1fr]">
+      <section aria-labelledby="chart-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="chart-h" className="text-xl font-semibold">Monthly Expenses by Category</h2>
         {r.months.length === 0 ? <p role="status">No expenses in this date range.</p> : (
           <>
-            <div role="img" aria-label={summary} className="h-[500px]">
+            <div role="img" aria-label={summary} className="h-[420px]">
               <ResponsiveContainer>
                 <BarChart data={rows} margin={{ left: 8, right: 16 }}>
-                  <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+                  <CartesianGrid vertical={false} />
                   <XAxis dataKey="month" tickFormatter={monthLabel} /><YAxis tickFormatter={compact} width={64} />
-                  <Tooltip labelFormatter={(m) => monthLabel(String(m))} formatter={money} /><Legend />
-                  {r.categories.map((c) => <Bar key={c} dataKey={c} stackId="m" fill={colors[c]} stroke="var(--color-background)" isAnimationActive={false} />)}
+                  <Tooltip labelFormatter={(m) => monthLabel(String(m))} formatter={money} cursor={{ fill: 'var(--color-primary-soft)' }} /><Legend />
+                  {r.categories.map((c) => <Bar key={c} dataKey={c} stackId="m" fill={colors[c]} stroke="var(--color-card)" maxBarSize={56} isAnimationActive={false} />)}
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <details className="rounded-sm border border-border p-4">
+            <details className="rounded-xl border border-border px-4 py-1">
               <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the data as a table</summary>
               <div className="overflow-x-auto">
                 <table className="mt-2 w-full text-sm">
@@ -70,16 +91,15 @@ export function MonthlySummaryView({ data, source }: { data: Expense[]; source: 
           </>
         )}
       </section>
+      {top.length ? (
+        <section aria-labelledby="top-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <h2 id="top-h" className="text-xl font-semibold">Top Categories</h2>
+          <p className="text-sm text-muted-foreground">Share of the categorized spending in this range.</p>
+          <RankBars rows={top} colors={colors} />
+        </section>
+      ) : null}
+      </div>
 
-      <section aria-labelledby="stats-h" className="space-y-3">
-        <h2 id="stats-h" className="sr-only">Summary statistics</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Kpi label="Total Expenses" value={formatMoney(r.total)} />
-          <Kpi label="Average Monthly Expense" value={r.average === null ? '—' : formatMoney(r.average)} caption="Months with expenses only" />
-          <Kpi label="Number of Transactions" value={String(r.count)} />
-        </div>
-        {uncharted > 0.004 ? <p className="text-sm text-muted-foreground">Total Expenses includes {formatMoney(uncharted)} from transactions with no category, which the chart and table can't show.</p> : null}
-      </section>
     </div>
   )
 }

@@ -1,48 +1,57 @@
 @import "tailwindcss";
-@import "@fontsource-variable/open-sans";
+@import "@fontsource-variable/inter";
 
-/* Design tokens: source of truth is /DESIGN.md (Chase-inspired). Change them there first.
-   Components use the semantic names (bg-card, text-muted-foreground...), never raw hex. */
+/* Design tokens. Components use the semantic names (bg-card, text-muted-foreground...), never raw hex.
+   Contrast (WCAG AA): text on white >= 4.5:1, control outlines (--color-input) >= 3:1, chart marks >= 3:1. Decorative borders are soft on purpose. */
 @theme {
-  --font-sans: "Open Sans Variable", "Open Sans", system-ui, sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 
-  /* brand */
-  --color-primary: #0060f0;
-  --color-primary-press: #002f6c;
-  --color-primary-deep: #0a4386;
-  --color-primary-tint: #71b8ff;
+  /* brand: one indigo accent */
+  --color-primary: #4f46e5;          /* white on it: 6.3:1 */
+  --color-primary-press: #3730a3;
+  --color-primary-deep: #312e81;
+  --color-primary-tint: #c7d2fe;
+  --color-primary-soft: #eef0ff;     /* hover and chip backgrounds */
   --color-primary-foreground: #ffffff;
-  --color-secondary: #005eb8;
-  --color-navy: #041e42;
+  --color-secondary: #0d9488;
+  --color-navy: #0b1220;
 
-  /* surfaces + text */
-  --color-background: #ffffff;
+  /* surfaces + text: a tinted page, white cards that float on it */
+  --color-background: #f4f6fb;
   --color-card: #ffffff;
-  --color-foreground: #101820;
-  --color-charcoal: #414042;
-  --color-muted-foreground: #676c6f; /* 5.31:1 on white (AA) */
-  --color-disabled: #959595;
-  --color-border: #bcbcbc;      /* decorative dividers only: 1.90:1, fails the 3:1 needed for a control outline */
-  --color-border-soft: #c6c4c4;
-  --color-input: #717171;       /* control outlines (inputs, checkboxes): 4.88:1 */
-  --color-ring: #0060f0;
+  --color-foreground: #0f172a;
+  --color-charcoal: #334155;
+  --color-muted-foreground: #5b6579; /* 5.9:1 on white, 5.4:1 on the page tint */
+  --color-disabled: #94a3b8;
+  --color-border: #e3e8f0;           /* decorative dividers and card edges only */
+  --color-border-soft: #edf0f6;
+  --color-input: #6b7280;            /* control outlines: 4.8:1 */
+  --color-ring: #4f46e5;
+
+  /* sidebar */
+  --color-sidebar: #0b1220;
+  --color-sidebar-foreground: #cbd5e1;   /* 12:1 on the sidebar */
+  --color-sidebar-muted: #94a3b8;        /* 7:1 */
 
   /* status. Money is never conveyed by colour alone: always pair with a sign or label. */
-  --color-positive: #128842;
-  --color-negative: #bf2155;
-  --color-alert: #ae0808;
-  --color-budget: #5b2c83;       /* budget series in charts: 9.85:1 on white */
-  --color-warning: #d56b01;      /* 3.54:1 on white: icons / large text only, never body text */
+  --color-positive: #047857;
+  --color-negative: #be123c;
+  --color-alert: #b91c1c;
+  --color-budget: #7c3aed;
+  --color-warning: #b45309;
 
-  /* radii: modest, per DESIGN.md */
-  --radius-xs: 4px;
-  --radius-sm: 5px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* rounder, softer */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
 
-  /* dense dashboard spacing (ui-ux-pro-max density dial: dashboard) */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -8px rgb(15 23 42 / 0.08);
+  --shadow-pop: 0 4px 12px rgb(15 23 42 / 0.10), 0 16px 40px -12px rgb(15 23 42 / 0.18);
+
   --spacing-section: 64px;
-
 }
 
 @layer base {
@@ -57,7 +66,22 @@
   :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
   /* tabular numerals so columns of money line up */
   .tnum { font-variant-numeric: tabular-nums; }
+
+  /* Every table: quiet small-caps headers, a row highlight on hover. Utility classes on the elements still win. */
+  thead th { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-muted-foreground); }
+  tbody tr { transition: background-color 120ms; }
+  tbody tr:hover { background: var(--color-primary-soft); }
+  button, select, summary, label:has(input[type="radio"]), label:has(input[type="checkbox"]) { cursor: pointer; }
+  button, input, select { transition: background-color 120ms, border-color 120ms, box-shadow 120ms; }
+  input:focus-visible, select:focus-visible { outline-offset: 0; }
 }
+
+/* Charts: softer axes and grid, and a floating tooltip card. (Recharts draws these itself, so CSS is the one place to restyle all of them.) */
+.recharts-cartesian-axis-tick-value { fill: var(--color-muted-foreground); font-size: 12px; }
+.recharts-cartesian-grid line { stroke: var(--color-border-soft); stroke-dasharray: 0; }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: transparent; }
+.recharts-default-tooltip { border: 0 !important; border-radius: 12px !important; box-shadow: var(--shadow-pop) !important; padding: 10px 14px !important; }
+.recharts-legend-item-text { color: var(--color-charcoal) !important; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

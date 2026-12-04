@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
 import { Segmented } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import { api, recategorized, type Mapping, type Rule, type RuleData, type TestResult } from './rules'
 
 const SECTIONS = [{ value: 'rules', label: 'Vendor Rules' }, { value: 'manual', label: 'Manual Categories' }, { value: 'test', label: 'Test Categorization' }] as const
 const input = 'mt-1 block min-h-11 w-full rounded-sm border border-input bg-card px-3'
-const button = 'min-h-11 rounded-sm border border-input px-4 text-sm font-semibold disabled:opacity-50'
-const primary = 'min-h-11 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50'
+const button = 'min-h-11 rounded-lg border border-input px-4 text-sm font-semibold hover:bg-primary-soft disabled:opacity-50'
+const ghostDelete = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-alert hover:bg-alert/10'
+const primary = 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50'
 
 function Message({ ok, error }: { ok: string | null; error: string | null }) {
   return error ? <p role="alert" className="text-sm font-semibold text-alert">{error}</p> : <p role="status" className="text-sm">{ok}</p>
@@ -66,14 +68,14 @@ function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; 
     <div className="space-y-6">
       <p className="max-w-prose text-sm">These rules categorize transactions by a pattern in the description. For example, every transaction containing LYFT can be Transportation &gt; Rideshare. The first rule that has a category (or a subcategory) wins.</p>
       {data.rules.length ? (
-        <div className="overflow-x-auto">
+        <div className="max-h-[28rem] overflow-auto rounded-xl border border-border-soft">
           <table className="w-full text-sm">
             <caption className="sr-only">Vendor rules, in the order they are applied</caption>
-            <thead><tr className="border-b border-border text-left"><th className="py-2 pr-3 font-semibold">Vendor pattern</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left"><th className="px-3 py-2 pr-3 font-semibold">Vendor pattern</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{data.rules.map((r) => (
               <tr key={r.id} className="border-b border-border-soft">
-                <td className="py-1 pr-3"><code>{r.pattern}</code></td><td className="py-1 pr-3">{r.category ?? '—'}</td><td className="py-1 pr-3">{r.subcategory ?? '—'}</td>
-                <td className="py-1 text-right"><button type="button" onClick={() => void remove(r)} className={button} aria-label={`Delete the rule for ${r.pattern}`}>Delete</button></td>
+                <td className="px-3 py-1 pr-3"><code>{r.pattern}</code></td><td className="py-1 pr-3">{r.category ?? '—'}</td><td className="py-1 pr-3">{r.subcategory ?? '—'}</td>
+                <td className="py-1 text-right"><button type="button" onClick={() => void remove(r)} className={ghostDelete} aria-label={`Delete the rule for ${r.pattern}`}><Trash2 aria-hidden="true" className="size-4" />Delete</button></td>
               </tr>
             ))}</tbody>
           </table>
@@ -88,7 +90,7 @@ function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; 
           reload(); changed()
           return { ok: `Added rule for '${pattern}'.${recategorized(res.data.recategorized)}` }
         }} />
-      <section aria-labelledby="common-h" className="space-y-3">
+      <section aria-labelledby="common-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h3 id="common-h" className="text-lg font-semibold">Find Common Patterns in Uncategorized Transactions</h3>
         <button type="button" onClick={() => void analyze()} className={button}>Analyze Transactions for Common Vendors</button>
         {vErr ? <p role="alert" className="text-sm font-semibold text-alert">{vErr}</p> : null}
@@ -115,14 +117,14 @@ function Manual({ data, descriptions, reload, changed }: { data: RuleData; descr
     <div className="space-y-6">
       <p className="max-w-prose text-sm">These are exact matches for specific transaction descriptions. They override any pattern-based rule.</p>
       {data.mappings.length ? (
-        <div className="max-h-96 overflow-auto">
+        <div className="max-h-[28rem] overflow-auto rounded-xl border border-border-soft">
           <table className="w-full text-sm">
             <caption className="sr-only">Manual category assignments</caption>
-            <thead><tr className="border-b border-border text-left"><th className="py-2 pr-3 font-semibold">Description</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left"><th className="px-3 py-2 pr-3 font-semibold">Description</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{data.mappings.map((m) => (
               <tr key={m.description} className="border-b border-border-soft">
-                <td className="py-1 pr-3">{m.description}</td><td className="py-1 pr-3">{m.category ?? '—'}</td><td className="py-1 pr-3">{m.subcategory ?? '—'}</td>
-                <td className="py-1 text-right"><button type="button" onClick={() => void remove(m)} className={button} aria-label={`Delete the mapping for ${m.description}`}>Delete</button></td>
+                <td className="px-3 py-1 pr-3">{m.description}</td><td className="py-1 pr-3">{m.category ?? '—'}</td><td className="py-1 pr-3">{m.subcategory ?? '—'}</td>
+                <td className="py-1 text-right"><button type="button" onClick={() => void remove(m)} className={ghostDelete} aria-label={`Delete the mapping for ${m.description}`}><Trash2 aria-hidden="true" className="size-4" />Delete</button></td>
               </tr>
             ))}</tbody>
           </table>
@@ -192,7 +194,7 @@ export function CategoriesPanel({ descriptions, onChanged }: { descriptions: str
   useEffect(reload, [reload])
 
   return (
-    <section aria-labelledby="cat-h" className="space-y-4">
+    <section aria-labelledby="cat-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
       <h2 id="cat-h" className="text-xl font-semibold">Category Management</h2>
       <p className="max-w-prose text-sm">Manage how transactions are categorized: pattern rules, exact manual assignments, and a tester. Saving a rule or mapping re-categorizes the transactions you already have.</p>
       <Segmented legend="Category management section" value={section} options={[...SECTIONS]} onChange={setSection} />

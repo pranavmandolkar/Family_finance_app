@@ -34,7 +34,7 @@ export function DuplicatesPanel({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <details className="rounded-sm border border-border p-4">
+    <details className="rounded-xl border border-border px-4 py-1">
       <summary className="min-h-11 cursor-pointer text-sm font-semibold">Possible Duplicate Transactions (review before deleting)</summary>
       <div className="mt-3 space-y-4">
         <p className="max-w-prose text-sm">Same description and amount, posted within a few days of each other. Often the same real charge counted twice (a manual upload and a bank sync covering the same dates), or a purchase and its full refund. Nothing is deleted until you choose a row and apply. A wider window finds refunds that trail further behind, with more unrelated repeat purchases.</p>
