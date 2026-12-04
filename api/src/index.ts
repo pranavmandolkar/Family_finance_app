@@ -5,12 +5,13 @@ import { accounts } from './accounts'
 import { banks } from './banks'
 import { inputs } from './inputs'
 import { networth } from './networth'
+import { profile } from './profiles'
 import { rules } from './rules'
 import { runSync, simplefin } from './simplefin'
 import { transactions } from './transactions'
 import { upload } from './upload'
 
-export const app = new Hono<{ Bindings: Env }>()
+export const app = new Hono<{ Bindings: Env; Variables: { email: string } }>()
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
@@ -31,18 +32,21 @@ app.use('/api/*', async (c, next) => {
 // Cloudflare Access puts a signed JWT in Cf-Access-Jwt-Assertion. Check it here too: the workers.dev URL must not be a way around Access.
 app.use('/api/*', async (c, next) => {
   const { ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: aud, DEV_BYPASS_AUTH } = c.env
-  if (DEV_BYPASS_AUTH === '1') return next() // only ever set in the untracked .dev.vars
+  if (DEV_BYPASS_AUTH === '1') { c.set('email', c.req.header('X-Dev-Email') ?? ''); return next() } // only ever set in the untracked .dev.vars
   if (!team || !aud) return c.json({ error: 'auth not configured' }, 500) // fail closed
   const iss = `https://${team}`
   const token = c.req.header('Cf-Access-Jwt-Assertion') // the bare JWT: hono/jwk would insist on "Bearer <jwt>", which Access does not send
   if (!token) return c.json({ error: 'unauthorized' }, 401)
   try {
-    await verifyWithJwks(token, { jwks_uri: `${iss}/cdn-cgi/access/certs`, verification: { iss, aud }, allowedAlgorithms: ['RS256'] })
+    const claims = await verifyWithJwks(token, { jwks_uri: `${iss}/cdn-cgi/access/certs`, verification: { iss, aud }, allowedAlgorithms: ['RS256'] })
+    c.set('email', typeof claims.email === 'string' ? claims.email : '') // a service token has none, and gets no profile
   } catch {
     return c.json({ error: 'unauthorized' }, 401)
   }
   return next()
 })
+
+app.route('/', profile) // picks the profile's database from the email; every route below then runs against it
 
 // Rows in the shape the web screens already use. Only rows the importer flagged as expenses (using the app's own filter).
 app.get('/api/transactions', async (c) => {

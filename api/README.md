@@ -41,6 +41,14 @@ One Worker serves both the API and the built web app (`assets` in `wrangler.json
 
 Do not set `DEV_BYPASS_AUTH` in `vars` or as a deployed secret.
 
+## Profiles (one household = one database)
+The login's email picks the profile, and the Worker then runs every route against that profile's own D1 database, so one household cannot read or change another's rows (they are in a different database, not behind a filter). Vendor rules are shared: every profile reads and edits the primary database's rules. Manual mappings, accounts, budgets and transactions are each profile's own.
+- The `profiles` and `members` tables live in the primary database (binding `DB`). An email with no row gets 403 and no data. One profile per email; two emails can share a profile.
+- New household: `node scripts/new-profile.mjs <slug> "<Display name>" email [email...]` creates the database (named `family-finance-<slug>`), adds its binding to `wrangler.jsonc`, migrates it and registers the emails. Then add the same emails to the Access policy and `npm run deploy` (a new binding needs a deploy). Adding or removing an email later is just a row in `members` (`wrangler d1 execute family-finance --remote --command "INSERT INTO members ..."`) plus the Access policy; no deploy.
+- Free plan: D1 allows a limited number of databases per account (10 when this was written; check Cloudflare's current limits), so this is for a handful of households, not a public service.
+- SimpleFIN: the Worker secret `SIMPLEFIN_ACCESS_URL` and the cron belong to the primary profile only; other profiles are shown as not linked. Per-profile SimpleFIN would need each access URL stored encrypted.
+- Local dev: with `DEV_BYPASS_AUTH=1`, no email means the primary database; send `X-Dev-Email` to act as someone else.
+
 ## SimpleFIN sync (every 6 hours, `triggers.crons` in `wrangler.jsonc`)
 The access URL is a bank-grade secret: it goes in a Worker secret, never in D1, git or a response.
 1. In SimpleFIN Bridge, create a setup token. Claim it once (the token is single use, so do not claim it twice):

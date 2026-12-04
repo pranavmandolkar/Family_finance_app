@@ -7,7 +7,7 @@ const TXN = { date: '2026-01-02', description: 'X', amount_cents: 1234, enhanced
 const ITEM = { kind: 'payment', amount_cents: 180000, frequency: null, category: 'Housing', start_month: null, end_month: '2026-12-31' }
 // answers by what the query selects from, so each endpoint gets its own rows
 const run = (sql: string) => ({ results: sql.includes('FROM recurring_items') ? [ITEM] : sql.includes('FROM transactions') ? [TXN] : [] })
-const fakeDB = { prepare: (sql: string) => ({ all: async () => run(sql), sql }), batch: async (qs: { sql: string }[]) => qs.map((q) => run(q.sql)) }
+const fakeDB = { prepare: (sql: string) => ({ all: async () => run(sql), sql, bind: () => ({ first: async () => ({ id: 'home', name: 'Home', binding: 'DB' }) }) }), batch: async (qs: { sql: string }[]) => qs.map((q) => run(q.sql)) }
 const env = (o: object = {}) => ({ DB: fakeDB, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, ...o })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -20,7 +20,7 @@ async function token(claims: object) {
   return `${head}.${body}.${b64(sig)}`
 }
 const call = (e: object, jwt?: string) => app.request('/api/transactions', { headers: jwt ? { 'Cf-Access-Jwt-Assertion': jwt } : {} }, e)
-const good = { iss: `https://${TEAM}`, aud: AUD, exp: Math.floor(Date.now() / 1000) + 600 }
+const good = { iss: `https://${TEAM}`, aud: AUD, exp: Math.floor(Date.now() / 1000) + 600, email: 'a@example.com' }
 
 test('no token: 401', async () => expect((await call(env())).status).toBe(401))
 test('auth not configured: fails closed with 500', async () => expect((await call(env({ ACCESS_AUD: '' }))).status).toBe(500))

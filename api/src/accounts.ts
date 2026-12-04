@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { chunked, key, moveStmts, redundant, type Row } from './banks'
 import type { Env } from './env'
 import { isExpense, TRANSFER_CATEGORIES } from './importer/categorize'
+import { sharedDb } from './profiles'
 import { loadCategorizer } from './rules'
 import { runSync, staleIds, type Status } from './simplefin'
 
@@ -47,8 +48,8 @@ export async function relabelAccount(db: D1Database, account: string, bank: stri
 type Tx = Row & { category: string | null; enhanced_category: string | null; is_return: number }
 
 /** Spending-shaped rows of an account: everything except payments and credits between your own accounts (those are legitimately negative). */
-async function nonTransfers(db: D1Database, account: string | null) {
-  const categorize = await loadCategorizer(db)
+async function nonTransfers(db: D1Database, account: string | null, rulesDb = db) {
+  const categorize = await loadCategorizer(db, rulesDb)
   const { results } = await db.prepare(`SELECT id, date, description, amount_cents, bank, account, category, enhanced_category, is_return FROM transactions WHERE ${account === null ? "account <> ''" : 'account = ?'} ORDER BY date, rowid`)
     .bind(...(account === null ? [] : [account])).all<Tx>()
   const isTransfer = (t: Tx) => TRANSFER_CATEGORIES.has(t.enhanced_category ?? '') || TRANSFER_CATEGORIES.has(categorize(t.description, t.category).categoryGroup)
@@ -60,8 +61,8 @@ async function nonTransfers(db: D1Database, account: string | null) {
  * signs purchases negative, this app wants them positive). Per row, never the whole account, because a half-fixed account is common and a
  * blanket flip would turn the good rows bad. A flipped row that now duplicates a row already there is dropped, one for one.
  */
-export async function flipSigns(db: D1Database, account: string): Promise<{ flipped: number; duplicates: number } | null> {
-  const { categorize, all, spending } = await nonTransfers(db, account)
+export async function flipSigns(db: D1Database, account: string, rulesDb = db): Promise<{ flipped: number; duplicates: number } | null> {
+  const { categorize, all, spending } = await nonTransfers(db, account, rulesDb)
   const flip = spending.filter((t) => t.amount_cents < 0)
   if (!flip.length) return all.length ? { flipped: 0, duplicates: 0 } : null
   const dup = redundant(all.map((t) => key(t.date, t.description, t.amount_cents, t.bank ?? '', t.account)),
@@ -81,7 +82,7 @@ export const accounts = new Hono<{ Bindings: Env }>()
 
 // { account, negative, positive } for each named account: spending rows only. Mostly negative means pre-fix SimpleFIN data. Nothing is changed.
 accounts.get('/api/accounts/signs', async (c) => {
-  const { spending } = await nonTransfers(c.env.DB, null)
+  const { spending } = await nonTransfers(c.env.DB, null, sharedDb(c.env))
   const by = new Map<string, { account: string; negative: number; positive: number }>()
   for (const t of spending) {
     const a = by.get(t.account!) ?? { account: t.account!, negative: 0, positive: 0 }
@@ -109,7 +110,7 @@ accounts.post('/api/accounts/flip-signs', async (c) => {
   const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
   const account = text(b?.account)
   if (!account) return c.json({ error: 'Choose an account.' }, 400)
-  const r = await flipSigns(c.env.DB, account)
+  const r = await flipSigns(c.env.DB, account, sharedDb(c.env))
   return r ? c.json(r) : c.json(stale, 404)
 })
 
