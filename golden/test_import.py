@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as d:
         "2026-01-13,CAPITAL ONE MOBILE PYMT,Payment/Credit,100.00,Chase,,False,\n"  # a transfer: stored, not an expense
         "2026-01-14,SYNCED CAFE,Dining,7.05,Chase,Checking,False,sf_1\n")
     open(f"{d}/net_worth_accounts.csv", "w").write("id,bank_name,account_type,account_name,source,simplefin_account_id\na1,Chase,Checking,Joint,manual,\n")
-    open(f"{d}/net_worth_balances.csv", "w").write("id,account_id,month,balance,source\nb1,a1,2026-01-01,1000.10,manual\n")
+    open(f"{d}/net_worth_balances.csv", "w").write("id,account_id,month,balance,source\nb1,a1,2026-01-01,1000.10,manual\nb1,a1,2026-02-01,5,manual\n")
     open(f"{d}/income_data.csv", "w").write(
         "person,income_source,amount,frequency,start_month,end_month,id\n"
         "Pranav,Salary,4000,Bi-weekly,2025-01-01,,inc1\n"
@@ -35,7 +35,7 @@ for m in sorted(os.listdir(f"{HERE}/../api/migrations")):
     db.executescript(open(f"{HERE}/../api/migrations/{m}").read())
 for _ in range(2):  # re-running must give the same result
     db.executescript("\n".join(sql))
-    assert counts == {"transactions": 6, "expenses": 4, "accounts": 1, "balances": 1, "income": 2, "payment": 2, "budget": 1, "adjustment": 1, "vendor_rules": 110, "manual_mappings": 257, "custom_categories": 1, "net_worth_fields": 1, "bank_aliases": 1}, counts
+    assert counts == {"transactions": 6, "expenses": 4, "accounts": 1, "balances": 2, "income": 2, "payment": 2, "budget": 1, "adjustment": 1, "vendor_rules": 110, "manual_mappings": 257, "custom_categories": 1, "net_worth_fields": 1, "bank_aliases": 1}, counts
     assert db.execute("SELECT COUNT(*), COUNT(DISTINCT id) FROM transactions").fetchone() == (6, 6)
     assert db.execute("SELECT COUNT(*) FROM transactions WHERE is_expense=1").fetchone() == (4,)
     assert db.execute("SELECT amount_cents FROM transactions WHERE description LIKE 'UBER%'").fetchall() == [(1840,), (1840,)]
@@ -45,7 +45,7 @@ for _ in range(2):  # re-running must give the same result
     assert db.execute("SELECT COUNT(*) FROM transactions WHERE simplefin_id IS NOT NULL").fetchone() == (1,)  # hashed rows have none
     assert db.execute("SELECT is_expense FROM transactions WHERE description='SOME REFUND'").fetchone() == (0,)
     assert db.execute("SELECT is_expense FROM transactions WHERE description LIKE 'CAPITAL ONE%'").fetchone() == (0,)
-    assert db.execute("SELECT balance_cents FROM balances").fetchone() == (100010,)
+    assert db.execute("SELECT balance_cents FROM balances ORDER BY month").fetchall() == [(100010,), (500,)]
     q = lambda sql: db.execute(sql).fetchall()
     assert q("SELECT id,amount_cents,end_month FROM recurring_items WHERE kind='income' ORDER BY id") == [("inc1", 400000, None), ("income_1", 50050, "2026-12-31")]
     assert q("SELECT id,start_month FROM recurring_items WHERE kind='payment' ORDER BY id") == [("p1", None), ("p1_dup", None)]

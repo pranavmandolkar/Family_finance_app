@@ -106,8 +106,11 @@ def build_sql(folder):
             out.append("INSERT INTO accounts(id,bank_name,account_type,owner,account_name,source,simplefin_account_id) VALUES("
                        + ",".join(q(r.get(c)) for c in ("id", "bank_name", "account_type", "owner", "account_name", "source", "simplefin_account_id")) + ");")
     if "net_worth_balances.csv" in nw:
+        seen = set()
         for r in csv.DictReader(io.StringIO(nw["net_worth_balances.csv"])):
             n_bal += 1
+            while r["id"] in seen: r["id"] += "_dup"  # the old app's ids are not unique (two real rows shared one); keep both
+            seen.add(r["id"])
             out.append("INSERT INTO balances(id,account_id,month,balance_cents,source) VALUES("
                        + ",".join([q(r["id"]), q(r["account_id"]), q(r["month"]), str(cents(r["balance"])), q(r.get("source"))]) + ");")
     n_items = {}
