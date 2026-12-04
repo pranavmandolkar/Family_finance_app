@@ -40,5 +40,14 @@ If the API says `no such column`, the local D1 predates a schema change: `rm -rf
 
 Do not set `DEV_BYPASS_AUTH` in `vars` or as a deployed secret.
 
+## SimpleFIN sync (every 6 hours, `triggers.crons` in `wrangler.jsonc`)
+The access URL is a bank-grade secret: it goes in a Worker secret, never in D1, git or a response.
+1. In SimpleFIN Bridge, create a setup token. Claim it once (the token is single use, so do not claim it twice):
+   `curl -s -X POST "$(echo '<setup token>' | base64 -d)"` prints the access URL (`https://user:pass@.../simplefin`).
+2. `npx wrangler secret put SIMPLEFIN_ACCESS_URL` and paste it. Locally, put `SIMPLEFIN_ACCESS_URL=...` in the untracked `.dev.vars`.
+3. `npx wrangler deploy`. Locally, `npx wrangler dev --test-scheduled` then `curl "http://localhost:8787/__scheduled"` runs one sync.
+Transactions tab > Upload shows the last result and has Sync now. A failed run is stored there and also fails in the Cloudflare dashboard.
+Per-account routing (Net Worth, Transactions, bank label) is on the same panel, "Where each account shows up". Turning something off deletes that data at once; the settings are `settings.simplefin_accounts`.
+
 ## Not built yet
-Write endpoints (CSV upload, categorising, editing income/budget/payments), the SimpleFIN cron sync, serving the web app, and a one-off import of the existing S3 data (see `golden/PARITY.md`).
+Serving the web app.

@@ -6,6 +6,8 @@
     // database_id is filled in by `wrangler d1 create family-finance` (see README). Local dev works without it.
     { "binding": "DB", "database_name": "family-finance", "database_id": "REPLACE_AFTER_d1_create", "migrations_dir": "migrations" }
   ],
+  // Every 6 hours. SimpleFIN Bridge allows about 24 requests a day, so this stays well inside it.
+  "triggers": { "crons": ["0 */6 * * *"] },
   "vars": {
     // Cloudflare Zero Trust > Settings > Custom Pages shows the team domain; the Access app page shows the AUD tag.
     "ACCESS_TEAM_DOMAIN": "",

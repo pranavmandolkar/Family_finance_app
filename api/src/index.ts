@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
 import { verifyWithJwks } from 'hono/jwt'
 import type { Env } from './env'
+import { accounts } from './accounts'
+import { banks } from './banks'
 import { inputs } from './inputs'
 import { rules } from './rules'
+import { runSync, simplefin } from './simplefin'
 import { transactions } from './transactions'
 import { upload } from './upload'
 
@@ -84,5 +87,13 @@ app.route('/', inputs)
 app.route('/', transactions)
 app.route('/', rules)
 app.route('/', upload)
+app.route('/', simplefin)
+app.route('/', banks)
+app.route('/', accounts)
 
-export default app
+// Cron Trigger (wrangler.jsonc). Throwing on a failed sync marks the run failed in the Cloudflare dashboard; the reason is also stored for the app.
+export default {
+  fetch: app.fetch,
+  scheduled: (_event: ScheduledController, env: Env, ctx: ExecutionContext) =>
+    ctx.waitUntil(runSync(env).then((s) => { if (!s.ok) throw new Error(s.error) })),
+}

@@ -7,7 +7,9 @@ import { amountBounds, filterTransactions, lastByBank, options, toCsv, type TxRo
 import { demo } from './demo'
 import { MultiPick } from './MultiPick'
 import { CategoriesPanel } from './CategoriesPanel'
+import { BanksPanel } from './BanksPanel'
 import { DuplicatesPanel } from './DuplicatesPanel'
+import { SimpleFinPanel } from './SimpleFinPanel'
 import { UploadPanel } from './UploadPanel'
 
 const PAGE = 100
@@ -117,7 +119,7 @@ export function TransactionsView({ data, source, onUploaded = () => {} }: { data
       </header>
       <CardTabs legend="Transactions section" value={tab} options={[...TABS]} onChange={setTab} />
       {tab === 'details' ? (data.length ? <Details rows={data} /> : <p>No transactions yet. Use the Transactions Files Upload section to add your bank files.</p>)
-        : tab === 'upload' ? <div className="space-y-8"><UploadPanel onUploaded={onUploaded} /><DuplicatesPanel onChanged={onUploaded} /></div>
+        : tab === 'upload' ? <div className="space-y-8"><SimpleFinPanel onSynced={onUploaded} /><UploadPanel onUploaded={onUploaded} /><BanksPanel onChanged={onUploaded} /><DuplicatesPanel onChanged={onUploaded} /></div>
         : <CategoriesPanel descriptions={[...new Set(data.map((r) => r.Description))].sort()} onChanged={onUploaded} />}
     </div>
   )

@@ -17,10 +17,11 @@ export async function bankAliases(db: D1Database): Promise<Record<string, string
 const CHUNK = 90 // D1 allows 100 bound values per statement
 
 /** Merge a batch into the stored transactions. Throws RuleError (a stored rule is unreadable) before anything is written. */
-export async function storeBatch(db: D1Database, batch: Batch[], bankName: string | null) {
+/** `since` (YYYY-MM-DD) limits what is compared against to stored rows on or after it: a sync only touches recent rows, so it need not read them all. */
+export async function storeBatch(db: D1Database, batch: Batch[], bankName: string | null, since = '') {
   const [aliases, categorize, rows] = await Promise.all([
     bankAliases(db), loadCategorizer(db),
-    db.prepare('SELECT id, date, description, amount_cents, bank, account, simplefin_id FROM transactions').all<{
+    db.prepare('SELECT id, date, description, amount_cents, bank, account, simplefin_id FROM transactions WHERE date >= ?').bind(since).all<{
       id: string; date: string; description: string; amount_cents: number; bank: string | null; account: string | null; simplefin_id: string | null }>(),
   ])
   const stored: Stored[] = rows.results.map((r) => ({ id: r.id, date: r.date, description: r.description, amountCents: r.amount_cents, bank: r.bank ?? '', account: r.account ?? '', simplefinId: r.simplefin_id ?? '' }))
