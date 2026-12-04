@@ -37,7 +37,7 @@ One Worker serves both the API and the built web app (`assets` in `wrangler.json
 4. Zero Trust dashboard, Access > Applications > Add > Self-hosted. Point it at the Worker's hostname (all paths, so the page is behind the login too, not just `/api`) with an Allow policy for the household emails only. If you use the `workers.dev` address, turn Access on for it as well (Worker > Settings > Domains & Routes), or that address stays open. Copy the **AUD tag**; your **team domain** is `<team>.cloudflareaccess.com`.
 5. Put both into `vars` in `wrangler.jsonc` (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`). Neither is a secret.
 6. `npm run deploy` (builds `web/` and runs `wrangler deploy`).
-7. Check: open the hostname logged out, you should get the Access login; `curl` `/api/health` with no token, you should get 401, never data. Logged in, the app should say "Your data." under each title, not "demo".
+7. Check: logged out, every path (the page and `/api/*`, health included) should 302 to your `cloudflareaccess.com` login, and a `curl` must never return data. Logged in, the app should say "Your data." under each title, not "demo". The Worker also verifies the Access JWT itself (a bad token gets 401 and empty Access vars get 500), but from outside Access answers first, so that layer is covered by the tests.
 
 Do not set `DEV_BYPASS_AUTH` in `vars` or as a deployed secret.
 
