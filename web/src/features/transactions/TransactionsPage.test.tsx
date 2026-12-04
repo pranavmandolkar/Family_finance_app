@@ -10,3 +10,12 @@ test('Transactions page renders the sections, filters, a regular row and the las
     'UBER *TRIP', '$18.40', '-$35.00', '11 transactions', 'Last Transaction by Bank', 'OTHER BANK SAME DAY', 'Download Filtered Transactions as CSV'])
     expect(html).toContain(text)
 })
+
+// Rows from the API carry an id, which is what makes them selectable for delete; the demo rows have none, so nothing can be deleted there.
+test('rows with ids can be selected for delete; demo rows cannot', () => {
+  const live = renderToString(<TransactionsView data={demo.map((r, i) => ({ ...r, id: `id${i}` }))} source="live" />).replaceAll('<!-- -->', '')
+  expect(live).toContain('Select every row on this page')
+  expect(live).toContain('Select UBER *TRIP, ')
+  expect(live).not.toContain('selected')
+  expect(renderToString(<TransactionsView data={demo} source="demo" />)).not.toContain('Select every row')
+})

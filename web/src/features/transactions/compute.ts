@@ -1,6 +1,7 @@
 // Port of the Streamlit "Transaction Details" sub-tab (Expense_app.py, `with tab7a`), verified by compute.test.ts.
 
 export type TxRow = {
+  id?: string // the row's id when it comes from the API (the demo rows have none, so they cannot be deleted)
   Date: string; Description: string; Category: string | null; Enhanced_Category: string | null; Sub_Category: string | null; Amount: number; Bank: string | null
 }
 export type Filters = { banks: (string | null)[]; categories: (string | null)[]; min: number; max: number; search: string }

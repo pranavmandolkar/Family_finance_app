@@ -48,10 +48,10 @@ export type Rename = { bank: string; account: string; into: string; intoAccount?
  * The app dropped every exact duplicate in the whole table, which also deleted real same-day repeats (two identical coffees) that had nothing
  * to do with the rename; here only rows the rename itself made redundant go, as the upload merge already does.
  */
-export async function renameBank(db: D1Database, r: Rename): Promise<{ renamed: number; duplicates: number } | null> {
+export async function renameStmts(db: D1Database, r: Rename, forceWhole = false) {
   const { results } = await db.prepare('SELECT id, date, description, amount_cents, bank, account FROM transactions WHERE bank IN (?, ?) ORDER BY date, rowid').bind(r.bank, r.into).all<Row>()
   const from = results.filter((t) => t.bank === r.bank)
-  const whole = from.every((t) => (t.account ?? '') === r.account)
+  const whole = forceWhole || from.every((t) => (t.account ?? '') === r.account)
   const moved = from.filter((t) => whole || (t.account ?? '') === r.account)
   if (!moved.length) return null
 
@@ -63,8 +63,14 @@ export async function renameBank(db: D1Database, r: Rename): Promise<{ renamed: 
     aliases[r.bank] = r.into
     stmts.push(db.prepare("INSERT INTO settings(key, value) VALUES ('bank_aliases', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(aliases)))
   }
-  if (stmts.length) await db.batch(stmts)
-  return { renamed, duplicates }
+  return { stmts, renamed, duplicates }
+}
+
+export async function renameBank(db: D1Database, r: Rename): Promise<{ renamed: number; duplicates: number } | null> {
+  const p = await renameStmts(db, r)
+  if (!p) return null
+  if (p.stmts.length) await db.batch(p.stmts)
+  return { renamed: p.renamed, duplicates: p.duplicates }
 }
 
 export const banks = new Hono<{ Bindings: Env }>()

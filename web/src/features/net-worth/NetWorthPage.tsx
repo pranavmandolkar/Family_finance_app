@@ -8,6 +8,7 @@ import { pctChange, signedPct } from '@/lib/visuals'
 import { netWorth, TOTAL_COLOR, type Account, type Balance, type Freq } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
+import { ManagePanel } from './ManagePanel'
 
 type Dim = 'bank' | 'type' | 'owner'
 const DIMS: { value: Dim; label: string }[] = [
@@ -19,7 +20,7 @@ const periodLabel = (p: string, freq: Freq) =>
   new Date(`${p}T00:00:00Z`).toLocaleDateString('en-US', freq === 'Yearly' ? { year: 'numeric', timeZone: 'UTC' } : { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 
-export function NetWorthView({ data, source }: { data: { accounts: Account[]; balances: Balance[] }; source: Source }) {
+export function NetWorthView({ data, source, title = true }: { data: { accounts: Account[]; balances: Balance[] }; source: Source; title?: boolean }) { // title=false: the page above already shows it
   const [dim, setDim] = useState<Dim>('bank')
   const [freq, setFreq] = useState<Freq>('Monthly')
   const r = useMemo(() => netWorth(data.accounts, data.balances, freq), [data, freq])
@@ -44,10 +45,12 @@ export function NetWorthView({ data, source }: { data: { accounts: Account[]; ba
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight">Net Worth</h1>
-        <SourceNote source={source} />
-      </header>
+      {title ? (
+        <header>
+          <h1 className="text-3xl font-bold tracking-tight">Net Worth</h1>
+          <SourceNote source={source} />
+        </header>
+      ) : <SourceNote source={source} />}
 
       <section aria-labelledby="total-h" className="space-y-4">
         <h2 id="total-h" className="text-xl font-semibold">Total Net Worth</h2>
@@ -150,6 +153,19 @@ export function NetWorthView({ data, source }: { data: { accounts: Account[]; ba
   )
 }
 
+type Tab = 'overview' | 'manage'
+
+// The tabs live here, not in the view, so Manage is still there when there are no accounts yet (the view shows an empty message then).
 export default function NetWorthPage() {
-  return <Live path="/api/net-worth" demo={demo}>{(d, s) => <NetWorthView data={d} source={s} />}</Live>
+  const [tab, setTab] = useState<Tab>('overview')
+  const [version, setVersion] = useState(0) // a new query string refetches the overview after any change made in Manage
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold tracking-tight">Net Worth</h1>
+      <Segmented legend="Net Worth section" value={tab} options={[{ value: 'overview', label: 'Net Worth' }, { value: 'manage', label: 'Manage Accounts' }]} onChange={setTab} />
+      {tab === 'overview'
+        ? <Live path={`/api/net-worth?v=${version}`} demo={demo}>{(d, s) => <NetWorthView data={d} source={s} title={false} />}</Live>
+        : <ManagePanel onChanged={() => setVersion((v) => v + 1)} />}
+    </div>
+  )
 }

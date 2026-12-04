@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "mkdir -p ../web/dist && wrangler dev",
+    "build": "npm --prefix ../web run build",
+    "deploy": "npm run build && wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:local": "wrangler d1 migrations apply family-finance --local"

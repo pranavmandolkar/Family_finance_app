@@ -30,13 +30,14 @@ new version, run `npm run db:local` again: it applies only the new migrations an
 If the API says `no such column`, the local D1 predates a schema change: `rm -rf api/.wrangler/state` and run the steps above again.
 
 ## Deploy (needs your Cloudflare account; free plan is enough)
+One Worker serves both the API and the built web app (`assets` in `wrangler.jsonc`), so there is one deploy, one hostname and one Access app, and the page and API share an origin (no `ALLOWED_ORIGINS` needed in production). A separate Pages project would add a proxy or CORS and a second Access app for no gain.
 1. `npx wrangler login`
 2. `npx wrangler d1 create family-finance` and paste the `database_id` into `wrangler.jsonc`.
 3. `npx wrangler d1 migrations apply family-finance --remote`
-4. Zero Trust dashboard, Access > Applications > Add > Self-hosted. Point it at the Worker's hostname with an Allow policy for the household emails only. Copy the **AUD tag**; your **team domain** is `<team>.cloudflareaccess.com`.
+4. Zero Trust dashboard, Access > Applications > Add > Self-hosted. Point it at the Worker's hostname (all paths, so the page is behind the login too, not just `/api`) with an Allow policy for the household emails only. If you use the `workers.dev` address, turn Access on for it as well (Worker > Settings > Domains & Routes), or that address stays open. Copy the **AUD tag**; your **team domain** is `<team>.cloudflareaccess.com`.
 5. Put both into `vars` in `wrangler.jsonc` (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`). Neither is a secret.
-6. `npx wrangler deploy`
-7. Check: open the hostname logged out, you should get the Access login; `curl` it with no token, you should get 401, never data.
+6. `npm run deploy` (builds `web/` and runs `wrangler deploy`).
+7. Check: open the hostname logged out, you should get the Access login; `curl` `/api/health` with no token, you should get 401, never data. Logged in, the app should say "Your data." under each title, not "demo".
 
 Do not set `DEV_BYPASS_AUTH` in `vars` or as a deployed secret.
 
@@ -49,5 +50,9 @@ The access URL is a bank-grade secret: it goes in a Worker secret, never in D1, 
 Transactions tab > Upload shows the last result and has Sync now. A failed run is stored there and also fails in the Cloudflare dashboard.
 Per-account routing (Net Worth, Transactions, bank label) is on the same panel, "Where each account shows up". Turning something off deletes that data at once; the settings are `settings.simplefin_accounts`.
 
+## Net Worth (Net Worth page > Manage Accounts)
+Add, edit and delete accounts, enter monthly balances (a loan or card you owe can be negative), merge two duplicate accounts, and manage the Bank / Account type / Owner choices. Merging also reconciles the two banks' transactions (and remembers the rename), all in one batch.
+Left out on purpose: the old app's free-text **Account Number** (display only, and sensitive). Say so if you want it back.
+
 ## Not built yet
-Serving the web app.
+- Connecting or disconnecting SimpleFIN from the screen (use `wrangler secret put/delete SIMPLEFIN_ACCESS_URL`).

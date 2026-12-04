@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeftRight, Download, Tags, Upload } from 'lucide-react'
+import { ArrowLeftRight, Download, Tags, Trash2, Upload } from 'lucide-react'
 import { CardTabs } from '@/components/fields'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
@@ -7,6 +7,7 @@ import { amountBounds, filterTransactions, lastByBank, options, toCsv, type TxRo
 import { demo } from './demo'
 import { MultiPick } from './MultiPick'
 import { CategoriesPanel } from './CategoriesPanel'
+import { api } from './rules'
 import { BanksPanel } from './BanksPanel'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { SimpleFinPanel } from './SimpleFinPanel'
@@ -21,17 +22,23 @@ const TABS = [
 
 const Chip = ({ children }: { children: string | null }) => (children ? <span className="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-deep">{children}</span> : <>—</>)
 
-function Table({ rows, caption }: { rows: TxRow[]; caption: string }) {
+type Selection = { ids: Set<string>; toggle: (id: string) => void; page: (ids: string[], on: boolean) => void }
+
+function Table({ rows, caption, pick }: { rows: TxRow[]; caption: string; pick?: Selection }) {
+  const ids = rows.flatMap((r) => (r.id ? [r.id] : []))
+  const all = ids.length > 0 && ids.every((i) => pick?.ids.has(i))
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead><tr className="border-b border-border text-left">
+          {pick ? <th className="w-10 py-3 pr-2"><input type="checkbox" checked={all} onChange={(e) => pick.page(ids, e.target.checked)} aria-label="Select every row on this page" className="size-5 accent-primary" /></th> : null}
           {['Date', 'Description', 'Category', 'Enhanced Category', 'Sub-category'].map((h) => <th key={h} className="py-3 pr-3 font-semibold">{h}</th>)}
           <th className="py-3 pr-3 text-right font-semibold">Amount</th><th className="py-3 font-semibold">Bank</th>
         </tr></thead>
         <tbody>{rows.map((r, i) => (
-          <tr key={i} className="border-b border-border-soft">
+          <tr key={r.id ?? i} className={`border-b border-border-soft ${r.id && pick?.ids.has(r.id) ? 'bg-primary-soft' : ''}`}>
+            {pick ? <td className="py-3 pr-2">{r.id ? <input type="checkbox" checked={pick.ids.has(r.id)} onChange={() => pick.toggle(r.id!)} aria-label={`Select ${r.Description}, ${r.Date.slice(0, 10)}, ${formatMoney(r.Amount)}`} className="size-5 accent-primary" /> : null}</td> : null}
             <td className="tnum py-3 pr-3 whitespace-nowrap text-muted-foreground">{r.Date.slice(0, 10)}</td><td className="py-3 pr-3 font-medium">{r.Description}</td>
             <td className="py-3 pr-3 text-muted-foreground">{r.Category ?? '—'}</td><td className="py-3 pr-3"><Chip>{r.Enhanced_Category}</Chip></td><td className="py-3 pr-3 text-muted-foreground">{r.Sub_Category ?? '—'}</td>
             <td className={`tnum py-3 pr-3 text-right font-semibold ${r.Amount < 0 ? 'text-negative' : ''}`}>{formatMoney(r.Amount)}</td>
@@ -43,7 +50,10 @@ function Table({ rows, caption }: { rows: TxRow[]; caption: string }) {
   )
 }
 
-function Details({ rows }: { rows: TxRow[] }) {
+const MAX_DELETE = 500 // the API's limit per request
+const SHOWN = 10 // rows named in the confirmation
+
+function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) {
   const allBanks = options(rows, 'Bank'), allCats = options(rows, 'Enhanced_Category'), bounds = amountBounds(rows)
   const [banks, setBanks] = useState<(string | null)[] | null>(null) // null = everything, as the app starts
   const [cats, setCats] = useState<(string | null)[] | null>(null)
@@ -51,6 +61,27 @@ function Details({ rows }: { rows: TxRow[] }) {
   const [max, setMax] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
+  const canDelete = rows.some((r) => r.id)
+  const chosen = rows.filter((r) => r.id && picked.has(r.id)) // rows that are gone after a refetch drop out of the selection by themselves
+
+  async function remove() {
+    setBusy(true)
+    const r = await api<{ deleted: number }>('POST', '/api/transactions/delete', { ids: chosen.map((x) => x.id!) })
+    setBusy(false)
+    if (!r.ok) return setMsg({ ok: null, error: r.error })
+    setPicked(new Set()); setConfirming(false)
+    setMsg({ ok: `Deleted ${r.data.deleted} transaction${r.data.deleted === 1 ? '' : 's'}.`, error: null })
+    onChanged()
+  }
+  const pick: Selection | undefined = canDelete ? {
+    ids: picked,
+    toggle: (id) => { const n = new Set(picked); if (!n.delete(id)) n.add(id); setPicked(n); setConfirming(false) },
+    page: (ids, on) => { const n = new Set(picked); for (const i of ids) { if (on) n.add(i); else n.delete(i) } setPicked(n); setConfirming(false) },
+  } : undefined
 
   const { rows: shown, error } = filterTransactions(rows, {
     banks: banks ?? allBanks, categories: cats ?? allCats, min: min === null || min === '' ? bounds.min : Number(min), max: max === null || max === '' ? bounds.max : Number(max), search,
@@ -88,7 +119,29 @@ function Details({ rows }: { rows: TxRow[] }) {
 
       <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-card">
       <p role="status" className="text-sm font-semibold">{shown.length} transaction{shown.length === 1 ? '' : 's'}{pages > 1 ? `, showing ${current * PAGE + 1}–${Math.min(shown.length, (current + 1) * PAGE)}` : ''}</p>
-      <Table rows={shown.slice(current * PAGE, (current + 1) * PAGE)} caption="Filtered transactions" />
+      {chosen.length ? (
+        <div className="space-y-3 rounded-xl border border-border bg-primary-soft p-4 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="status" className="font-semibold">{chosen.length} selected</p>
+            <button type="button" onClick={() => setConfirming(true)} disabled={chosen.length > MAX_DELETE} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-alert hover:bg-alert/10 disabled:opacity-50"><Trash2 aria-hidden="true" className="size-4" />Delete selected…</button>
+            <button type="button" onClick={() => { setPicked(new Set()); setConfirming(false) }} className="min-h-11 rounded-lg border border-input bg-card px-3 font-semibold hover:bg-primary-soft">Clear selection</button>
+            {chosen.length > MAX_DELETE ? <span role="alert" className="font-semibold text-alert">At most {MAX_DELETE} at a time.</span> : null}
+          </div>
+          {confirming ? (
+            <div role="group" aria-label="Confirm delete" className="space-y-2 rounded-xl border border-alert/40 bg-card p-3">
+              <p className="font-semibold">Delete {chosen.length} transaction{chosen.length === 1 ? '' : 's'} permanently? This cannot be undone.</p>
+              <ul className="list-disc pl-6">{chosen.slice(0, SHOWN).map((r) => <li key={r.id}>{r.Date.slice(0, 10)}, {r.Description}, {formatMoney(r.Amount)}{r.Bank ? `, ${r.Bank}` : ''}</li>)}</ul>
+              {chosen.length > SHOWN ? <p>and {chosen.length - SHOWN} more</p> : null}
+              <div className="flex gap-3">
+                <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-11 rounded-lg bg-alert px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Deleting…' : `Delete ${chosen.length}`}</button>
+                <button type="button" onClick={() => setConfirming(false)} className="min-h-11 rounded-lg border border-input px-4 font-semibold hover:bg-primary-soft">Cancel</button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {msg.error ? <p role="alert" className="text-sm font-semibold text-alert">{msg.error}</p> : msg.ok ? <p role="status" className="text-sm font-semibold">{msg.ok}</p> : null}
+      <Table rows={shown.slice(current * PAGE, (current + 1) * PAGE)} caption="Filtered transactions" pick={pick} />
       {pages > 1 ? (
         <div className="flex items-center gap-3 text-sm">
           <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)} className="min-h-11 rounded-lg border border-input px-4 font-semibold hover:bg-primary-soft disabled:opacity-50">Previous</button>
@@ -118,7 +171,7 @@ export function TransactionsView({ data, source, onUploaded = () => {} }: { data
         <SourceNote source={source} />
       </header>
       <CardTabs legend="Transactions section" value={tab} options={[...TABS]} onChange={setTab} />
-      {tab === 'details' ? (data.length ? <Details rows={data} /> : <p>No transactions yet. Use the Transactions Files Upload section to add your bank files.</p>)
+      {tab === 'details' ? (data.length ? <Details rows={data} onChanged={onUploaded} /> : <p>No transactions yet. Use the Transactions Files Upload section to add your bank files.</p>)
         : tab === 'upload' ? <div className="space-y-8"><SimpleFinPanel onSynced={onUploaded} /><UploadPanel onUploaded={onUploaded} /><BanksPanel onChanged={onUploaded} /><DuplicatesPanel onChanged={onUploaded} /></div>
         : <CategoriesPanel descriptions={[...new Set(data.map((r) => r.Description))].sort()} onChanged={onUploaded} />}
     </div>
