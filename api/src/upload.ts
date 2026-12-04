@@ -4,6 +4,7 @@ import { isExpense, RuleError } from './importer/categorize'
 import { CsvError } from './importer/csv'
 import { BANKS, LoadError, loadBankFile, type BankKind } from './importer/loaders'
 import { merge, type Batch, type Stored } from './importer/merge'
+import { sharedDb } from './profiles'
 import { loadCategorizer } from './rules'
 
 // Manual CSV upload: read the file with the bank's loader, categorize, merge with what is stored (see importer/merge.ts for the dedup rules)
@@ -18,9 +19,9 @@ const CHUNK = 90 // D1 allows 100 bound values per statement
 
 /** Merge a batch into the stored transactions. Throws RuleError (a stored rule is unreadable) before anything is written. */
 /** `since` (YYYY-MM-DD) limits what is compared against to stored rows on or after it: a sync only touches recent rows, so it need not read them all. */
-export async function storeBatch(db: D1Database, batch: Batch[], bankName: string | null, since = '') {
+export async function storeBatch(db: D1Database, batch: Batch[], bankName: string | null, since = '', rulesDb = db) {
   const [aliases, categorize, rows] = await Promise.all([
-    bankAliases(db), loadCategorizer(db),
+    bankAliases(db), loadCategorizer(db, rulesDb),
     db.prepare('SELECT id, date, description, amount_cents, bank, account, simplefin_id FROM transactions WHERE date >= ?').bind(since).all<{
       id: string; date: string; description: string; amount_cents: number; bank: string | null; account: string | null; simplefin_id: string | null }>(),
   ])
@@ -56,7 +57,7 @@ upload.post('/api/upload', async (c) => {
   const fileName = typeof b.fileName === 'string' && b.fileName ? b.fileName.slice(0, 200) : 'upload.csv'
   try {
     const { rows, skipped } = loadBankFile(bank.kind as BankKind, b.text, fileName)
-    return c.json({ ...(await storeBatch(c.env.DB, rows, bank.label)), skipped })
+    return c.json({ ...(await storeBatch(c.env.DB, rows, bank.label, '', sharedDb(c.env))), skipped })
   } catch (e) {
     if (e instanceof LoadError || e instanceof CsvError || e instanceof RuleError) return c.json({ error: e.message }, 400)
     throw e

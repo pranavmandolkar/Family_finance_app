@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import type { Env } from './env'
+import { sharedDb } from './profiles'
 import { categorizer, isExpense, RuleError, type Mapping, type Rule } from './importer/categorize'
 
 // The Category Management screen's API: vendor rules and manual mappings, and the categorizer built from them for uploads and syncs.
@@ -7,9 +8,10 @@ import { categorizer, isExpense, RuleError, type Mapping, type Rule } from './im
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const orNull = (v: unknown) => text(v) || null
 
-export async function loadCategorizer(db: D1Database) {
+/** Vendor rules come from `rulesDb` (the shared one), manual mappings from this profile's own `db`. */
+export async function loadCategorizer(db: D1Database, rulesDb = db) {
   const [rules, maps] = await Promise.all([
-    db.prepare('SELECT pattern, category, subcategory FROM vendor_rules ORDER BY id').all<Rule>(),
+    rulesDb.prepare('SELECT pattern, category, subcategory FROM vendor_rules ORDER BY id').all<Rule>(),
     db.prepare('SELECT description, category, subcategory FROM manual_mappings').all<Mapping>(),
   ])
   return categorizer(rules.results, maps.results)
@@ -26,9 +28,9 @@ function parseRule(b: Record<string, unknown>): Rule | string {
  * Re-run the categorizer over every stored transaction, as the old app did after each saved rule or mapping. Only rows that change are
  * written, in one batch. Returns how many changed.
  */
-export async function recategorize(db: D1Database): Promise<number> {
+export async function recategorize(db: D1Database, rulesDb = db): Promise<number> {
   const [run, all] = await Promise.all([
-    loadCategorizer(db),
+    loadCategorizer(db, rulesDb),
     db.prepare('SELECT id, description, category, amount_cents, is_return, enhanced_category, sub_category, is_expense FROM transactions').all<{
       id: string; description: string; category: string | null; amount_cents: number; is_return: number; enhanced_category: string | null; sub_category: string | null; is_expense: number }>(),
   ])
@@ -43,7 +45,7 @@ export async function recategorize(db: D1Database): Promise<number> {
 }
 /** Run a change, then recategorize. A stored rule that is no longer a valid pattern (RuleError) is reported, not a 500. */
 const after = async (c: { json: (b: unknown, s?: 400) => Response; env: Env }, ok: Record<string, unknown>, status: 200 | 201 = 200) => {
-  try { return c.json({ ...ok, recategorized: await recategorize(c.env.DB) }, status as never) } catch (e) {
+  try { return c.json({ ...ok, recategorized: await recategorize(c.env.DB, sharedDb(c.env)) }, status as never) } catch (e) {
     if (e instanceof RuleError) return c.json({ error: `Saved, but ${e.message} Transactions were not re-categorized.` }, 400)
     throw e
   }
@@ -58,7 +60,7 @@ export const rules = new Hono<{ Bindings: Env }>()
 
 rules.get('/api/rules', async (c) => {
   const [r, m] = await Promise.all([
-    c.env.DB.prepare('SELECT id, pattern, category, subcategory FROM vendor_rules ORDER BY id').all(),
+    sharedDb(c.env).prepare('SELECT id, pattern, category, subcategory FROM vendor_rules ORDER BY id').all(),
     c.env.DB.prepare('SELECT description, category, subcategory FROM manual_mappings ORDER BY description').all(),
   ])
   return c.json({ rules: r.results, mappings: m.results })
@@ -74,8 +76,8 @@ rules.post('/api/rules', async (c) => {
   const b = await body(c)
   const rule = b ? parseRule(b) : 'bad request'
   if (typeof rule === 'string') return c.json({ error: rule }, 400)
-  if (await dupe(c.env.DB, rule.pattern)) return c.json({ error: `A rule for "${rule.pattern}" already exists.` }, 409)
-  const r = await c.env.DB.prepare('INSERT INTO vendor_rules(pattern, category, subcategory) VALUES (?, ?, ?)').bind(rule.pattern, rule.category, rule.subcategory).run()
+  if (await dupe(sharedDb(c.env), rule.pattern)) return c.json({ error: `A rule for "${rule.pattern}" already exists.` }, 409)
+  const r = await sharedDb(c.env).prepare('INSERT INTO vendor_rules(pattern, category, subcategory) VALUES (?, ?, ?)').bind(rule.pattern, rule.category, rule.subcategory).run()
   return after(c, { id: r.meta.last_row_id }, 201)
 })
 
@@ -84,13 +86,13 @@ rules.put('/api/rules/:id', async (c) => {
   const b = await body(c)
   const rule = b ? parseRule(b) : 'bad request'
   if (typeof rule === 'string') return c.json({ error: rule }, 400)
-  if (await dupe(c.env.DB, rule.pattern, id)) return c.json({ error: `A rule for "${rule.pattern}" already exists.` }, 409)
-  const r = await c.env.DB.prepare('UPDATE vendor_rules SET pattern=?, category=?, subcategory=? WHERE id=?').bind(rule.pattern, rule.category, rule.subcategory, id).run()
+  if (await dupe(sharedDb(c.env), rule.pattern, id)) return c.json({ error: `A rule for "${rule.pattern}" already exists.` }, 409)
+  const r = await sharedDb(c.env).prepare('UPDATE vendor_rules SET pattern=?, category=?, subcategory=? WHERE id=?').bind(rule.pattern, rule.category, rule.subcategory, id).run()
   return r.meta.changes ? after(c, { ok: true }) : c.json({ error: 'not found' }, 404)
 })
 
 rules.delete('/api/rules/:id', async (c) => {
-  const r = await c.env.DB.prepare('DELETE FROM vendor_rules WHERE id=?').bind(Number(c.req.param('id'))).run()
+  const r = await sharedDb(c.env).prepare('DELETE FROM vendor_rules WHERE id=?').bind(Number(c.req.param('id'))).run()
   return r.meta.changes ? after(c, { ok: true }) : c.json({ error: 'not found' }, 404)
 })
 
@@ -119,8 +121,8 @@ rules.get('/api/rules/test', async (c) => {
   if (!description.trim()) return c.json({ error: 'Enter a description.' }, 400)
   try {
     const [run, rs, ms] = await Promise.all([
-      loadCategorizer(c.env.DB),
-      c.env.DB.prepare('SELECT pattern FROM vendor_rules ORDER BY id').all<{ pattern: string }>(),
+      loadCategorizer(c.env.DB, sharedDb(c.env)),
+      sharedDb(c.env).prepare('SELECT pattern FROM vendor_rules ORDER BY id').all<{ pattern: string }>(),
       c.env.DB.prepare('SELECT 1 AS x FROM manual_mappings WHERE description = ?').bind(description).first(),
     ])
     const got = run(description, 'Uncategorized') // the app tests with a bank category of "Uncategorized"
@@ -142,7 +144,7 @@ rules.get('/api/rules/test', async (c) => {
 // Find Common Patterns: the 10 most common first words among transactions that no rule or mapping gives a category.
 rules.get('/api/rules/uncategorized', async (c) => {
   try {
-    const [run, all] = await Promise.all([loadCategorizer(c.env.DB), c.env.DB.prepare('SELECT description, category FROM transactions').all<{ description: string; category: string | null }>()])
+    const [run, all] = await Promise.all([loadCategorizer(c.env.DB, sharedDb(c.env)), c.env.DB.prepare('SELECT description, category FROM transactions').all<{ description: string; category: string | null }>()])
     const counts = new Map<string, number>()
     for (const t of all.results) {
       const w = run(t.description, t.category).ruleCategory === null ? firstWord(t.description) : undefined

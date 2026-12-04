@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import {
   ArrowLeftRight, BarChart3, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, SlidersHorizontal, Wallet,
@@ -26,6 +26,19 @@ const PAGES: { path: string; label: string; icon: LucideIcon; golden: string; gr
   { group: 'Manage', path: '/inputs', label: 'Inputs & Budget', icon: SlidersHorizontal, golden: 'income_*, payments_*' },
 ]
 
+/** Whose data this is, from the login (the API picks the profile). Falls back to the old subtitle when the API is unreachable (demo mode). */
+function ProfileName() {
+  const [name, setName] = useState<string | null>(null)
+  useEffect(() => {
+    const ac = new AbortController()
+    fetch('/api/me', { signal: ac.signal, headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : null))
+      .then((b: { profile?: string | null } | null) => setName(b?.profile ?? null)).catch(() => {})
+    return () => ac.abort()
+  }, [])
+  return <span className="block text-xs text-sidebar-muted">{name ?? 'Household budget'}</span>
+}
+
 function Placeholder({ label, golden }: { label: string; golden: string }) {
   return (
     <>
@@ -47,7 +60,7 @@ export default function App() {
         <nav aria-label="Main" className="bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-screen md:overflow-y-auto">
           <div className="flex items-center gap-3 px-5 py-4 md:py-6">
             <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary text-white shadow-pop"><Wallet className="size-5" /></span>
-            <span><span className="block text-base leading-tight font-bold text-white">Family Finance</span><span className="block text-xs text-sidebar-muted">Household budget</span></span>
+            <span><span className="block text-base leading-tight font-bold text-white">Family Finance</span><ProfileName /></span>
           </div>
           <div className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-6 md:overflow-visible md:px-3 md:pb-6">
             {[...new Set(PAGES.map((p) => p.group))].map((group) => (
