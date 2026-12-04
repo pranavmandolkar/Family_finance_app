@@ -213,8 +213,34 @@ def run_block(with_var, ns_extra, special=None):
     return log
 
 
-def run_net_worth(freq):
-    accts, bals = fixture_net_worth()
+def fixture_net_worth_edge():
+    """Edge cases the base fixture lacks. Blanks are None (-> NaN) like a CSV round-trip gives the real app."""
+    accts = pd.DataFrame([
+        ("x1", "Fidelity", "401k", "Pranav"), ("x2", "Vanguard", "Admiral Fund", "Spouse"),  # 'ira' inside 'admiral'
+        ("x3", "Chase", None, None), ("x4", "Capital One", "Credit Card", "Joint"),
+        ("x5", "Ally", "Savings", "Pranav"),  # no balances at all
+        ("x6", None, "Savings", "Joint"),
+    ], columns=["id", "bank_name", "account_type", "owner"])
+    rows = [("x1", "2025-12-01", 10000.0), ("x1", "2026-01-01", 11000.0), ("x1", "2026-02-01", 12000.0),
+            ("x2", "2026-01-01", 4000.0), ("x2", "2026-02-01", 5000.5),   # .5 totals: Python rounds half-to-even
+            ("x3", "2026-02-01", 2500.0), ("x4", "2026-01-01", -800.0), ("x4", "2026-02-01", -1200.0),
+            ("x6", "2026-02-01", 300.0), ("ghost", "2026-02-01", 99999.0)]  # balance for a deleted account
+    bals = pd.DataFrame(rows, columns=["account_id", "month", "balance"])
+    bals["source"] = "manual"
+    bals.insert(0, "id", [f"e{i}" for i in range(len(bals))])
+    return accts, bals
+
+
+def fixture_net_worth_zero():
+    accts = pd.DataFrame([("z1", "Fidelity", "401k", "Pranav"), ("z2", "Chase", "Credit Card", "Pranav")],
+                         columns=["id", "bank_name", "account_type", "owner"])
+    bals = pd.DataFrame([("b0", "z1", "2026-02-01", 100.0, "manual"), ("b1", "z2", "2026-02-01", -100.0, "manual")],
+                        columns=["id", "account_id", "month", "balance", "source"])
+    return accts, bals
+
+
+def run_net_worth(freq, data=None):
+    accts, bals = data or fixture_net_worth()
     return run_block("nw_overview_tab", {"load_net_worth_accounts": lambda u: accts.copy(),
                                          "load_net_worth_balances": lambda u: bals.copy()},
                      {"radio": lambda *a, **k: freq})
@@ -246,6 +272,16 @@ def run_monthly_summary(expenses_only, start=None, end=None):
     pick = {"Start Date": start, "End Date": end}  # None = keep the app's default (data min/max)
     return run_block("tab3", {"expenses_only": expenses_only.copy()},
                      {"date_input": lambda label, default=None, **k: pick[label] or default})
+
+
+def fixture_summary_edge():
+    """Gap months (Feb, Apr), a same-day repeat, a row with no category, boundary dates."""
+    rows = [("2026-01-31", 100.0, "Food & Dining"), ("2026-01-31", 50.0, "Food & Dining"),
+            ("2026-03-01", 200.0, "Travel"), ("2026-03-01", 25.0, None),   # no category: in the totals, not in the chart
+            ("2026-03-31", 10.0, "Other"), ("2026-05-15", 5.0, "Food & Dining")]
+    df = pd.DataFrame(rows, columns=["Date", "Amount", "Enhanced_Category"])
+    df["Date"] = pd.to_datetime(df["Date"])
+    return df
 
 
 def scrub(o):
@@ -485,12 +521,60 @@ def run_category(expenses_only, **choice):
     return run_block("tab4", {"expenses_only": expenses_only.copy(), "datetime": FrozenDT}, widgets(choice))
 
 
+def fixture_category_edge():
+    """Edge cases for the Expense by Category tab (the app's 'now' is pinned to 2026-02-20 12:00)."""
+    rows = [("2026-01-21", "BOUNDARY30", 10.0, "Food & Dining", "Groceries"),  # exactly 30 days before 'today': excluded from Last 30 Days
+            ("2026-01-22", "INSIDE30", 20.0, "Food & Dining", "Groceries"),
+            ("2026-02-20", "END DAY", 3.0, "Food & Dining", "Restaurants"),   # on the custom range's last day: inclusive
+            ("2026-02-25", "FUTURE ROW", 5.0, "Food & Dining", "Restaurants")]  # after today: presets have no upper bound
+    rows += [(f"2026-02-{d:02d}", f"SHOP {chr(65 + i)}", float(a), "Shopping", "General")  # 12 merchants: only the top 10 show
+             for i, (d, a) in enumerate(zip(range(1, 13), [100, 90, 80, 70, 60, 55, 50, 45, 40, 35, 30, 25]))]
+    rows += [("2026-02-03", "Uber", 15.0, "Transportation", "Rideshare"), ("2026-02-04", "UBER", 25.0, "Transportation", "Rideshare"),
+             ("2026-02-05", "SHELL", 40.0, "Transportation", "Gas"),   # merchants group by the exact text: Uber and UBER are two bars
+             ("2026-02-06", "NETFLIX", 12.0, "Entertainment", None),   # no subcategory: dropped from the subcategory view
+             ("2026-02-07", "SPOTIFY", 9.0, "Entertainment", "Streaming"),
+             ("2026-02-08", "MYSTERY", 7.0, None, "General")]          # no category: in the totals, not in the category views
+    df = pd.DataFrame(rows, columns=["Date", "Description", "Amount", "Enhanced_Category", "Sub_Category"])
+    df["Date"] = pd.to_datetime(df["Date"])
+    return df
+
+
+def fixture_trends_edge():
+    """Gap months (Feb 2025, 2025-04..2025-12), a one-month year (2024), Mondays and Tuesdays only."""
+    rows = [("2024-12-31", 10.0), ("2025-01-06", 20.0), ("2025-03-10", 30.0), ("2025-03-11", 5.0),
+            ("2026-01-05", 40.0), ("2026-01-06", 1.0)]
+    df = pd.DataFrame(rows, columns=["Date", "Amount"])
+    df["Date"] = pd.to_datetime(df["Date"])
+    return df
+
+
 def run_trends(expenses_only):
     return run_block("tab5", {"expenses_only": expenses_only.copy()})
 
 
 def run_comparison(expenses_only, **choice):
     return run_block("tab6", {"expenses_only": expenses_only.copy()}, widgets(choice))
+
+
+def fixture_comparison_edge():
+    """Edge cases for Category Comparison: case-mismatched merchants, new merchants, >3 movers each way, a tie, a new category."""
+    rows = [  # Date, Description, Amount, Category
+        ("2026-03-02", "Chipotle", 10.0, "Food"), ("2026-03-03", "NETFLIX", 15.0, "Fun"), ("2026-03-04", "SHELL", 100.0, "Gas"),
+        ("2026-03-05", "P1", 5.0, "Pets"), ("2026-03-06", "G1", 30.0, "Gifts"), ("2026-03-01", "RENT", 500.0, "Rent"),
+        ("2026-03-07", "M1", 90.0, "Misc"), ("2026-03-08", "T1", 80.0, "Travel"), ("2026-03-08", "T2", 5.0, "Travel"),
+        ("2026-03-09", "B1", 40.0, "Books"), ("2026-03-10", "MYSTERY", 7.0, None),
+        ("2026-04-02", "CHIPOTLE", 70.0, "Food"),  # same merchant, different case
+        ("2026-04-03", "NETFLIX", 15.0, "Fun"), ("2026-04-04", "HULU", 12.0, "Fun"),    # HULU is new
+        ("2026-04-04", "SHELL", 140.0, "Gas"),
+        ("2026-04-05", "P1", 5.0, "Pets"), ("2026-04-06", "P2", 20.0, "Pets"), ("2026-04-07", "P3", 12.0, "Pets"),
+        ("2026-04-08", "P4", 9.0, "Pets"), ("2026-04-09", "P5", 4.0, "Pets"),           # 4 new merchants, only 3 listed
+        ("2026-04-06", "G1", 50.0, "Gifts"), ("2026-04-10", "H1", 10.0, "Hobby"),         # Hobby: no March spending
+        ("2026-04-01", "RENT", 450.0, "Rent"), ("2026-04-07", "M1", 50.0, "Misc"),
+        ("2026-04-08", "T1", 50.0, "Travel"), ("2026-04-09", "B1", 20.0, "Books"), ("2026-04-10", "MYSTERY", 7.0, None),
+        ("2026-05-04", "SHELL", 10.0, "Gas"), ("2026-05-01", "RENT", 500.0, "Rent")]
+    df = pd.DataFrame(rows, columns=["Date", "Description", "Amount", "Enhanced_Category"])
+    df["Date"] = pd.to_datetime(df["Date"])
+    return df
 
 
 def fixture_history(f, base):
@@ -508,8 +592,40 @@ def fixture_history(f, base):
     return f["filter_expenses_only"](f["enhanced_categorize_transactions"](f["identify_related_refunds"](df)))
 
 
-def run_overview(year, month, expenses_only, f):
-    income, payments, adj, budget = fixture_overview_inputs()
+OV_COLS = ["amount", "frequency", "start_month", "end_month"]
+
+
+def fixture_overview_edge():
+    """Edge cases the base inputs lack: mid-month starts/ends, Quarterly income, case/NaN categories, Yearly adjustment."""
+    day = lambda **k: {"start_month": None, "end_month": None, **k}
+    income = pd.DataFrame([
+        day(amount=4000.0, frequency="Bi-weekly", start_month="2026-02-01"),
+        day(amount=3000.0, frequency="Quarterly", start_month="2026-02-01"),   # income has no Quarterly rule: counts as monthly
+        day(amount=1000.0, frequency="Monthly", start_month="2026-02-15"),     # starts mid-month: NOT active in February
+        day(amount=700.0, frequency="Monthly", start_month="2026-02-01", end_month="2026-02-15"),  # ends mid-month: still active
+    ])
+    payments = pd.DataFrame([
+        day(amount=1800.0, frequency="Monthly", category="Housing"),
+        day(amount=250.0, frequency="Monthly", category="savings"),   # headline test is case-sensitive, chart's is not
+        day(amount=80.0, frequency="Monthly", category=None),         # counted in the headline; blank-named row in the chart
+        day(amount=100.0, frequency="Monthly", category="Savings"),
+        day(amount=300.0, frequency="Quarterly", category="Utilities", start_month="2026-02-15"),
+    ])
+    adj = pd.DataFrame([day(amount=-1200.0, frequency="Yearly", start_month="2026-02-01")])  # a "Yearly" adjustment is /12
+    budget = pd.DataFrame([
+        day(amount=900.0, frequency="Yearly", category="Travel"), day(amount=400.0, frequency="Monthly", category="Savings"),
+        day(amount=55.0, frequency="Monthly", category=None), day(amount=600.0, frequency="Monthly", category="Food & Dining"),
+    ])
+    return income, payments, adj, budget
+
+
+def fixture_overview_empty():
+    mk = lambda extra=(): pd.DataFrame(columns=OV_COLS + list(extra))
+    return mk(), mk(["category"]), mk(), mk(["category"])
+
+
+def run_overview(year, month, expenses_only, f, inputs=None):
+    income, payments, adj, budget = inputs or fixture_overview_inputs()
     return run_block("tab2", {
         "income_data": income, "recurring_payments": payments, "one_time_adjustment": adj,
         "monthly_budget_df": budget, "expenses_only": expenses_only,
@@ -665,9 +781,22 @@ def compute():
         "payments_active_by_date": {d: round(float(f["calculate_active_monthly_payments"](rec, d)), 6) for d in refs},
         "net_worth_monthly": run_net_worth("Monthly"),
         "net_worth_yearly": run_net_worth("Yearly"),
+        "net_worth_edge_monthly": run_net_worth("Monthly", fixture_net_worth_edge()),
+        "net_worth_edge_yearly": run_net_worth("Yearly", fixture_net_worth_edge()),
+        "net_worth_zero_total": run_net_worth("Monthly", fixture_net_worth_zero()),
+        "net_worth_empty": run_net_worth("Monthly", (pd.DataFrame(columns=["id", "bank_name", "account_type", "owner"]),
+                                                     pd.DataFrame(columns=["id", "account_id", "month", "balance", "source"]))),
+        # inputs, so the TypeScript port is tested on exactly the data the Python app saw
+        "net_worth_inputs": {k: {"accounts": jsonable(a), "balances": jsonable(b)} for k, (a, b) in {
+            "base": fixture_net_worth(), "edge": fixture_net_worth_edge(), "zero": fixture_net_worth_zero()}.items()},
         "monthly_summary_full": run_monthly_summary(expenses),
         "monthly_summary_feb": run_monthly_summary(expenses, "2026-02-01", "2026-02-28"),
         "monthly_summary_empty": run_monthly_summary(expenses, "2027-01-01", "2027-12-31"),
+        "monthly_summary_edge_full": run_monthly_summary(fixture_summary_edge()),
+        "monthly_summary_edge_one_day": run_monthly_summary(fixture_summary_edge(), datetime.date(2026, 3, 1), datetime.date(2026, 3, 1)),
+        "monthly_summary_edge_last_day_inclusive": run_monthly_summary(fixture_summary_edge(), datetime.date(2026, 1, 31), datetime.date(2026, 1, 31)),
+        "monthly_summary_edge_reversed": run_monthly_summary(fixture_summary_edge(), datetime.date(2026, 5, 1), datetime.date(2026, 1, 1)),
+        "summary_inputs": {"edge": jsonable(fixture_summary_edge())},
         **{f"category_{name}": run_category(expenses, **c) for name, c in {
             "all_time": {},
             "last30_subcats": {"Select Time Period": "Last 30 Days", "Select View": "Categories with Subcategories"},
@@ -680,21 +809,54 @@ def compute():
             "month_2026_01": {"Select Time Filter Type": "Specific Month/Year", "Select Year": 2026, "Select Month": 1},
             "month_2026_02": {"Select Time Filter Type": "Specific Month/Year", "Select Year": 2026, "Select Month": 2},
         }.items()},
+        **{f"category_edge_{name}": run_category(fixture_category_edge(), **c) for name, c in {
+            "last30": {"Select Time Period": "Last 30 Days"},
+            "last30_subcats": {"Select Time Period": "Last 30 Days", "Select View": "Categories with Subcategories"},
+            "custom": {"Select Time Filter Type": "Custom Date Range",
+                       "Start Date": datetime.date(2026, 1, 21), "End Date": datetime.date(2026, 2, 20)},
+            "all_time_subcats": {"Select View": "Categories with Subcategories"},
+            "shopping_top10": {"Select Category": "Shopping"},
+            "transport_all": {"Select Category": "Transportation"},
+            "transport_gas": {"Select Category": "Transportation", "Select Subcategory": "Gas"},
+            "entertainment": {"Select Category": "Entertainment"},
+        }.items()},
+        "category_inputs": {"edge": jsonable(fixture_category_edge())},
         **{f"importer_{k}": v for k, v in run_importer(f).items()},
         **{f"catmgmt_{k}": v for k, v in run_category_mgmt(f, enhanced).items()},
         **{f"simplefin_{k}": v for k, v in run_simplefin(f).items()},
         "trends_single_year": run_trends(expenses),
         "trends_multi_year": run_trends(hist),
+        "trends_edge": run_trends(fixture_trends_edge()),
+        "trends_empty": run_trends(pd.DataFrame({"Date": pd.to_datetime([]), "Amount": []})),
+        "trends_inputs": {"multi": jsonable(hist[["Date", "Amount"]]), "edge": jsonable(fixture_trends_edge())},
         **{f"comparison_{name}": run_comparison(src, **c) for name, src, c in [
             ("jan_vs_feb", hist, {}),
             ("dec_vs_jan", hist, {"Select First Month": "2025-12", "Select Second Month": "2026-01"}),
             ("first3_categories", hist, {"Show All Categories": False}),
             ("shopping_trend", hist, {"Select a Category to View Trend": "Shopping"}),
             ("one_month_only", expenses[expenses["Date"] >= "2026-02-01"], {}),
+            ("edge_mar_vs_apr", fixture_comparison_edge(), {"Select First Month": "2026-03", "Select Second Month": "2026-04"}),
+            ("edge_default_months", fixture_comparison_edge(), {}),
+            ("edge_subset", fixture_comparison_edge(), {"Select First Month": "2026-03", "Select Second Month": "2026-04",
+                                                        "Show All Categories": False, "Select Categories to Compare": ["Gas", "Rent", "Food"]}),
+            ("edge_trend_gas", fixture_comparison_edge(), {"Select First Month": "2026-03", "Select Second Month": "2026-04",
+                                                           "Select a Category to View Trend": "Gas"}),
         ]},
+        "comparison_inputs": {"hist": jsonable(hist[["Date", "Description", "Amount", "Enhanced_Category"]]),
+                              "edge": jsonable(fixture_comparison_edge())},
         # Feb: all sections; Jan: recurring item ends; Jun: no expenses (empty branch); Dec 2025: year rollover
         **{f"overview_{y}_{m:02d}": run_overview(y, m, expenses, f)
            for y, m in [(2026, 2), (2026, 1), (2026, 6), (2025, 12)]},
+        "overview_edge_2026_02": run_overview(2026, 2, expenses, f, fixture_overview_edge()),
+        "overview_edge_2026_01_zero_income": run_overview(2026, 1, expenses, f, fixture_overview_edge()),
+        "overview_empty_inputs_2026_02": run_overview(2026, 2, expenses, f, fixture_overview_empty()),
+        "overview_no_expenses_2026_02": run_overview(
+            2026, 2, pd.DataFrame({"Date": pd.to_datetime([]), "Amount": [], "Enhanced_Category": []}), f),
+        # inputs, so the TypeScript port is tested on exactly the data the Python app saw
+        "overview_inputs": {k: dict(zip(["income", "payments", "adjustments", "budget"], map(jsonable, v)))
+                            for k, v in {"base": fixture_overview_inputs(), "edge": fixture_overview_edge(),
+                                         "empty": fixture_overview_empty()}.items()},
+        "recurring_inputs": jsonable(fixture_recurring()),
     }
 
 
