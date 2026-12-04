@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "@fontsource-variable/open-sans";
+
+/* Design tokens: source of truth is /DESIGN.md (Chase-inspired). Change them there first.
+   Components use the semantic names (bg-card, text-muted-foreground...), never raw hex. */
+@theme {
+  --font-sans: "Open Sans Variable", "Open Sans", system-ui, sans-serif;
+
+  /* brand */
+  --color-primary: #0060f0;
+  --color-primary-press: #002f6c;
+  --color-primary-deep: #0a4386;
+  --color-primary-tint: #71b8ff;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #005eb8;
+  --color-navy: #041e42;
+
+  /* surfaces + text */
+  --color-background: #ffffff;
+  --color-card: #ffffff;
+  --color-foreground: #101820;
+  --color-charcoal: #414042;
+  --color-muted-foreground: #676c6f; /* 5.31:1 on white (AA) */
+  --color-disabled: #959595;
+  --color-border: #bcbcbc;      /* decorative dividers only: 1.90:1, fails the 3:1 needed for a control outline */
+  --color-border-soft: #c6c4c4;
+  --color-input: #717171;       /* control outlines (inputs, checkboxes): 4.88:1 */
+  --color-ring: #0060f0;
+
+  /* status. Money is never conveyed by colour alone: always pair with a sign or label. */
+  --color-positive: #128842;
+  --color-negative: #bf2155;
+  --color-alert: #ae0808;
+  --color-budget: #5b2c83;       /* budget series in charts: 9.85:1 on white */
+  --color-warning: #d56b01;      /* 3.54:1 on white: icons / large text only, never body text */
+
+  /* radii: modest, per DESIGN.md */
+  --radius-xs: 4px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* dense dashboard spacing (ui-ux-pro-max density dial: dashboard) */
+  --spacing-section: 64px;
+
+}
+
+@layer base {
+  html { font-size: 16px; }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  /* visible keyboard focus everywhere (ui-ux-pro-max priority 1) */
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  /* tabular numerals so columns of money line up */
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

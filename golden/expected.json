@@ -937,6 +937,1532 @@
    }
   ]
  ],
+ "category_edge_all_time_subcats": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.sunburst",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Category_SubCategory": "Shopping > General",
+      "Enhanced_Category": "Shopping",
+      "Sub_Category": "General"
+     },
+     {
+      "Amount": 40.0,
+      "Category_SubCategory": "Transportation > Gas",
+      "Enhanced_Category": "Transportation",
+      "Sub_Category": "Gas"
+     },
+     {
+      "Amount": 40.0,
+      "Category_SubCategory": "Transportation > Rideshare",
+      "Enhanced_Category": "Transportation",
+      "Sub_Category": "Rideshare"
+     },
+     {
+      "Amount": 30.0,
+      "Category_SubCategory": "Food & Dining > Groceries",
+      "Enhanced_Category": "Food & Dining",
+      "Sub_Category": "Groceries"
+     },
+     {
+      "Amount": 9.0,
+      "Category_SubCategory": "Entertainment > Streaming",
+      "Enhanced_Category": "Entertainment",
+      "Sub_Category": "Streaming"
+     },
+     {
+      "Amount": 8.0,
+      "Category_SubCategory": "Food & Dining > Restaurants",
+      "Enhanced_Category": "Food & Dining",
+      "Sub_Category": "Restaurants"
+     }
+    ]
+   ],
+   {
+    "height": 600,
+    "path": [
+     "Enhanced_Category",
+     "Sub_Category"
+    ],
+    "title": "Expense Distribution by Category and Subcategory (All Time)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 0,
+     "l": 0,
+     "r": 0,
+     "t": 30
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category and Subcategory Details"
+   ],
+   {}
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "84.3%",
+      "Sub_Category": "General"
+     },
+     {
+      "Amount": "$40.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "5.0%",
+      "Sub_Category": "Gas"
+     },
+     {
+      "Amount": "$40.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "5.0%",
+      "Sub_Category": "Rideshare"
+     },
+     {
+      "Amount": "$30.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "3.7%",
+      "Sub_Category": "Groceries"
+     },
+     {
+      "Amount": "$9.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "1.1%",
+      "Sub_Category": "Streaming"
+     },
+     {
+      "Amount": "$8.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "1.0%",
+      "Sub_Category": "Restaurants"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$826.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "22"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 20.0,
+      "Description": "INSIDE30"
+     },
+     {
+      "Amount": 10.0,
+      "Description": "BOUNDARY30"
+     },
+     {
+      "Amount": 5.0,
+      "Description": "FUTURE ROW"
+     },
+     {
+      "Amount": 3.0,
+      "Description": "END DAY"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Food & Dining",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_custom": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Enhanced_Category": "Shopping"
+     },
+     {
+      "Amount": 80.0,
+      "Enhanced_Category": "Transportation"
+     },
+     {
+      "Amount": 33.0,
+      "Enhanced_Category": "Food & Dining"
+     },
+     {
+      "Amount": 21.0,
+      "Enhanced_Category": "Entertainment"
+     }
+    ]
+   ],
+   {
+    "hole": 0.4,
+    "names": "Enhanced_Category",
+    "title": "Expense Distribution by Category (Jan 21, 2026 - Feb 20, 2026)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Totals"
+   ],
+   {}
+  ],
+  [
+   "st.table",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "83.5%"
+     },
+     {
+      "Amount": "$80.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "9.8%"
+     },
+     {
+      "Amount": "$33.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "4.1%"
+     },
+     {
+      "Amount": "$21.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "2.6%"
+     }
+    ]
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$821.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "21"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 20.0,
+      "Description": "INSIDE30"
+     },
+     {
+      "Amount": 10.0,
+      "Description": "BOUNDARY30"
+     },
+     {
+      "Amount": 3.0,
+      "Description": "END DAY"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Food & Dining",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_entertainment": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Enhanced_Category": "Shopping"
+     },
+     {
+      "Amount": 80.0,
+      "Enhanced_Category": "Transportation"
+     },
+     {
+      "Amount": 38.0,
+      "Enhanced_Category": "Food & Dining"
+     },
+     {
+      "Amount": 21.0,
+      "Enhanced_Category": "Entertainment"
+     }
+    ]
+   ],
+   {
+    "hole": 0.4,
+    "names": "Enhanced_Category",
+    "title": "Expense Distribution by Category (All Time)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Totals"
+   ],
+   {}
+  ],
+  [
+   "st.table",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "83.0%"
+     },
+     {
+      "Amount": "$80.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "9.8%"
+     },
+     {
+      "Amount": "$38.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "4.6%"
+     },
+     {
+      "Amount": "$21.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "2.6%"
+     }
+    ]
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$826.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "22"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 12.0,
+      "Description": "NETFLIX"
+     },
+     {
+      "Amount": 9.0,
+      "Description": "SPOTIFY"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Entertainment",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_last30": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Enhanced_Category": "Shopping"
+     },
+     {
+      "Amount": 80.0,
+      "Enhanced_Category": "Transportation"
+     },
+     {
+      "Amount": 28.0,
+      "Enhanced_Category": "Food & Dining"
+     },
+     {
+      "Amount": 21.0,
+      "Enhanced_Category": "Entertainment"
+     }
+    ]
+   ],
+   {
+    "hole": 0.4,
+    "names": "Enhanced_Category",
+    "title": "Expense Distribution by Category (Last 30 Days)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Totals"
+   ],
+   {}
+  ],
+  [
+   "st.table",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "84.1%"
+     },
+     {
+      "Amount": "$80.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "9.9%"
+     },
+     {
+      "Amount": "$28.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "3.5%"
+     },
+     {
+      "Amount": "$21.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "2.6%"
+     }
+    ]
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$816.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "21"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 20.0,
+      "Description": "INSIDE30"
+     },
+     {
+      "Amount": 5.0,
+      "Description": "FUTURE ROW"
+     },
+     {
+      "Amount": 3.0,
+      "Description": "END DAY"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Food & Dining",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_last30_subcats": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.sunburst",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Category_SubCategory": "Shopping > General",
+      "Enhanced_Category": "Shopping",
+      "Sub_Category": "General"
+     },
+     {
+      "Amount": 40.0,
+      "Category_SubCategory": "Transportation > Gas",
+      "Enhanced_Category": "Transportation",
+      "Sub_Category": "Gas"
+     },
+     {
+      "Amount": 40.0,
+      "Category_SubCategory": "Transportation > Rideshare",
+      "Enhanced_Category": "Transportation",
+      "Sub_Category": "Rideshare"
+     },
+     {
+      "Amount": 20.0,
+      "Category_SubCategory": "Food & Dining > Groceries",
+      "Enhanced_Category": "Food & Dining",
+      "Sub_Category": "Groceries"
+     },
+     {
+      "Amount": 9.0,
+      "Category_SubCategory": "Entertainment > Streaming",
+      "Enhanced_Category": "Entertainment",
+      "Sub_Category": "Streaming"
+     },
+     {
+      "Amount": 8.0,
+      "Category_SubCategory": "Food & Dining > Restaurants",
+      "Enhanced_Category": "Food & Dining",
+      "Sub_Category": "Restaurants"
+     }
+    ]
+   ],
+   {
+    "height": 600,
+    "path": [
+     "Enhanced_Category",
+     "Sub_Category"
+    ],
+    "title": "Expense Distribution by Category and Subcategory (Last 30 Days)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 0,
+     "l": 0,
+     "r": 0,
+     "t": 30
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category and Subcategory Details"
+   ],
+   {}
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "85.3%",
+      "Sub_Category": "General"
+     },
+     {
+      "Amount": "$40.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "5.0%",
+      "Sub_Category": "Gas"
+     },
+     {
+      "Amount": "$40.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "5.0%",
+      "Sub_Category": "Rideshare"
+     },
+     {
+      "Amount": "$20.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "2.5%",
+      "Sub_Category": "Groceries"
+     },
+     {
+      "Amount": "$9.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "1.1%",
+      "Sub_Category": "Streaming"
+     },
+     {
+      "Amount": "$8.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "1.0%",
+      "Sub_Category": "Restaurants"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$816.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "21"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 20.0,
+      "Description": "INSIDE30"
+     },
+     {
+      "Amount": 5.0,
+      "Description": "FUTURE ROW"
+     },
+     {
+      "Amount": 3.0,
+      "Description": "END DAY"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Food & Dining",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_shopping_top10": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Enhanced_Category": "Shopping"
+     },
+     {
+      "Amount": 80.0,
+      "Enhanced_Category": "Transportation"
+     },
+     {
+      "Amount": 38.0,
+      "Enhanced_Category": "Food & Dining"
+     },
+     {
+      "Amount": 21.0,
+      "Enhanced_Category": "Entertainment"
+     }
+    ]
+   ],
+   {
+    "hole": 0.4,
+    "names": "Enhanced_Category",
+    "title": "Expense Distribution by Category (All Time)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Totals"
+   ],
+   {}
+  ],
+  [
+   "st.table",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "83.0%"
+     },
+     {
+      "Amount": "$80.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "9.8%"
+     },
+     {
+      "Amount": "$38.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "4.6%"
+     },
+     {
+      "Amount": "$21.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "2.6%"
+     }
+    ]
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$826.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "22"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 100.0,
+      "Description": "SHOP A"
+     },
+     {
+      "Amount": 90.0,
+      "Description": "SHOP B"
+     },
+     {
+      "Amount": 80.0,
+      "Description": "SHOP C"
+     },
+     {
+      "Amount": 70.0,
+      "Description": "SHOP D"
+     },
+     {
+      "Amount": 60.0,
+      "Description": "SHOP E"
+     },
+     {
+      "Amount": 55.0,
+      "Description": "SHOP F"
+     },
+     {
+      "Amount": 50.0,
+      "Description": "SHOP G"
+     },
+     {
+      "Amount": 45.0,
+      "Description": "SHOP H"
+     },
+     {
+      "Amount": 40.0,
+      "Description": "SHOP I"
+     },
+     {
+      "Amount": 35.0,
+      "Description": "SHOP J"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Shopping",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_transport_all": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Enhanced_Category": "Shopping"
+     },
+     {
+      "Amount": 80.0,
+      "Enhanced_Category": "Transportation"
+     },
+     {
+      "Amount": 38.0,
+      "Enhanced_Category": "Food & Dining"
+     },
+     {
+      "Amount": 21.0,
+      "Enhanced_Category": "Entertainment"
+     }
+    ]
+   ],
+   {
+    "hole": 0.4,
+    "names": "Enhanced_Category",
+    "title": "Expense Distribution by Category (All Time)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Totals"
+   ],
+   {}
+  ],
+  [
+   "st.table",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "83.0%"
+     },
+     {
+      "Amount": "$80.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "9.8%"
+     },
+     {
+      "Amount": "$38.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "4.6%"
+     },
+     {
+      "Amount": "$21.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "2.6%"
+     }
+    ]
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$826.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "22"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 40.0,
+      "Description": "SHELL"
+     },
+     {
+      "Amount": 25.0,
+      "Description": "UBER"
+     },
+     {
+      "Amount": 15.0,
+      "Description": "Uber"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Transportation",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_edge_transport_gas": [
+  [
+   "st.header",
+   [
+    "Expense by Category"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "Amount": 680.0,
+      "Enhanced_Category": "Shopping"
+     },
+     {
+      "Amount": 80.0,
+      "Enhanced_Category": "Transportation"
+     },
+     {
+      "Amount": 38.0,
+      "Enhanced_Category": "Food & Dining"
+     },
+     {
+      "Amount": 21.0,
+      "Enhanced_Category": "Entertainment"
+     }
+    ]
+   ],
+   {
+    "hole": 0.4,
+    "names": "Enhanced_Category",
+    "title": "Expense Distribution by Category (All Time)",
+    "values": "Amount"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Totals"
+   ],
+   {}
+  ],
+  [
+   "st.table",
+   [
+    [
+     {
+      "Amount": "$680.00",
+      "Enhanced_Category": "Shopping",
+      "Percentage": "83.0%"
+     },
+     {
+      "Amount": "$80.00",
+      "Enhanced_Category": "Transportation",
+      "Percentage": "9.8%"
+     },
+     {
+      "Amount": "$38.00",
+      "Enhanced_Category": "Food & Dining",
+      "Percentage": "4.6%"
+     },
+     {
+      "Amount": "$21.00",
+      "Enhanced_Category": "Entertainment",
+      "Percentage": "2.6%"
+     }
+    ]
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$826.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "22"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Top Merchants by Selected Category"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 40.0,
+      "Description": "SHELL"
+     }
+    ]
+   ],
+   {
+    "height": 500,
+    "orientation": "h",
+    "title": "Top 10 Merchants in Transportation",
+    "x": "Amount",
+    "y": "Description"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "yaxis": {
+     "categoryorder": "total ascending"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "category_inputs": {
+  "edge": [
+   {
+    "Amount": 10.0,
+    "Date": "2026-01-21T00:00:00.000",
+    "Description": "BOUNDARY30",
+    "Enhanced_Category": "Food & Dining",
+    "Sub_Category": "Groceries"
+   },
+   {
+    "Amount": 20.0,
+    "Date": "2026-01-22T00:00:00.000",
+    "Description": "INSIDE30",
+    "Enhanced_Category": "Food & Dining",
+    "Sub_Category": "Groceries"
+   },
+   {
+    "Amount": 3.0,
+    "Date": "2026-02-20T00:00:00.000",
+    "Description": "END DAY",
+    "Enhanced_Category": "Food & Dining",
+    "Sub_Category": "Restaurants"
+   },
+   {
+    "Amount": 5.0,
+    "Date": "2026-02-25T00:00:00.000",
+    "Description": "FUTURE ROW",
+    "Enhanced_Category": "Food & Dining",
+    "Sub_Category": "Restaurants"
+   },
+   {
+    "Amount": 100.0,
+    "Date": "2026-02-01T00:00:00.000",
+    "Description": "SHOP A",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 90.0,
+    "Date": "2026-02-02T00:00:00.000",
+    "Description": "SHOP B",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 80.0,
+    "Date": "2026-02-03T00:00:00.000",
+    "Description": "SHOP C",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 70.0,
+    "Date": "2026-02-04T00:00:00.000",
+    "Description": "SHOP D",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 60.0,
+    "Date": "2026-02-05T00:00:00.000",
+    "Description": "SHOP E",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 55.0,
+    "Date": "2026-02-06T00:00:00.000",
+    "Description": "SHOP F",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 50.0,
+    "Date": "2026-02-07T00:00:00.000",
+    "Description": "SHOP G",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 45.0,
+    "Date": "2026-02-08T00:00:00.000",
+    "Description": "SHOP H",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 40.0,
+    "Date": "2026-02-09T00:00:00.000",
+    "Description": "SHOP I",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 35.0,
+    "Date": "2026-02-10T00:00:00.000",
+    "Description": "SHOP J",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 30.0,
+    "Date": "2026-02-11T00:00:00.000",
+    "Description": "SHOP K",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 25.0,
+    "Date": "2026-02-12T00:00:00.000",
+    "Description": "SHOP L",
+    "Enhanced_Category": "Shopping",
+    "Sub_Category": "General"
+   },
+   {
+    "Amount": 15.0,
+    "Date": "2026-02-03T00:00:00.000",
+    "Description": "Uber",
+    "Enhanced_Category": "Transportation",
+    "Sub_Category": "Rideshare"
+   },
+   {
+    "Amount": 25.0,
+    "Date": "2026-02-04T00:00:00.000",
+    "Description": "UBER",
+    "Enhanced_Category": "Transportation",
+    "Sub_Category": "Rideshare"
+   },
+   {
+    "Amount": 40.0,
+    "Date": "2026-02-05T00:00:00.000",
+    "Description": "SHELL",
+    "Enhanced_Category": "Transportation",
+    "Sub_Category": "Gas"
+   },
+   {
+    "Amount": 12.0,
+    "Date": "2026-02-06T00:00:00.000",
+    "Description": "NETFLIX",
+    "Enhanced_Category": "Entertainment",
+    "Sub_Category": null
+   },
+   {
+    "Amount": 9.0,
+    "Date": "2026-02-07T00:00:00.000",
+    "Description": "SPOTIFY",
+    "Enhanced_Category": "Entertainment",
+    "Sub_Category": "Streaming"
+   },
+   {
+    "Amount": 7.0,
+    "Date": "2026-02-08T00:00:00.000",
+    "Description": "MYSTERY",
+    "Enhanced_Category": null,
+    "Sub_Category": "General"
+   }
+  ]
+ },
  "category_last30_subcats": [
   [
    "st.header",
@@ -11033,6 +12559,1682 @@
    }
   ]
  ],
+ "comparison_edge_default_months": [
+  [
+   "st.header",
+   [
+    "Category Comparison"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "\n        This tab helps you understand month-by-month category changes and identifies what's causing increases in your spending.\n        Select categories and months to analyze spending patterns and get insights on significant changes.\n        "
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Comparison: 2026-04 vs 2026-05"
+   ],
+   {}
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "% Change": "-92.9%",
+      "2026-04": "$140.00",
+      "2026-05": "$10.00",
+      "Difference": "$-130.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$70.00",
+      "2026-05": "$0.00",
+      "Difference": "$-70.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$50.00",
+      "2026-05": "$0.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$50.00",
+      "2026-05": "$0.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$50.00",
+      "2026-05": "$0.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "+11.1%",
+      "2026-04": "$450.00",
+      "2026-05": "$500.00",
+      "Difference": "$50.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$50.00",
+      "2026-05": "$0.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$27.00",
+      "2026-05": "$0.00",
+      "Difference": "$-27.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$20.00",
+      "2026-05": "$0.00",
+      "Difference": "$-20.00"
+     },
+     {
+      "% Change": "-100.0%",
+      "2026-04": "$10.00",
+      "2026-05": "$0.00",
+      "Difference": "$-10.00"
+     }
+    ]
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "% Change": -92.857142857,
+      "2026-04": 140.0,
+      "2026-05": 10.0,
+      "Color": "#96D6B0",
+      "Difference": -130.0,
+      "Enhanced_Category": "Gas"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 70.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -70.0,
+      "Enhanced_Category": "Food"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 50.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Gifts"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 50.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Misc"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 50.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Pets"
+     },
+     {
+      "% Change": 11.111111111,
+      "2026-04": 450.0,
+      "2026-05": 500.0,
+      "Color": "#FF9B99",
+      "Difference": 50.0,
+      "Enhanced_Category": "Rent"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 50.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Travel"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 27.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -27.0,
+      "Enhanced_Category": "Fun"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 20.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -20.0,
+      "Enhanced_Category": "Books"
+     },
+     {
+      "% Change": -100.0,
+      "2026-04": 10.0,
+      "2026-05": 0.0,
+      "Color": "#96D6B0",
+      "Difference": -10.0,
+      "Enhanced_Category": "Hobby"
+     }
+    ]
+   ],
+   {
+    "color": "Color",
+    "color_discrete_map": "identity",
+    "height": 400,
+    "labels": {
+     "Difference": "Change in Amount ($)",
+     "Enhanced_Category": "Category"
+    },
+    "title": "Change in Spending by Category (2026-04 to 2026-05)",
+    "x": "Enhanced_Category",
+    "y": "Difference"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "showlegend": false
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "What Caused The Changes?"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc8 Notable Spending Increases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Rent: $50.00 increase (11.1%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **RENT**: $450.00 \u2192 $500.00 (+$50.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc9 Notable Spending Decreases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Gas: $130.00 decrease (-92.9%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **SHELL**: $140.00 \u2192 $10.00 ($-130.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Food: $70.00 decrease (-100.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**No longer spending at:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **CHIPOTLE**: $70.00 in 2026-04"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 0 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Gifts: $50.00 decrease (-100.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**No longer spending at:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **G1**: $50.00 in 2026-04"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 0 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Spending Trends"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "Amount": 10.0,
+      "Month": "2026-03"
+     },
+     {
+      "Amount": 70.0,
+      "Month": "2026-04"
+     }
+    ]
+   ],
+   {
+    "height": 400,
+    "markers": true,
+    "title": "Monthly Spending Trend: Food",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "comparison_edge_mar_vs_apr": [
+  [
+   "st.header",
+   [
+    "Category Comparison"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "\n        This tab helps you understand month-by-month category changes and identifies what's causing increases in your spending.\n        Select categories and months to analyze spending patterns and get insights on significant changes.\n        "
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Comparison: 2026-03 vs 2026-04"
+   ],
+   {}
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "% Change": "+600.0%",
+      "2026-03": "$10.00",
+      "2026-04": "$70.00",
+      "Difference": "$60.00"
+     },
+     {
+      "% Change": "-10.0%",
+      "2026-03": "$500.00",
+      "2026-04": "$450.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "+900.0%",
+      "2026-03": "$5.00",
+      "2026-04": "$50.00",
+      "Difference": "$45.00"
+     },
+     {
+      "% Change": "+40.0%",
+      "2026-03": "$100.00",
+      "2026-04": "$140.00",
+      "Difference": "$40.00"
+     },
+     {
+      "% Change": "-44.4%",
+      "2026-03": "$90.00",
+      "2026-04": "$50.00",
+      "Difference": "$-40.00"
+     },
+     {
+      "% Change": "-41.2%",
+      "2026-03": "$85.00",
+      "2026-04": "$50.00",
+      "Difference": "$-35.00"
+     },
+     {
+      "% Change": "-50.0%",
+      "2026-03": "$40.00",
+      "2026-04": "$20.00",
+      "Difference": "$-20.00"
+     },
+     {
+      "% Change": "+66.7%",
+      "2026-03": "$30.00",
+      "2026-04": "$50.00",
+      "Difference": "$20.00"
+     },
+     {
+      "% Change": "+80.0%",
+      "2026-03": "$15.00",
+      "2026-04": "$27.00",
+      "Difference": "$12.00"
+     },
+     {
+      "% Change": "+0.0%",
+      "2026-03": "$0.00",
+      "2026-04": "$10.00",
+      "Difference": "$10.00"
+     }
+    ]
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "% Change": 600.0,
+      "2026-03": 10.0,
+      "2026-04": 70.0,
+      "Color": "#FF9B99",
+      "Difference": 60.0,
+      "Enhanced_Category": "Food"
+     },
+     {
+      "% Change": -10.0,
+      "2026-03": 500.0,
+      "2026-04": 450.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Rent"
+     },
+     {
+      "% Change": 900.0,
+      "2026-03": 5.0,
+      "2026-04": 50.0,
+      "Color": "#FF9B99",
+      "Difference": 45.0,
+      "Enhanced_Category": "Pets"
+     },
+     {
+      "% Change": 40.0,
+      "2026-03": 100.0,
+      "2026-04": 140.0,
+      "Color": "#FF9B99",
+      "Difference": 40.0,
+      "Enhanced_Category": "Gas"
+     },
+     {
+      "% Change": -44.444444444,
+      "2026-03": 90.0,
+      "2026-04": 50.0,
+      "Color": "#96D6B0",
+      "Difference": -40.0,
+      "Enhanced_Category": "Misc"
+     },
+     {
+      "% Change": -41.176470588,
+      "2026-03": 85.0,
+      "2026-04": 50.0,
+      "Color": "#96D6B0",
+      "Difference": -35.0,
+      "Enhanced_Category": "Travel"
+     },
+     {
+      "% Change": -50.0,
+      "2026-03": 40.0,
+      "2026-04": 20.0,
+      "Color": "#96D6B0",
+      "Difference": -20.0,
+      "Enhanced_Category": "Books"
+     },
+     {
+      "% Change": 66.666666667,
+      "2026-03": 30.0,
+      "2026-04": 50.0,
+      "Color": "#FF9B99",
+      "Difference": 20.0,
+      "Enhanced_Category": "Gifts"
+     },
+     {
+      "% Change": 80.0,
+      "2026-03": 15.0,
+      "2026-04": 27.0,
+      "Color": "#FF9B99",
+      "Difference": 12.0,
+      "Enhanced_Category": "Fun"
+     },
+     {
+      "% Change": 0.0,
+      "2026-03": 0.0,
+      "2026-04": 10.0,
+      "Color": "#FF9B99",
+      "Difference": 10.0,
+      "Enhanced_Category": "Hobby"
+     }
+    ]
+   ],
+   {
+    "color": "Color",
+    "color_discrete_map": "identity",
+    "height": 400,
+    "labels": {
+     "Difference": "Change in Amount ($)",
+     "Enhanced_Category": "Category"
+    },
+    "title": "Change in Spending by Category (2026-03 to 2026-04)",
+    "x": "Enhanced_Category",
+    "y": "Difference"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "showlegend": false
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "What Caused The Changes?"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc8 Notable Spending Increases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Food: $60.00 increase (600.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **CHIPOTLE**: $0.00 \u2192 $70.00 (+$70.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Pets: $45.00 increase (900.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P2**: $0.00 \u2192 $20.00 (+$20.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P3**: $0.00 \u2192 $12.00 (+$12.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P4**: $0.00 \u2192 $9.00 (+$9.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**New spending at:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P2**: $20.00"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P3**: $12.00"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P4**: $9.00"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 5 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Gas: $40.00 increase (40.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **SHELL**: $100.00 \u2192 $140.00 (+$40.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc9 Notable Spending Decreases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Rent: $50.00 decrease (-10.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **RENT**: $500.00 \u2192 $450.00 ($-50.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Misc: $40.00 decrease (-44.4%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **M1**: $90.00 \u2192 $50.00 ($-40.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Travel: $35.00 decrease (-41.2%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **T1**: $80.00 \u2192 $50.00 ($-30.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **T2**: $5.00 \u2192 $0.00 ($-5.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**No longer spending at:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **T2**: $5.00 in 2026-03"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 2 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Spending Trends"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "Amount": 10.0,
+      "Month": "2026-03"
+     },
+     {
+      "Amount": 70.0,
+      "Month": "2026-04"
+     }
+    ]
+   ],
+   {
+    "height": 400,
+    "markers": true,
+    "title": "Monthly Spending Trend: Food",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "comparison_edge_subset": [
+  [
+   "st.header",
+   [
+    "Category Comparison"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "\n        This tab helps you understand month-by-month category changes and identifies what's causing increases in your spending.\n        Select categories and months to analyze spending patterns and get insights on significant changes.\n        "
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Comparison: 2026-03 vs 2026-04"
+   ],
+   {}
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "% Change": "+600.0%",
+      "2026-03": "$10.00",
+      "2026-04": "$70.00",
+      "Difference": "$60.00"
+     },
+     {
+      "% Change": "-10.0%",
+      "2026-03": "$500.00",
+      "2026-04": "$450.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "+40.0%",
+      "2026-03": "$100.00",
+      "2026-04": "$140.00",
+      "Difference": "$40.00"
+     }
+    ]
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "% Change": 600.0,
+      "2026-03": 10.0,
+      "2026-04": 70.0,
+      "Color": "#FF9B99",
+      "Difference": 60.0,
+      "Enhanced_Category": "Food"
+     },
+     {
+      "% Change": -10.0,
+      "2026-03": 500.0,
+      "2026-04": 450.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Rent"
+     },
+     {
+      "% Change": 40.0,
+      "2026-03": 100.0,
+      "2026-04": 140.0,
+      "Color": "#FF9B99",
+      "Difference": 40.0,
+      "Enhanced_Category": "Gas"
+     }
+    ]
+   ],
+   {
+    "color": "Color",
+    "color_discrete_map": "identity",
+    "height": 400,
+    "labels": {
+     "Difference": "Change in Amount ($)",
+     "Enhanced_Category": "Category"
+    },
+    "title": "Change in Spending by Category (2026-03 to 2026-04)",
+    "x": "Enhanced_Category",
+    "y": "Difference"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "showlegend": false
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "What Caused The Changes?"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc8 Notable Spending Increases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Food: $60.00 increase (600.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **CHIPOTLE**: $0.00 \u2192 $70.00 (+$70.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Gas: $40.00 increase (40.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **SHELL**: $100.00 \u2192 $140.00 (+$40.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc9 Notable Spending Decreases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Rent: $50.00 decrease (-10.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **RENT**: $500.00 \u2192 $450.00 ($-50.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Spending Trends"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "Amount": 100.0,
+      "Month": "2026-03"
+     },
+     {
+      "Amount": 140.0,
+      "Month": "2026-04"
+     },
+     {
+      "Amount": 10.0,
+      "Month": "2026-05"
+     }
+    ]
+   ],
+   {
+    "height": 400,
+    "markers": true,
+    "title": "Monthly Spending Trend: Gas",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "comparison_edge_trend_gas": [
+  [
+   "st.header",
+   [
+    "Category Comparison"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "\n        This tab helps you understand month-by-month category changes and identifies what's causing increases in your spending.\n        Select categories and months to analyze spending patterns and get insights on significant changes.\n        "
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Comparison: 2026-03 vs 2026-04"
+   ],
+   {}
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "% Change": "+600.0%",
+      "2026-03": "$10.00",
+      "2026-04": "$70.00",
+      "Difference": "$60.00"
+     },
+     {
+      "% Change": "-10.0%",
+      "2026-03": "$500.00",
+      "2026-04": "$450.00",
+      "Difference": "$-50.00"
+     },
+     {
+      "% Change": "+900.0%",
+      "2026-03": "$5.00",
+      "2026-04": "$50.00",
+      "Difference": "$45.00"
+     },
+     {
+      "% Change": "+40.0%",
+      "2026-03": "$100.00",
+      "2026-04": "$140.00",
+      "Difference": "$40.00"
+     },
+     {
+      "% Change": "-44.4%",
+      "2026-03": "$90.00",
+      "2026-04": "$50.00",
+      "Difference": "$-40.00"
+     },
+     {
+      "% Change": "-41.2%",
+      "2026-03": "$85.00",
+      "2026-04": "$50.00",
+      "Difference": "$-35.00"
+     },
+     {
+      "% Change": "-50.0%",
+      "2026-03": "$40.00",
+      "2026-04": "$20.00",
+      "Difference": "$-20.00"
+     },
+     {
+      "% Change": "+66.7%",
+      "2026-03": "$30.00",
+      "2026-04": "$50.00",
+      "Difference": "$20.00"
+     },
+     {
+      "% Change": "+80.0%",
+      "2026-03": "$15.00",
+      "2026-04": "$27.00",
+      "Difference": "$12.00"
+     },
+     {
+      "% Change": "+0.0%",
+      "2026-03": "$0.00",
+      "2026-04": "$10.00",
+      "Difference": "$10.00"
+     }
+    ]
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "% Change": 600.0,
+      "2026-03": 10.0,
+      "2026-04": 70.0,
+      "Color": "#FF9B99",
+      "Difference": 60.0,
+      "Enhanced_Category": "Food"
+     },
+     {
+      "% Change": -10.0,
+      "2026-03": 500.0,
+      "2026-04": 450.0,
+      "Color": "#96D6B0",
+      "Difference": -50.0,
+      "Enhanced_Category": "Rent"
+     },
+     {
+      "% Change": 900.0,
+      "2026-03": 5.0,
+      "2026-04": 50.0,
+      "Color": "#FF9B99",
+      "Difference": 45.0,
+      "Enhanced_Category": "Pets"
+     },
+     {
+      "% Change": 40.0,
+      "2026-03": 100.0,
+      "2026-04": 140.0,
+      "Color": "#FF9B99",
+      "Difference": 40.0,
+      "Enhanced_Category": "Gas"
+     },
+     {
+      "% Change": -44.444444444,
+      "2026-03": 90.0,
+      "2026-04": 50.0,
+      "Color": "#96D6B0",
+      "Difference": -40.0,
+      "Enhanced_Category": "Misc"
+     },
+     {
+      "% Change": -41.176470588,
+      "2026-03": 85.0,
+      "2026-04": 50.0,
+      "Color": "#96D6B0",
+      "Difference": -35.0,
+      "Enhanced_Category": "Travel"
+     },
+     {
+      "% Change": -50.0,
+      "2026-03": 40.0,
+      "2026-04": 20.0,
+      "Color": "#96D6B0",
+      "Difference": -20.0,
+      "Enhanced_Category": "Books"
+     },
+     {
+      "% Change": 66.666666667,
+      "2026-03": 30.0,
+      "2026-04": 50.0,
+      "Color": "#FF9B99",
+      "Difference": 20.0,
+      "Enhanced_Category": "Gifts"
+     },
+     {
+      "% Change": 80.0,
+      "2026-03": 15.0,
+      "2026-04": 27.0,
+      "Color": "#FF9B99",
+      "Difference": 12.0,
+      "Enhanced_Category": "Fun"
+     },
+     {
+      "% Change": 0.0,
+      "2026-03": 0.0,
+      "2026-04": 10.0,
+      "Color": "#FF9B99",
+      "Difference": 10.0,
+      "Enhanced_Category": "Hobby"
+     }
+    ]
+   ],
+   {
+    "color": "Color",
+    "color_discrete_map": "identity",
+    "height": 400,
+    "labels": {
+     "Difference": "Change in Amount ($)",
+     "Enhanced_Category": "Category"
+    },
+    "title": "Change in Spending by Category (2026-03 to 2026-04)",
+    "x": "Enhanced_Category",
+    "y": "Difference"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "showlegend": false
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "What Caused The Changes?"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc8 Notable Spending Increases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Food: $60.00 increase (600.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **CHIPOTLE**: $0.00 \u2192 $70.00 (+$70.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Pets: $45.00 increase (900.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P2**: $0.00 \u2192 $20.00 (+$20.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P3**: $0.00 \u2192 $12.00 (+$12.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P4**: $0.00 \u2192 $9.00 (+$9.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**New spending at:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P2**: $20.00"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P3**: $12.00"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **P4**: $9.00"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 5 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Gas: $40.00 increase (40.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with increased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **SHELL**: $100.00 \u2192 $140.00 (+$40.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "### \ud83d\udcc9 Notable Spending Decreases"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Rent: $50.00 decrease (-10.0%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **RENT**: $500.00 \u2192 $450.00 ($-50.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Misc: $40.00 decrease (-44.4%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **M1**: $90.00 \u2192 $50.00 ($-40.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 1 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Travel: $35.00 decrease (-41.2%)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Merchants with decreased spending:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **T1**: $80.00 \u2192 $50.00 ($-30.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **T2**: $5.00 \u2192 $0.00 ($-5.00)"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**No longer spending at:**"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "- **T2**: $5.00 in 2026-03"
+   ],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "**Transaction frequency**: 2 \u2192 1 transactions"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Category Spending Trends"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "Amount": 100.0,
+      "Month": "2026-03"
+     },
+     {
+      "Amount": 140.0,
+      "Month": "2026-04"
+     },
+     {
+      "Amount": 10.0,
+      "Month": "2026-05"
+     }
+    ]
+   ],
+   {
+    "height": 400,
+    "markers": true,
+    "title": "Monthly Spending Trend: Gas",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
  "comparison_first3_categories": [
   [
    "st.header",
@@ -11307,6 +14509,288 @@
    }
   ]
  ],
+ "comparison_inputs": {
+  "edge": [
+   {
+    "Amount": 10.0,
+    "Date": "2026-03-02T00:00:00.000",
+    "Description": "Chipotle",
+    "Enhanced_Category": "Food"
+   },
+   {
+    "Amount": 15.0,
+    "Date": "2026-03-03T00:00:00.000",
+    "Description": "NETFLIX",
+    "Enhanced_Category": "Fun"
+   },
+   {
+    "Amount": 100.0,
+    "Date": "2026-03-04T00:00:00.000",
+    "Description": "SHELL",
+    "Enhanced_Category": "Gas"
+   },
+   {
+    "Amount": 5.0,
+    "Date": "2026-03-05T00:00:00.000",
+    "Description": "P1",
+    "Enhanced_Category": "Pets"
+   },
+   {
+    "Amount": 30.0,
+    "Date": "2026-03-06T00:00:00.000",
+    "Description": "G1",
+    "Enhanced_Category": "Gifts"
+   },
+   {
+    "Amount": 500.0,
+    "Date": "2026-03-01T00:00:00.000",
+    "Description": "RENT",
+    "Enhanced_Category": "Rent"
+   },
+   {
+    "Amount": 90.0,
+    "Date": "2026-03-07T00:00:00.000",
+    "Description": "M1",
+    "Enhanced_Category": "Misc"
+   },
+   {
+    "Amount": 80.0,
+    "Date": "2026-03-08T00:00:00.000",
+    "Description": "T1",
+    "Enhanced_Category": "Travel"
+   },
+   {
+    "Amount": 5.0,
+    "Date": "2026-03-08T00:00:00.000",
+    "Description": "T2",
+    "Enhanced_Category": "Travel"
+   },
+   {
+    "Amount": 40.0,
+    "Date": "2026-03-09T00:00:00.000",
+    "Description": "B1",
+    "Enhanced_Category": "Books"
+   },
+   {
+    "Amount": 7.0,
+    "Date": "2026-03-10T00:00:00.000",
+    "Description": "MYSTERY",
+    "Enhanced_Category": null
+   },
+   {
+    "Amount": 70.0,
+    "Date": "2026-04-02T00:00:00.000",
+    "Description": "CHIPOTLE",
+    "Enhanced_Category": "Food"
+   },
+   {
+    "Amount": 15.0,
+    "Date": "2026-04-03T00:00:00.000",
+    "Description": "NETFLIX",
+    "Enhanced_Category": "Fun"
+   },
+   {
+    "Amount": 12.0,
+    "Date": "2026-04-04T00:00:00.000",
+    "Description": "HULU",
+    "Enhanced_Category": "Fun"
+   },
+   {
+    "Amount": 140.0,
+    "Date": "2026-04-04T00:00:00.000",
+    "Description": "SHELL",
+    "Enhanced_Category": "Gas"
+   },
+   {
+    "Amount": 5.0,
+    "Date": "2026-04-05T00:00:00.000",
+    "Description": "P1",
+    "Enhanced_Category": "Pets"
+   },
+   {
+    "Amount": 20.0,
+    "Date": "2026-04-06T00:00:00.000",
+    "Description": "P2",
+    "Enhanced_Category": "Pets"
+   },
+   {
+    "Amount": 12.0,
+    "Date": "2026-04-07T00:00:00.000",
+    "Description": "P3",
+    "Enhanced_Category": "Pets"
+   },
+   {
+    "Amount": 9.0,
+    "Date": "2026-04-08T00:00:00.000",
+    "Description": "P4",
+    "Enhanced_Category": "Pets"
+   },
+   {
+    "Amount": 4.0,
+    "Date": "2026-04-09T00:00:00.000",
+    "Description": "P5",
+    "Enhanced_Category": "Pets"
+   },
+   {
+    "Amount": 50.0,
+    "Date": "2026-04-06T00:00:00.000",
+    "Description": "G1",
+    "Enhanced_Category": "Gifts"
+   },
+   {
+    "Amount": 10.0,
+    "Date": "2026-04-10T00:00:00.000",
+    "Description": "H1",
+    "Enhanced_Category": "Hobby"
+   },
+   {
+    "Amount": 450.0,
+    "Date": "2026-04-01T00:00:00.000",
+    "Description": "RENT",
+    "Enhanced_Category": "Rent"
+   },
+   {
+    "Amount": 50.0,
+    "Date": "2026-04-07T00:00:00.000",
+    "Description": "M1",
+    "Enhanced_Category": "Misc"
+   },
+   {
+    "Amount": 50.0,
+    "Date": "2026-04-08T00:00:00.000",
+    "Description": "T1",
+    "Enhanced_Category": "Travel"
+   },
+   {
+    "Amount": 20.0,
+    "Date": "2026-04-09T00:00:00.000",
+    "Description": "B1",
+    "Enhanced_Category": "Books"
+   },
+   {
+    "Amount": 7.0,
+    "Date": "2026-04-10T00:00:00.000",
+    "Description": "MYSTERY",
+    "Enhanced_Category": null
+   },
+   {
+    "Amount": 10.0,
+    "Date": "2026-05-04T00:00:00.000",
+    "Description": "SHELL",
+    "Enhanced_Category": "Gas"
+   },
+   {
+    "Amount": 500.0,
+    "Date": "2026-05-01T00:00:00.000",
+    "Description": "RENT",
+    "Enhanced_Category": "Rent"
+   }
+  ],
+  "hist": [
+   {
+    "Amount": 70.0,
+    "Date": "2025-11-15T00:00:00.000",
+    "Description": "WM SUPERCENTER #1216",
+    "Enhanced_Category": "Shopping"
+   },
+   {
+    "Amount": 10.0,
+    "Date": "2025-12-02T00:00:00.000",
+    "Description": "UBER *TRIP",
+    "Enhanced_Category": "Transportation"
+   },
+   {
+    "Amount": 15.49,
+    "Date": "2025-12-03T00:00:00.000",
+    "Description": "NETFLIX.COM",
+    "Enhanced_Category": "Entertainment"
+   },
+   {
+    "Amount": 60.0,
+    "Date": "2025-12-04T00:00:00.000",
+    "Description": "SOME LOCAL DINER",
+    "Enhanced_Category": "Food & Dining"
+   },
+   {
+    "Amount": 200.0,
+    "Date": "2025-12-05T00:00:00.000",
+    "Description": "AMAZON MKTPLACE PMTS",
+    "Enhanced_Category": "Shopping"
+   },
+   {
+    "Amount": 30.0,
+    "Date": "2025-12-06T00:00:00.000",
+    "Description": "SHELL OIL 1234",
+    "Enhanced_Category": "Transportation"
+   },
+   {
+    "Amount": 120.0,
+    "Date": "2026-01-05T00:00:00.000",
+    "Description": "SOUTHWES AIR 7711",
+    "Enhanced_Category": "Other"
+   },
+   {
+    "Amount": 450.0,
+    "Date": "2026-01-06T00:00:00.000",
+    "Description": "UNITED AIRLINES",
+    "Enhanced_Category": "Travel"
+   },
+   {
+    "Amount": 42.17,
+    "Date": "2026-01-08T00:00:00.000",
+    "Description": "AMAZON MKTPLACE PMTS",
+    "Enhanced_Category": "Shopping"
+   },
+   {
+    "Amount": 18.4,
+    "Date": "2026-01-10T00:00:00.000",
+    "Description": "UBER *TRIP",
+    "Enhanced_Category": "Transportation"
+   },
+   {
+    "Amount": 22.0,
+    "Date": "2026-01-11T00:00:00.000",
+    "Description": "LYFT RIDE",
+    "Enhanced_Category": "Transportation"
+   },
+   {
+    "Amount": 15.49,
+    "Date": "2026-01-12T00:00:00.000",
+    "Description": "NETFLIX.COM",
+    "Enhanced_Category": "Entertainment"
+   },
+   {
+    "Amount": 88.31,
+    "Date": "2026-01-15T00:00:00.000",
+    "Description": "WM SUPERCENTER #1216",
+    "Enhanced_Category": "Shopping"
+   },
+   {
+    "Amount": 230.0,
+    "Date": "2026-01-16T00:00:00.000",
+    "Description": "COT*FLT",
+    "Enhanced_Category": "Travel"
+   },
+   {
+    "Amount": 31.25,
+    "Date": "2026-02-02T00:00:00.000",
+    "Description": "SOME LOCAL DINER",
+    "Enhanced_Category": "Food & Dining"
+   },
+   {
+    "Amount": 47.8,
+    "Date": "2026-02-03T00:00:00.000",
+    "Description": "SHELL OIL 1234",
+    "Enhanced_Category": "Transportation"
+   },
+   {
+    "Amount": 9.99,
+    "Date": "2026-02-04T00:00:00.000",
+    "Description": "MYSTERY VENDOR",
+    "Enhanced_Category": "Other"
+   }
+  ]
+ },
  "comparison_jan_vs_feb": [
   [
    "st.header",
@@ -12696,6 +16180,303 @@
   "Weekly": 5200.0,
   "Yearly": 100.0
  },
+ "monthly_summary_edge_full": [
+  [
+   "st.header",
+   [
+    "Monthly Expense Summary"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 150.0,
+      "Enhanced_Category": "Food & Dining",
+      "Month": "2026-01"
+     },
+     {
+      "Amount": 10.0,
+      "Enhanced_Category": "Other",
+      "Month": "2026-03"
+     },
+     {
+      "Amount": 200.0,
+      "Enhanced_Category": "Travel",
+      "Month": "2026-03"
+     },
+     {
+      "Amount": 5.0,
+      "Enhanced_Category": "Food & Dining",
+      "Month": "2026-05"
+     }
+    ]
+   ],
+   {
+    "barmode": "stack",
+    "color": "Enhanced_Category",
+    "height": 500,
+    "title": "Monthly Expenses by Category",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "legend_title": "Category",
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$390.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Average Monthly Expense",
+    "$130.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "6"
+   ],
+   {}
+  ]
+ ],
+ "monthly_summary_edge_last_day_inclusive": [
+  [
+   "st.header",
+   [
+    "Monthly Expense Summary"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 150.0,
+      "Enhanced_Category": "Food & Dining",
+      "Month": "2026-01"
+     }
+    ]
+   ],
+   {
+    "barmode": "stack",
+    "color": "Enhanced_Category",
+    "height": 500,
+    "title": "Monthly Expenses by Category",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "legend_title": "Category",
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$150.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Average Monthly Expense",
+    "$150.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "2"
+   ],
+   {}
+  ]
+ ],
+ "monthly_summary_edge_one_day": [
+  [
+   "st.header",
+   [
+    "Monthly Expense Summary"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 200.0,
+      "Enhanced_Category": "Travel",
+      "Month": "2026-03"
+     }
+    ]
+   ],
+   {
+    "barmode": "stack",
+    "color": "Enhanced_Category",
+    "height": 500,
+    "title": "Monthly Expenses by Category",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "legend_title": "Category",
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$225.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Average Monthly Expense",
+    "$225.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "2"
+   ],
+   {}
+  ]
+ ],
+ "monthly_summary_edge_reversed": [
+  [
+   "st.header",
+   [
+    "Monthly Expense Summary"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    []
+   ],
+   {
+    "barmode": "stack",
+    "color": "Enhanced_Category",
+    "height": 500,
+    "title": "Monthly Expenses by Category",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "legend_title": "Category",
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Expenses",
+    "$0.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Average Monthly Expense",
+    "$nan"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Number of Transactions",
+    "0"
+   ],
+   {}
+  ]
+ ],
  "monthly_summary_empty": [
   [
    "st.header",
@@ -12951,6 +16732,1352 @@
    {}
   ]
  ],
+ "net_worth_edge_monthly": [
+  [
+   "st.markdown",
+   [
+    "#### Total Net Worth"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Net Worth",
+    "$18,600"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Investments & Savings",
+    "$1,600"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "9% of total"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Retirement (401k / Roth)",
+    "$17,000"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "91% of total"
+   ],
+   {}
+  ],
+  [
+   "st.divider",
+   [],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Breakdown"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "balance": 12000.0,
+      "bank_name": "Fidelity"
+     },
+     {
+      "balance": 5000.5,
+      "bank_name": "Vanguard"
+     },
+     {
+      "balance": 2500.0,
+      "bank_name": "Chase"
+     },
+     {
+      "balance": -1200.0,
+      "bank_name": "Capital One"
+     }
+    ]
+   ],
+   {
+    "color": "bank_name",
+    "color_discrete_map": {
+     "Capital One": "#2a78d6",
+     "Chase": "#008300",
+     "Fidelity": "#e87ba4",
+     "Vanguard": "#eda100"
+    },
+    "hole": 0.55,
+    "names": "bank_name",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Balance": "$12,000",
+      "Bank": "Fidelity"
+     },
+     {
+      "Balance": "$5,000",
+      "Bank": "Vanguard"
+     },
+     {
+      "Balance": "$2,500",
+      "Bank": "Chase"
+     },
+     {
+      "Balance": "$-1,200",
+      "Bank": "Capital One"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "account_type": "401k",
+      "balance": 12000.0
+     },
+     {
+      "account_type": "Admiral Fund",
+      "balance": 5000.5
+     },
+     {
+      "account_type": "Savings",
+      "balance": 300.0
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -1200.0
+     }
+    ]
+   ],
+   {
+    "color": "account_type",
+    "color_discrete_map": {
+     "401k": "#2a78d6",
+     "Admiral Fund": "#008300",
+     "Credit Card": "#e87ba4",
+     "Savings": "#eda100"
+    },
+    "hole": 0.55,
+    "names": "account_type",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Account Type": "401k",
+      "Balance": "$12,000"
+     },
+     {
+      "Account Type": "Admiral Fund",
+      "Balance": "$5,000"
+     },
+     {
+      "Account Type": "Savings",
+      "Balance": "$300"
+     },
+     {
+      "Account Type": "Credit Card",
+      "Balance": "$-1,200"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "balance": 12000.0,
+      "owner": "Pranav"
+     },
+     {
+      "balance": 5000.5,
+      "owner": "Spouse"
+     },
+     {
+      "balance": -900.0,
+      "owner": "Joint"
+     }
+    ]
+   ],
+   {
+    "color": "owner",
+    "color_discrete_map": {
+     "Joint": "#2a78d6",
+     "Pranav": "#008300",
+     "Spouse": "#e87ba4"
+    },
+    "hole": 0.55,
+    "names": "owner",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Balance": "$12,000",
+      "Owner": "Pranav"
+     },
+     {
+      "Balance": "$5,000",
+      "Owner": "Spouse"
+     },
+     {
+      "Balance": "$-900",
+      "Owner": "Joint"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.divider",
+   [],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Trend"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "balance": 10000.0,
+      "owner": "Total",
+      "period": "2025-12-01T00:00:00.000"
+     },
+     {
+      "balance": 14200.0,
+      "owner": "Total",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": 18600.5,
+      "owner": "Total",
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "balance": 10000.0,
+      "owner": "Pranav",
+      "period": "2025-12-01T00:00:00.000"
+     },
+     {
+      "balance": -800.0,
+      "owner": "Joint",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": 11000.0,
+      "owner": "Pranav",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": 4000.0,
+      "owner": "Spouse",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": -900.0,
+      "owner": "Joint",
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "balance": 12000.0,
+      "owner": "Pranav",
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "balance": 5000.5,
+      "owner": "Spouse",
+      "period": "2026-02-01T00:00:00.000"
+     }
+    ]
+   ],
+   {
+    "color": "owner",
+    "color_discrete_map": {
+     "Joint": "#2a78d6",
+     "Pranav": "#008300",
+     "Spouse": "#e87ba4",
+     "Total": "#FFB000",
+     "nan": "#eda100"
+    },
+    "markers": true,
+    "title": "Net Worth Over Time (Monthly)",
+    "x": "period",
+    "y": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "line": {
+     "width": 4
+    },
+    "selector": {
+     "name": "Total"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "account_type": "401k",
+      "balance": 10000.0,
+      "period": "2025-12-01T00:00:00.000"
+     },
+     {
+      "account_type": "401k",
+      "balance": 11000.0,
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "Admiral Fund",
+      "balance": 4000.0,
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -800.0,
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "401k",
+      "balance": 12000.0,
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "account_type": "Admiral Fund",
+      "balance": 5000.5,
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -1200.0,
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "account_type": "Savings",
+      "balance": 300.0,
+      "period": "2026-02-01T00:00:00.000"
+     }
+    ]
+   ],
+   {
+    "barmode": "stack",
+    "color": "account_type",
+    "color_discrete_map": {
+     "401k": "#2a78d6",
+     "Admiral Fund": "#008300",
+     "Credit Card": "#e87ba4",
+     "Savings": "#eda100",
+     "nan": "#1baf7a"
+    },
+    "title": "Net Worth by Account Type (Monthly)",
+    "x": "period",
+    "y": "balance"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "net_worth_edge_yearly": [
+  [
+   "st.markdown",
+   [
+    "#### Total Net Worth"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Net Worth",
+    "$18,600"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Investments & Savings",
+    "$1,600"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "9% of total"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Retirement (401k / Roth)",
+    "$17,000"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "91% of total"
+   ],
+   {}
+  ],
+  [
+   "st.divider",
+   [],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Breakdown"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "balance": 12000.0,
+      "bank_name": "Fidelity"
+     },
+     {
+      "balance": 5000.5,
+      "bank_name": "Vanguard"
+     },
+     {
+      "balance": 2500.0,
+      "bank_name": "Chase"
+     },
+     {
+      "balance": -1200.0,
+      "bank_name": "Capital One"
+     }
+    ]
+   ],
+   {
+    "color": "bank_name",
+    "color_discrete_map": {
+     "Capital One": "#2a78d6",
+     "Chase": "#008300",
+     "Fidelity": "#e87ba4",
+     "Vanguard": "#eda100"
+    },
+    "hole": 0.55,
+    "names": "bank_name",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Balance": "$12,000",
+      "Bank": "Fidelity"
+     },
+     {
+      "Balance": "$5,000",
+      "Bank": "Vanguard"
+     },
+     {
+      "Balance": "$2,500",
+      "Bank": "Chase"
+     },
+     {
+      "Balance": "$-1,200",
+      "Bank": "Capital One"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "account_type": "401k",
+      "balance": 12000.0
+     },
+     {
+      "account_type": "Admiral Fund",
+      "balance": 5000.5
+     },
+     {
+      "account_type": "Savings",
+      "balance": 300.0
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -1200.0
+     }
+    ]
+   ],
+   {
+    "color": "account_type",
+    "color_discrete_map": {
+     "401k": "#2a78d6",
+     "Admiral Fund": "#008300",
+     "Credit Card": "#e87ba4",
+     "Savings": "#eda100"
+    },
+    "hole": 0.55,
+    "names": "account_type",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Account Type": "401k",
+      "Balance": "$12,000"
+     },
+     {
+      "Account Type": "Admiral Fund",
+      "Balance": "$5,000"
+     },
+     {
+      "Account Type": "Savings",
+      "Balance": "$300"
+     },
+     {
+      "Account Type": "Credit Card",
+      "Balance": "$-1,200"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "balance": 12000.0,
+      "owner": "Pranav"
+     },
+     {
+      "balance": 5000.5,
+      "owner": "Spouse"
+     },
+     {
+      "balance": -900.0,
+      "owner": "Joint"
+     }
+    ]
+   ],
+   {
+    "color": "owner",
+    "color_discrete_map": {
+     "Joint": "#2a78d6",
+     "Pranav": "#008300",
+     "Spouse": "#e87ba4"
+    },
+    "hole": 0.55,
+    "names": "owner",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Balance": "$12,000",
+      "Owner": "Pranav"
+     },
+     {
+      "Balance": "$5,000",
+      "Owner": "Spouse"
+     },
+     {
+      "Balance": "$-900",
+      "Owner": "Joint"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.divider",
+   [],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Trend"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "balance": 10000.0,
+      "owner": "Total",
+      "period": "2025-01-01T00:00:00.000"
+     },
+     {
+      "balance": 18600.5,
+      "owner": "Total",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": 10000.0,
+      "owner": "Pranav",
+      "period": "2025-01-01T00:00:00.000"
+     },
+     {
+      "balance": -900.0,
+      "owner": "Joint",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": 12000.0,
+      "owner": "Pranav",
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "balance": 5000.5,
+      "owner": "Spouse",
+      "period": "2026-01-01T00:00:00.000"
+     }
+    ]
+   ],
+   {
+    "color": "owner",
+    "color_discrete_map": {
+     "Joint": "#2a78d6",
+     "Pranav": "#008300",
+     "Spouse": "#e87ba4",
+     "Total": "#FFB000",
+     "nan": "#eda100"
+    },
+    "markers": true,
+    "title": "Net Worth Over Time (Yearly)",
+    "x": "period",
+    "y": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "line": {
+     "width": 4
+    },
+    "selector": {
+     "name": "Total"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "account_type": "401k",
+      "balance": 10000.0,
+      "period": "2025-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "401k",
+      "balance": 12000.0,
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "Admiral Fund",
+      "balance": 5000.5,
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -1200.0,
+      "period": "2026-01-01T00:00:00.000"
+     },
+     {
+      "account_type": "Savings",
+      "balance": 300.0,
+      "period": "2026-01-01T00:00:00.000"
+     }
+    ]
+   ],
+   {
+    "barmode": "stack",
+    "color": "account_type",
+    "color_discrete_map": {
+     "401k": "#2a78d6",
+     "Admiral Fund": "#008300",
+     "Credit Card": "#e87ba4",
+     "Savings": "#eda100",
+     "nan": "#1baf7a"
+    },
+    "title": "Net Worth by Account Type (Yearly)",
+    "x": "period",
+    "y": "balance"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "net_worth_empty": [
+  [
+   "st.info",
+   [
+    "Add accounts and balances in the 'Manage Inputs' tab to see your net worth over time."
+   ],
+   {}
+  ]
+ ],
+ "net_worth_inputs": {
+  "base": {
+   "accounts": [
+    {
+     "account_type": "401k",
+     "bank_name": "Fidelity",
+     "id": "a1",
+     "owner": "Pranav"
+    },
+    {
+     "account_type": "Roth IRA",
+     "bank_name": "Fidelity",
+     "id": "a2",
+     "owner": "Pranav"
+    },
+    {
+     "account_type": "Brokerage",
+     "bank_name": "Vanguard",
+     "id": "a3",
+     "owner": "Spouse"
+    },
+    {
+     "account_type": "Savings",
+     "bank_name": "Chase",
+     "id": "a4",
+     "owner": "Spouse"
+    },
+    {
+     "account_type": "529",
+     "bank_name": "Chase",
+     "id": "a5",
+     "owner": "Joint"
+    },
+    {
+     "account_type": "Savings",
+     "bank_name": "Ally",
+     "id": "a6",
+     "owner": "Pranav"
+    }
+   ],
+   "balances": [
+    {
+     "account_id": "a5",
+     "balance": 23000.0,
+     "id": "b19",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a5",
+     "balance": 8000.0,
+     "id": "b16",
+     "month": "2025-11-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a1",
+     "balance": 103000.0,
+     "id": "b3",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a4",
+     "balance": 16000.0,
+     "id": "b13",
+     "month": "2025-12-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a5",
+     "balance": 18000.0,
+     "id": "b18",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a4",
+     "balance": 24000.0,
+     "id": "b15",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a3",
+     "balance": 56000.0,
+     "id": "b10",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a2",
+     "balance": 30000.0,
+     "id": "b4",
+     "month": "2025-11-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a1",
+     "balance": 102000.0,
+     "id": "b2",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a5",
+     "balance": 13000.0,
+     "id": "b17",
+     "month": "2025-12-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a2",
+     "balance": 34000.0,
+     "id": "b6",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a2",
+     "balance": 36000.0,
+     "id": "b7",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a1",
+     "balance": 101000.0,
+     "id": "b1",
+     "month": "2025-12-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a4",
+     "balance": 20000.0,
+     "id": "b14",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a1",
+     "balance": 100000.0,
+     "id": "b0",
+     "month": "2025-11-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a6",
+     "balance": 5200.0,
+     "id": "b21",
+     "month": "2026-02-01",
+     "source": "simplefin"
+    },
+    {
+     "account_id": "a6",
+     "balance": 5000.0,
+     "id": "b20",
+     "month": "2026-01-01",
+     "source": "simplefin"
+    },
+    {
+     "account_id": "a3",
+     "balance": 53000.0,
+     "id": "b9",
+     "month": "2025-12-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a3",
+     "balance": 50000.0,
+     "id": "b8",
+     "month": "2025-11-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a4",
+     "balance": 12000.0,
+     "id": "b12",
+     "month": "2025-11-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a3",
+     "balance": 59000.0,
+     "id": "b11",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "a2",
+     "balance": 32000.0,
+     "id": "b5",
+     "month": "2025-12-01",
+     "source": "manual"
+    }
+   ]
+  },
+  "edge": {
+   "accounts": [
+    {
+     "account_type": "401k",
+     "bank_name": "Fidelity",
+     "id": "x1",
+     "owner": "Pranav"
+    },
+    {
+     "account_type": "Admiral Fund",
+     "bank_name": "Vanguard",
+     "id": "x2",
+     "owner": "Spouse"
+    },
+    {
+     "account_type": null,
+     "bank_name": "Chase",
+     "id": "x3",
+     "owner": null
+    },
+    {
+     "account_type": "Credit Card",
+     "bank_name": "Capital One",
+     "id": "x4",
+     "owner": "Joint"
+    },
+    {
+     "account_type": "Savings",
+     "bank_name": "Ally",
+     "id": "x5",
+     "owner": "Pranav"
+    },
+    {
+     "account_type": "Savings",
+     "bank_name": null,
+     "id": "x6",
+     "owner": "Joint"
+    }
+   ],
+   "balances": [
+    {
+     "account_id": "x1",
+     "balance": 10000.0,
+     "id": "e0",
+     "month": "2025-12-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x1",
+     "balance": 11000.0,
+     "id": "e1",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x1",
+     "balance": 12000.0,
+     "id": "e2",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x2",
+     "balance": 4000.0,
+     "id": "e3",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x2",
+     "balance": 5000.5,
+     "id": "e4",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x3",
+     "balance": 2500.0,
+     "id": "e5",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x4",
+     "balance": -800.0,
+     "id": "e6",
+     "month": "2026-01-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x4",
+     "balance": -1200.0,
+     "id": "e7",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "x6",
+     "balance": 300.0,
+     "id": "e8",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "ghost",
+     "balance": 99999.0,
+     "id": "e9",
+     "month": "2026-02-01",
+     "source": "manual"
+    }
+   ]
+  },
+  "zero": {
+   "accounts": [
+    {
+     "account_type": "401k",
+     "bank_name": "Fidelity",
+     "id": "z1",
+     "owner": "Pranav"
+    },
+    {
+     "account_type": "Credit Card",
+     "bank_name": "Chase",
+     "id": "z2",
+     "owner": "Pranav"
+    }
+   ],
+   "balances": [
+    {
+     "account_id": "z1",
+     "balance": 100.0,
+     "id": "b0",
+     "month": "2026-02-01",
+     "source": "manual"
+    },
+    {
+     "account_id": "z2",
+     "balance": -100.0,
+     "id": "b1",
+     "month": "2026-02-01",
+     "source": "manual"
+    }
+   ]
+  }
+ },
  "net_worth_monthly": [
   [
    "st.markdown",
@@ -14073,6 +19200,391 @@
      "Savings": "#1baf7a"
     },
     "title": "Net Worth by Account Type (Yearly)",
+    "x": "period",
+    "y": "balance"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "net_worth_zero_total": [
+  [
+   "st.markdown",
+   [
+    "#### Total Net Worth"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Total Net Worth",
+    "$0"
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Investments & Savings",
+    "$-100"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    ""
+   ],
+   {}
+  ],
+  [
+   "st.container",
+   [],
+   {
+    "border": true
+   }
+  ],
+  [
+   "st.metric",
+   [
+    "Retirement (401k / Roth)",
+    "$100"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    ""
+   ],
+   {}
+  ],
+  [
+   "st.divider",
+   [],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Breakdown"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "balance": 100.0,
+      "bank_name": "Fidelity"
+     },
+     {
+      "balance": -100.0,
+      "bank_name": "Chase"
+     }
+    ]
+   ],
+   {
+    "color": "bank_name",
+    "color_discrete_map": {
+     "Chase": "#2a78d6",
+     "Fidelity": "#008300"
+    },
+    "hole": 0.55,
+    "names": "bank_name",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Balance": "$100",
+      "Bank": "Fidelity"
+     },
+     {
+      "Balance": "$-100",
+      "Bank": "Chase"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "account_type": "401k",
+      "balance": 100.0
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -100.0
+     }
+    ]
+   ],
+   {
+    "color": "account_type",
+    "color_discrete_map": {
+     "401k": "#2a78d6",
+     "Credit Card": "#008300"
+    },
+    "hole": 0.55,
+    "names": "account_type",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Account Type": "401k",
+      "Balance": "$100"
+     },
+     {
+      "Account Type": "Credit Card",
+      "Balance": "$-100"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.pie",
+   [
+    [
+     {
+      "balance": 0.0,
+      "owner": "Pranav"
+     }
+    ]
+   ],
+   {
+    "color": "owner",
+    "color_discrete_map": {
+     "Pranav": "#2a78d6"
+    },
+    "hole": 0.55,
+    "names": "owner",
+    "values": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "outside"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "margin": {
+     "b": 10,
+     "t": 10
+    },
+    "showlegend": true
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.dataframe",
+   [
+    [
+     {
+      "Balance": "$0",
+      "Owner": "Pranav"
+     }
+    ]
+   ],
+   {
+    "hide_index": true,
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.divider",
+   [],
+   {}
+  ],
+  [
+   "st.markdown",
+   [
+    "#### Trend"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "balance": 0.0,
+      "owner": "Total",
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "balance": 0.0,
+      "owner": "Pranav",
+      "period": "2026-02-01T00:00:00.000"
+     }
+    ]
+   ],
+   {
+    "color": "owner",
+    "color_discrete_map": {
+     "Pranav": "#2a78d6",
+     "Total": "#FFB000"
+    },
+    "markers": true,
+    "title": "Net Worth Over Time (Monthly)",
+    "x": "period",
+    "y": "balance"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "line": {
+     "width": 4
+    },
+    "selector": {
+     "name": "Total"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "account_type": "401k",
+      "balance": 100.0,
+      "period": "2026-02-01T00:00:00.000"
+     },
+     {
+      "account_type": "Credit Card",
+      "balance": -100.0,
+      "period": "2026-02-01T00:00:00.000"
+     }
+    ]
+   ],
+   {
+    "barmode": "stack",
+    "color": "account_type",
+    "color_discrete_map": {
+     "401k": "#2a78d6",
+     "Credit Card": "#008300"
+    },
+    "title": "Net Worth by Account Type (Monthly)",
     "x": "period",
     "y": "balance"
    }
@@ -16209,12 +21721,2542 @@
    {}
   ]
  ],
+ "overview_edge_2026_01_zero_income": [
+  [
+   "st.header",
+   [
+    "Financial Overview"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Monthly Income",
+    "$0.00"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "Based on 0 active income sources"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Fixed Expenses",
+    "$2130.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Variable Expenses",
+    "$986.37"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "One time adjustments",
+    "$0.00"
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Budget",
+    -1986.37
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Income",
+    -3116.37
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "For January 2026"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Monthly Financial Breakdown"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#ff7f0e",
+    "name": "Fixed Expenses",
+    "x": [
+     "Feb 2025",
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026"
+    ],
+    "y": [
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#d62728",
+    "name": "Variable Expenses",
+    "x": [
+     "Feb 2025",
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     986.3700000000001
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#2ca02c",
+     "width": 3
+    },
+    "name": "Income",
+    "x": [
+     "Feb 2025",
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#4C00B0",
+     "width": 3
+    },
+    "name": "Budget",
+    "x": [
+     "Feb 2025",
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026"
+    ],
+    "y": [
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#1f77b4",
+     "dash": "dash",
+     "width": 2
+    },
+    "name": "Savings",
+    "x": [
+     "Feb 2025",
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026"
+    ],
+    "y": [
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -3116.37
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "barmode": "stack",
+    "hovermode": "x unified",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Monthly Financial Summary",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Income vs Expense Ratio Analysis"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [],
+   {
+    "color_discrete_sequence": [
+     "#ff7f0e",
+     "#d62728",
+     "#1f77b4"
+    ],
+    "hole": 0.4,
+    "names": [
+     "Fixed Expenses",
+     "Variable Expenses",
+     "Savings"
+    ],
+    "title": "Income Distribution for January 2026",
+    "values": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Expense Breakdown by Category"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "hovertemplate": "<b>%{x}</b><br>Budget: $%{y:.2f}<extra></extra>",
+    "marker_color": "#1f77b4",
+    "name": "Budget",
+    "x": [
+     "Housing",
+     "Travel",
+     "Shopping",
+     "Other",
+     "",
+     "Transportation",
+     "Entertainment",
+     "Food & Dining",
+     "Savings"
+    ],
+    "y": [
+     0.0,
+     75.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     600.0,
+     400.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "hovertemplate": "<b>%{x}</b><br>Expenses: $%{y:.2f}<extra></extra>",
+    "marker_color": "#d62728",
+    "name": "Expenses",
+    "x": [
+     "Housing",
+     "Travel",
+     "Shopping",
+     "Other",
+     "",
+     "Transportation",
+     "Entertainment",
+     "Food & Dining",
+     "Savings"
+    ],
+    "y": [
+     1800.0,
+     680.0,
+     130.48000000000002,
+     120.0,
+     80.0,
+     40.4,
+     15.49,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "annotations": [
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-1800",
+      "x": "Housing",
+      "y": 1836.0
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-605",
+      "x": "Travel",
+      "y": 693.6
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-130",
+      "x": "Shopping",
+      "y": 133.08960000000002
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-120",
+      "x": "Other",
+      "y": 122.4
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-80",
+      "x": "",
+      "y": 81.6
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-40",
+      "x": "Transportation",
+      "y": 41.208
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-15",
+      "x": "Entertainment",
+      "y": 15.799800000000001
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $600",
+      "x": "Food & Dining",
+      "y": 612.0
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $400",
+      "x": "Savings",
+      "y": 408.0
+     }
+    ],
+    "barmode": "group",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "margin": {
+     "t": 80
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Budget vs Actual Expenses by Category - January 2026",
+    "xaxis_tickangle": -45,
+    "xaxis_title": "Category",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "customdata": [
+     [
+      0.0,
+      -1800.0
+     ],
+     [
+      75.0,
+      -605.0
+     ],
+     [
+      0.0,
+      -130.48000000000002
+     ],
+     [
+      0.0,
+      -120.0
+     ],
+     [
+      0.0,
+      -80.0
+     ],
+     [
+      0.0,
+      -40.4
+     ],
+     [
+      0.0,
+      -15.49
+     ],
+     [
+      600.0,
+      600.0
+     ],
+     [
+      400.0,
+      400.0
+     ]
+    ],
+    "hovertemplate": "<b>%{x}</b><br>Expenses: $%{y:.2f}<br>Budget: $%{customdata[0]:.2f}<br>Variance: $%{customdata[1]:.2f}<extra></extra>",
+    "selector": {
+     "name": "Expenses"
+    }
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "customdata": [
+     [
+      1800.0,
+      -1800.0
+     ],
+     [
+      680.0,
+      -605.0
+     ],
+     [
+      130.48000000000002,
+      -130.48000000000002
+     ],
+     [
+      120.0,
+      -120.0
+     ],
+     [
+      80.0,
+      -80.0
+     ],
+     [
+      40.4,
+      -40.4
+     ],
+     [
+      15.49,
+      -15.49
+     ],
+     [
+      0.0,
+      600.0
+     ],
+     [
+      0.0,
+      400.0
+     ]
+    ],
+    "hovertemplate": "<b>%{x}</b><br>Budget: $%{y:.2f}<br>Expenses: $%{customdata[0]:.2f}<br>Variance: $%{customdata[1]:.2f}<extra></extra>",
+    "selector": {
+     "name": "Budget"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.caption",
+   [
+    "Variance = Budget - Expenses (positive means under budget)"
+   ],
+   {}
+  ]
+ ],
+ "overview_edge_2026_02": [
+  [
+   "st.header",
+   [
+    "Financial Overview"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Monthly Income",
+    "$12366.67"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "Based on 3 active income sources"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Fixed Expenses",
+    "$2130.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Variable Expenses",
+    "$89.04"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "One time adjustments",
+    "$-100.00"
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Budget",
+    -1189.04
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Income",
+    10047.626667
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "For February 2026"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Monthly Financial Breakdown"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#ff7f0e",
+    "name": "Fixed Expenses",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0,
+     2130.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#d62728",
+    "name": "Variable Expenses",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     986.3700000000001,
+     89.03999999999999
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#2ca02c",
+     "width": 3
+    },
+    "name": "Income",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     12366.666666666666
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#4C00B0",
+     "width": 3
+    },
+    "name": "Budget",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0,
+     1130.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#1f77b4",
+     "dash": "dash",
+     "width": 2
+    },
+    "name": "Savings",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -2130.0,
+     -3116.37,
+     10047.626666666665
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "barmode": "stack",
+    "hovermode": "x unified",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Monthly Financial Summary",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Income vs Expense Ratio Analysis"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [],
+   {
+    "color_discrete_sequence": [
+     "#ff7f0e",
+     "#d62728",
+     "#1f77b4"
+    ],
+    "hole": 0.4,
+    "names": [
+     "Fixed Expenses",
+     "Variable Expenses",
+     "Savings"
+    ],
+    "title": "Income Distribution for February 2026",
+    "values": [
+     17.223719676549866,
+     0.72,
+     82.05628032345014
+    ]
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Expense Breakdown by Category"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "hovertemplate": "<b>%{x}</b><br>Budget: $%{y:.2f}<extra></extra>",
+    "marker_color": "#1f77b4",
+    "name": "Budget",
+    "x": [
+     "Housing",
+     "",
+     "Transportation",
+     "Food & Dining",
+     "Other",
+     "Savings",
+     "Travel"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     600.0,
+     0.0,
+     400.0,
+     75.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "hovertemplate": "<b>%{x}</b><br>Expenses: $%{y:.2f}<extra></extra>",
+    "marker_color": "#d62728",
+    "name": "Expenses",
+    "x": [
+     "Housing",
+     "",
+     "Transportation",
+     "Food & Dining",
+     "Other",
+     "Savings",
+     "Travel"
+    ],
+    "y": [
+     1800.0,
+     80.0,
+     47.8,
+     31.25,
+     9.99,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "annotations": [
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-1800",
+      "x": "Housing",
+      "y": 1836.0
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-80",
+      "x": "",
+      "y": 81.6
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-48",
+      "x": "Transportation",
+      "y": 48.756
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $569",
+      "x": "Food & Dining",
+      "y": 612.0
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-10",
+      "x": "Other",
+      "y": 10.1898
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $400",
+      "x": "Savings",
+      "y": 408.0
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $75",
+      "x": "Travel",
+      "y": 76.5
+     }
+    ],
+    "barmode": "group",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "margin": {
+     "t": 80
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Budget vs Actual Expenses by Category - February 2026",
+    "xaxis_tickangle": -45,
+    "xaxis_title": "Category",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "customdata": [
+     [
+      0.0,
+      -1800.0
+     ],
+     [
+      0.0,
+      -80.0
+     ],
+     [
+      0.0,
+      -47.8
+     ],
+     [
+      600.0,
+      568.75
+     ],
+     [
+      0.0,
+      -9.99
+     ],
+     [
+      400.0,
+      400.0
+     ],
+     [
+      75.0,
+      75.0
+     ]
+    ],
+    "hovertemplate": "<b>%{x}</b><br>Expenses: $%{y:.2f}<br>Budget: $%{customdata[0]:.2f}<br>Variance: $%{customdata[1]:.2f}<extra></extra>",
+    "selector": {
+     "name": "Expenses"
+    }
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "customdata": [
+     [
+      1800.0,
+      -1800.0
+     ],
+     [
+      80.0,
+      -80.0
+     ],
+     [
+      47.8,
+      -47.8
+     ],
+     [
+      31.25,
+      568.75
+     ],
+     [
+      9.99,
+      -9.99
+     ],
+     [
+      0.0,
+      400.0
+     ],
+     [
+      0.0,
+      75.0
+     ]
+    ],
+    "hovertemplate": "<b>%{x}</b><br>Budget: $%{y:.2f}<br>Expenses: $%{customdata[0]:.2f}<br>Variance: $%{customdata[1]:.2f}<extra></extra>",
+    "selector": {
+     "name": "Budget"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.caption",
+   [
+    "Variance = Budget - Expenses (positive means under budget)"
+   ],
+   {}
+  ]
+ ],
+ "overview_empty_inputs_2026_02": [
+  [
+   "st.header",
+   [
+    "Financial Overview"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Monthly Income",
+    "$0.00"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "Based on 0 active income sources"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Fixed Expenses",
+    "$0.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Variable Expenses",
+    "$89.04"
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Budget",
+    -89.04
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Income",
+    -89.04
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "For February 2026"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Monthly Financial Breakdown"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#ff7f0e",
+    "name": "Fixed Expenses",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#d62728",
+    "name": "Variable Expenses",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     986.3700000000001,
+     89.03999999999999
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#2ca02c",
+     "width": 3
+    },
+    "name": "Income",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#4C00B0",
+     "width": 3
+    },
+    "name": "Budget",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#1f77b4",
+     "dash": "dash",
+     "width": 2
+    },
+    "name": "Savings",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -986.3700000000001,
+     -89.03999999999999
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "barmode": "stack",
+    "hovermode": "x unified",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Monthly Financial Summary",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Income vs Expense Ratio Analysis"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [],
+   {
+    "color_discrete_sequence": [
+     "#ff7f0e",
+     "#d62728",
+     "#1f77b4"
+    ],
+    "hole": 0.4,
+    "names": [
+     "Fixed Expenses",
+     "Variable Expenses",
+     "Savings"
+    ],
+    "title": "Income Distribution for February 2026",
+    "values": [
+     0,
+     0,
+     100
+    ]
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Expense Breakdown by Category"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "hovertemplate": "<b>%{x}</b><br>Budget: $%{y:.2f}<extra></extra>",
+    "marker_color": "#1f77b4",
+    "name": "Budget",
+    "x": [
+     "Transportation",
+     "Food & Dining",
+     "Other"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "hovertemplate": "<b>%{x}</b><br>Expenses: $%{y:.2f}<extra></extra>",
+    "marker_color": "#d62728",
+    "name": "Expenses",
+    "x": [
+     "Transportation",
+     "Food & Dining",
+     "Other"
+    ],
+    "y": [
+     47.8,
+     31.25,
+     9.99
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "annotations": [
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-48",
+      "x": "Transportation",
+      "y": 48.756
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-31",
+      "x": "Food & Dining",
+      "y": 31.875
+     },
+     {
+      "font": {
+       "color": "#ff7f0e",
+       "size": 20
+      },
+      "showarrow": false,
+      "text": "\u0394 $-10",
+      "x": "Other",
+      "y": 10.1898
+     }
+    ],
+    "barmode": "group",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "margin": {
+     "t": 80
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Budget vs Actual Expenses by Category - February 2026",
+    "xaxis_tickangle": -45,
+    "xaxis_title": "Category",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "customdata": [
+     [
+      0.0,
+      -47.8
+     ],
+     [
+      0.0,
+      -31.25
+     ],
+     [
+      0.0,
+      -9.99
+     ]
+    ],
+    "hovertemplate": "<b>%{x}</b><br>Expenses: $%{y:.2f}<br>Budget: $%{customdata[0]:.2f}<br>Variance: $%{customdata[1]:.2f}<extra></extra>",
+    "selector": {
+     "name": "Expenses"
+    }
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "customdata": [
+     [
+      47.8,
+      -47.8
+     ],
+     [
+      31.25,
+      -31.25
+     ],
+     [
+      9.99,
+      -9.99
+     ]
+    ],
+    "hovertemplate": "<b>%{x}</b><br>Budget: $%{y:.2f}<br>Expenses: $%{customdata[0]:.2f}<br>Variance: $%{customdata[1]:.2f}<extra></extra>",
+    "selector": {
+     "name": "Budget"
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.caption",
+   [
+    "Variance = Budget - Expenses (positive means under budget)"
+   ],
+   {}
+  ]
+ ],
+ "overview_inputs": {
+  "base": {
+   "adjustments": [
+    {
+     "amount": -200.0,
+     "end_month": "2026-02-28",
+     "frequency": "Monthly",
+     "start_month": "2026-02-01"
+    }
+   ],
+   "budget": [
+    {
+     "amount": 600.0,
+     "category": "Food & Dining",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 150.0,
+     "category": "Transportation",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 900.0,
+     "category": "Travel",
+     "end_month": null,
+     "frequency": "Yearly",
+     "start_month": null
+    },
+    {
+     "amount": 50.0,
+     "category": "Entertainment",
+     "end_month": null,
+     "frequency": "Weekly",
+     "start_month": null
+    }
+   ],
+   "income": [
+    {
+     "amount": 4000.0,
+     "end_month": null,
+     "frequency": "Bi-weekly",
+     "start_month": "2025-01-01"
+    },
+    {
+     "amount": 500.0,
+     "end_month": "2026-12-31",
+     "frequency": "Monthly",
+     "start_month": "2026-02-01"
+    }
+   ],
+   "payments": [
+    {
+     "amount": 1800.0,
+     "category": "Housing",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 300.0,
+     "category": "Utilities",
+     "end_month": null,
+     "frequency": "Quarterly",
+     "start_month": "2025-06-01"
+    },
+    {
+     "amount": 250.0,
+     "category": "Savings",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 120.0,
+     "category": "Food & Dining",
+     "end_month": "2026-01-31",
+     "frequency": "Monthly",
+     "start_month": null
+    }
+   ]
+  },
+  "edge": {
+   "adjustments": [
+    {
+     "amount": -1200.0,
+     "end_month": null,
+     "frequency": "Yearly",
+     "start_month": "2026-02-01"
+    }
+   ],
+   "budget": [
+    {
+     "amount": 900.0,
+     "category": "Travel",
+     "end_month": null,
+     "frequency": "Yearly",
+     "start_month": null
+    },
+    {
+     "amount": 400.0,
+     "category": "Savings",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 55.0,
+     "category": null,
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 600.0,
+     "category": "Food & Dining",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    }
+   ],
+   "income": [
+    {
+     "amount": 4000.0,
+     "end_month": null,
+     "frequency": "Bi-weekly",
+     "start_month": "2026-02-01"
+    },
+    {
+     "amount": 3000.0,
+     "end_month": null,
+     "frequency": "Quarterly",
+     "start_month": "2026-02-01"
+    },
+    {
+     "amount": 1000.0,
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": "2026-02-15"
+    },
+    {
+     "amount": 700.0,
+     "end_month": "2026-02-15",
+     "frequency": "Monthly",
+     "start_month": "2026-02-01"
+    }
+   ],
+   "payments": [
+    {
+     "amount": 1800.0,
+     "category": "Housing",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 250.0,
+     "category": "savings",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 80.0,
+     "category": null,
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 100.0,
+     "category": "Savings",
+     "end_month": null,
+     "frequency": "Monthly",
+     "start_month": null
+    },
+    {
+     "amount": 300.0,
+     "category": "Utilities",
+     "end_month": null,
+     "frequency": "Quarterly",
+     "start_month": "2026-02-15"
+    }
+   ]
+  },
+  "empty": {
+   "adjustments": [],
+   "budget": [],
+   "income": [],
+   "payments": []
+  }
+ },
+ "overview_no_expenses_2026_02": [
+  [
+   "st.header",
+   [
+    "Financial Overview"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Monthly Income",
+    "$9166.67"
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "Based on 2 active income sources"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Fixed Expenses",
+    "$1900.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "Variable Expenses",
+    "$0.00"
+   ],
+   {}
+  ],
+  [
+   "st.metric",
+   [
+    "One time adjustments",
+    "$-200.00"
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Budget",
+    -1058.333333
+   ],
+   {}
+  ],
+  [
+   "render_colored_amount",
+   [
+    "Remaining Income",
+    7066.666667
+   ],
+   {}
+  ],
+  [
+   "st.caption",
+   [
+    "For February 2026"
+   ],
+   {}
+  ],
+  [
+   "st.subheader",
+   [
+    "Monthly Financial Breakdown"
+   ],
+   {}
+  ],
+  [
+   "go.Figure",
+   [],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#ff7f0e",
+    "name": "Fixed Expenses",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     1920.0,
+     1920.0,
+     1920.0,
+     2020.0,
+     2020.0,
+     2020.0,
+     2020.0,
+     2020.0,
+     2020.0,
+     2020.0,
+     2020.0,
+     1900.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Bar",
+   [],
+   {
+    "marker_color": "#d62728",
+    "name": "Variable Expenses",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#2ca02c",
+     "width": 3
+    },
+    "name": "Income",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     8666.666666666666,
+     9166.666666666666
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#4C00B0",
+     "width": 3
+    },
+    "name": "Budget",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667,
+     1041.6666666666667
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "go.Scatter",
+   [],
+   {
+    "line": {
+     "color": "#1f77b4",
+     "dash": "dash",
+     "width": 2
+    },
+    "name": "Savings",
+    "x": [
+     "Mar 2025",
+     "Apr 2025",
+     "May 2025",
+     "Jun 2025",
+     "Jul 2025",
+     "Aug 2025",
+     "Sep 2025",
+     "Oct 2025",
+     "Nov 2025",
+     "Dec 2025",
+     "Jan 2026",
+     "Feb 2026"
+    ],
+    "y": [
+     6746.666666666666,
+     6746.666666666666,
+     6746.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     6646.666666666666,
+     7066.666666666666
+    ]
+   }
+  ],
+  [
+   "fig.add_trace",
+   [
+    "<obj>"
+   ],
+   {}
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "barmode": "stack",
+    "hovermode": "x unified",
+    "legend": {
+     "orientation": "h",
+     "x": 0.5,
+     "xanchor": "center",
+     "y": 1.02,
+     "yanchor": "bottom"
+    },
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "title": "Monthly Financial Summary",
+    "xaxis_title": "Month",
+    "yaxis_title": "Amount ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Income vs Expense Ratio Analysis"
+   ],
+   {}
+  ],
+  [
+   "px.pie",
+   [],
+   {
+    "color_discrete_sequence": [
+     "#ff7f0e",
+     "#d62728",
+     "#1f77b4"
+    ],
+    "hole": 0.4,
+    "names": [
+     "Fixed Expenses",
+     "Variable Expenses",
+     "Savings"
+    ],
+    "title": "Income Distribution for February 2026",
+    "values": [
+     20.727272727272727,
+     0.0,
+     79.27272727272728
+    ]
+   }
+  ],
+  [
+   "fig.update_traces",
+   [],
+   {
+    "textinfo": "percent+label",
+    "textposition": "inside"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.info",
+   [
+    "No expense data available for analysis"
+   ],
+   {}
+  ]
+ ],
  "payments_active_by_date": {
   "2025-02-15": 1608.333333,
   "2026-01-15": 2591.666667,
   "2026-03-31": 2691.666667,
   "2026-04-01": 1608.333333
  },
+ "recurring_inputs": [
+  {
+   "amount": 1000.0,
+   "end_month": null,
+   "frequency": "Monthly",
+   "start_month": "2025-01-01"
+  },
+  {
+   "amount": 500.0,
+   "end_month": "2026-03-31",
+   "frequency": "Bi-weekly",
+   "start_month": "2025-06-01"
+  },
+  {
+   "amount": 100.0,
+   "end_month": null,
+   "frequency": "Weekly",
+   "start_month": null
+  },
+  {
+   "amount": 1200.0,
+   "end_month": null,
+   "frequency": "Yearly",
+   "start_month": "2026-02-01"
+  },
+  {
+   "amount": 300.0,
+   "end_month": "2025-12-31",
+   "frequency": "Quarterly",
+   "start_month": "2024-01-01"
+  },
+  {
+   "amount": 75.0,
+   "end_month": null,
+   "frequency": "Whatever",
+   "start_month": null
+  }
+ ],
  "simplefin_auto_fresh_skips": {
   "all_processed_transactions.csv": "Date,Description,Category,Amount,Bank,Account,Is_Return,SimpleFIN_ID,Category Group,New_Category,Sub_Category,Enhanced_Category\n2026-02-10,AMAZON MKTPLACE,,45.0,Chase,Total Checking,False,t1,Other,Shopping,Online Shopping,Shopping\n2026-02-11,PAYROLL,,-2500.0,Chase,Total Checking,False,t2,Other,,General,Other\n2026-02-12,'=EVIL(),,18.4,Chase,Total Checking,False,t3,Other,,General,Other\n2026-02-18,NETFLIX.COM,,9.99,Chase,Total Checking,False,t4,Other,Entertainment,Streaming Services,Entertainment\n",
   "fetches": [],
@@ -16416,6 +24458,448 @@
    "username": "u"
   },
   "warnings": []
+ },
+ "summary_inputs": {
+  "edge": [
+   {
+    "Amount": 100.0,
+    "Date": "2026-01-31T00:00:00.000",
+    "Enhanced_Category": "Food & Dining"
+   },
+   {
+    "Amount": 50.0,
+    "Date": "2026-01-31T00:00:00.000",
+    "Enhanced_Category": "Food & Dining"
+   },
+   {
+    "Amount": 200.0,
+    "Date": "2026-03-01T00:00:00.000",
+    "Enhanced_Category": "Travel"
+   },
+   {
+    "Amount": 25.0,
+    "Date": "2026-03-01T00:00:00.000",
+    "Enhanced_Category": null
+   },
+   {
+    "Amount": 10.0,
+    "Date": "2026-03-31T00:00:00.000",
+    "Enhanced_Category": "Other"
+   },
+   {
+    "Amount": 5.0,
+    "Date": "2026-05-15T00:00:00.000",
+    "Enhanced_Category": "Food & Dining"
+   }
+  ]
+ },
+ "trends_edge": [
+  [
+   "st.header",
+   [
+    "Spending Trends"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "Amount": 10.0,
+      "Month": "2024-12"
+     },
+     {
+      "Amount": 20.0,
+      "Month": "2025-01"
+     },
+     {
+      "Amount": 35.0,
+      "Month": "2025-03"
+     },
+     {
+      "Amount": 41.0,
+      "Month": "2026-01"
+     }
+    ]
+   ],
+   {
+    "height": 400,
+    "markers": true,
+    "title": "Monthly Spending Trend",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Total Expenses ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Year-over-Year Comparison"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    [
+     {
+      "Amount": 10.0,
+      "Month_Name": "Dec",
+      "Month_Num": 12,
+      "Year": 2024
+     },
+     {
+      "Amount": 20.0,
+      "Month_Name": "Jan",
+      "Month_Num": 1,
+      "Year": 2025
+     },
+     {
+      "Amount": 35.0,
+      "Month_Name": "Mar",
+      "Month_Num": 3,
+      "Year": 2025
+     },
+     {
+      "Amount": 41.0,
+      "Month_Name": "Jan",
+      "Month_Num": 1,
+      "Year": 2026
+     }
+    ]
+   ],
+   {
+    "color": "Year",
+    "height": 400,
+    "labels": {
+     "Amount": "Expenses ($)",
+     "Month_Num": "Month"
+    },
+    "markers": true,
+    "title": "Year-over-Year Monthly Expenses",
+    "x": "Month_Num",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis": {
+     "tickmode": "array",
+     "ticktext": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+     ],
+     "tickvals": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Spending by Day of Week"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": 90.0,
+      "Day_of_Week": "Monday"
+     },
+     {
+      "Amount": 16.0,
+      "Day_of_Week": "Tuesday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Wednesday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Thursday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Friday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Saturday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Sunday"
+     }
+    ]
+   ],
+   {
+    "color": "Day_of_Week",
+    "height": 400,
+    "title": "Total Spending by Day of Week",
+    "x": "Day_of_Week",
+    "y": "Amount"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "trends_empty": [
+  [
+   "st.header",
+   [
+    "Spending Trends"
+   ],
+   {}
+  ],
+  [
+   "px.line",
+   [
+    []
+   ],
+   {
+    "height": 400,
+    "markers": true,
+    "title": "Monthly Spending Trend",
+    "x": "Month",
+    "y": "Amount"
+   }
+  ],
+  [
+   "fig.update_layout",
+   [],
+   {
+    "plot_bgcolor": "rgba(0,0,0,0)",
+    "xaxis_title": "Month",
+    "yaxis_title": "Total Expenses ($)"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ],
+  [
+   "st.subheader",
+   [
+    "Spending by Day of Week"
+   ],
+   {}
+  ],
+  [
+   "px.bar",
+   [
+    [
+     {
+      "Amount": null,
+      "Day_of_Week": "Monday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Tuesday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Wednesday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Thursday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Friday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Saturday"
+     },
+     {
+      "Amount": null,
+      "Day_of_Week": "Sunday"
+     }
+    ]
+   ],
+   {
+    "color": "Day_of_Week",
+    "height": 400,
+    "title": "Total Spending by Day of Week",
+    "x": "Day_of_Week",
+    "y": "Amount"
+   }
+  ],
+  [
+   "st.plotly_chart",
+   [
+    "<obj>"
+   ],
+   {
+    "width": "stretch"
+   }
+  ]
+ ],
+ "trends_inputs": {
+  "edge": [
+   {
+    "Amount": 10.0,
+    "Date": "2024-12-31T00:00:00.000"
+   },
+   {
+    "Amount": 20.0,
+    "Date": "2025-01-06T00:00:00.000"
+   },
+   {
+    "Amount": 30.0,
+    "Date": "2025-03-10T00:00:00.000"
+   },
+   {
+    "Amount": 5.0,
+    "Date": "2025-03-11T00:00:00.000"
+   },
+   {
+    "Amount": 40.0,
+    "Date": "2026-01-05T00:00:00.000"
+   },
+   {
+    "Amount": 1.0,
+    "Date": "2026-01-06T00:00:00.000"
+   }
+  ],
+  "multi": [
+   {
+    "Amount": 70.0,
+    "Date": "2025-11-15T00:00:00.000"
+   },
+   {
+    "Amount": 10.0,
+    "Date": "2025-12-02T00:00:00.000"
+   },
+   {
+    "Amount": 15.49,
+    "Date": "2025-12-03T00:00:00.000"
+   },
+   {
+    "Amount": 60.0,
+    "Date": "2025-12-04T00:00:00.000"
+   },
+   {
+    "Amount": 200.0,
+    "Date": "2025-12-05T00:00:00.000"
+   },
+   {
+    "Amount": 30.0,
+    "Date": "2025-12-06T00:00:00.000"
+   },
+   {
+    "Amount": 120.0,
+    "Date": "2026-01-05T00:00:00.000"
+   },
+   {
+    "Amount": 450.0,
+    "Date": "2026-01-06T00:00:00.000"
+   },
+   {
+    "Amount": 42.17,
+    "Date": "2026-01-08T00:00:00.000"
+   },
+   {
+    "Amount": 18.4,
+    "Date": "2026-01-10T00:00:00.000"
+   },
+   {
+    "Amount": 22.0,
+    "Date": "2026-01-11T00:00:00.000"
+   },
+   {
+    "Amount": 15.49,
+    "Date": "2026-01-12T00:00:00.000"
+   },
+   {
+    "Amount": 88.31,
+    "Date": "2026-01-15T00:00:00.000"
+   },
+   {
+    "Amount": 230.0,
+    "Date": "2026-01-16T00:00:00.000"
+   },
+   {
+    "Amount": 31.25,
+    "Date": "2026-02-02T00:00:00.000"
+   },
+   {
+    "Amount": 47.8,
+    "Date": "2026-02-03T00:00:00.000"
+   },
+   {
+    "Amount": 9.99,
+    "Date": "2026-02-04T00:00:00.000"
+   }
+  ]
  },
  "trends_multi_year": [
   [

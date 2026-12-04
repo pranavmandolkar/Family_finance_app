@@ -1,0 +1,150 @@
+import { useState } from 'react'
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { DateField, Segmented, Select } from '@/components/fields'
+import { Kpi } from '@/components/Kpi'
+import { formatMoney } from '@/lib/money'
+import { cycleColors } from '@/lib/palette'
+import { addDays, breakdown, filterTxns, subcategoryChoices, topMerchants, type Filter, type Period } from './compute'
+import { DEMO_TODAY, demo } from './demo'
+
+type Kind = 'preset' | 'custom' | 'month'
+const KINDS: { value: Kind; label: string }[] = [{ value: 'preset', label: 'Preset Periods' }, { value: 'custom', label: 'Custom Date Range' }, { value: 'month', label: 'Specific Month/Year' }]
+const PERIODS = (['All Time', 'Last 30 Days', 'Last 3 Months', 'Last 6 Months', 'Last Year'] as Period[]).map((p) => ({ value: p, label: p }))
+const VIEWS = [{ value: 'cat', label: 'Categories Only' }, { value: 'sub', label: 'Categories with Subcategories' }] as const
+const ALL = '__all__', NONE = '__none__'
+const monthName = (m: number) => new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })
+const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
+const money = (v: unknown) => formatMoney(Number(v))
+
+const DATES = demo.map((r) => r.Date.slice(0, 10)).sort()
+const YEARS = [...new Set(DATES.map((d) => Number(d.slice(0, 4))))]
+const monthsOf = (y: number) => [...new Set(DATES.filter((d) => d.startsWith(`${y}-`)).map((d) => Number(d.slice(5, 7))))].sort((a, b) => a - b)
+const COLORS = cycleColors(demo.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : []))) // from ALL data, so a category keeps its colour across filters
+
+export default function CategoryPage() {
+  const [kind, setKind] = useState<Kind>('preset')
+  const [period, setPeriod] = useState<Period>('All Time')
+  const [start, setStart] = useState(addDays(DEMO_TODAY, -30))
+  const [end, setEnd] = useState(DEMO_TODAY)
+  const [year, setYear] = useState(YEARS.at(-1)!)
+  const [monthPick, setMonthPick] = useState<number | null>(null)
+  const [view, setView] = useState<'cat' | 'sub'>('cat')
+  const [catPick, setCatPick] = useState<string | null>(null)
+  const [subPick, setSubPick] = useState(ALL)
+
+  const months = monthsOf(year)
+  const month = monthPick !== null && months.includes(monthPick) ? monthPick : months.at(-1)! // default: the latest month with data
+  const filter: Filter = kind === 'preset' ? { kind, period } : kind === 'custom' ? { kind, start, end } : { kind, year, month }
+  const { rows, description } = filterTxns(demo, filter, DEMO_TODAY) // cheap; React Compiler memoizes
+  const b = breakdown(rows)
+
+  const category = b.categories.some((c) => c.category === catPick) ? catPick! : b.categories[0]?.category // default: the biggest category
+  const subs = category ? subcategoryChoices(rows, category) : []
+  const sub = subs.length > 1 && (subPick === NONE ? subs.includes(null) : subs.includes(subPick)) ? subPick : ALL
+  const merchants = category ? topMerchants(rows, category, sub === ALL ? undefined : sub === NONE ? null : sub) : []
+  const uncategorised = b.total - b.categories.reduce((s, c) => s + c.amount, 0)
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <h1 className="text-[28px] leading-[1.29] font-semibold">Expense by Category</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Demo data (as of {DEMO_TODAY}). Your own transactions connect once the backend is in place.</p>
+      </header>
+
+      <div className="space-y-4">
+        <Segmented legend="Select Time Filter Type" value={kind} options={KINDS} onChange={setKind} />
+        <div className="grid max-w-md grid-cols-2 gap-4">
+          {kind === 'preset' ? <Select label="Select Time Period" value={period} options={PERIODS} onChange={setPeriod} /> : null}
+          {kind === 'custom' ? <>
+            <DateField label="Start Date" value={start} min={DATES[0]} max={DEMO_TODAY} onChange={setStart} />
+            <DateField label="End Date" value={end} min={DATES[0]} max={DEMO_TODAY} onChange={setEnd} />
+          </> : null}
+          {kind === 'month' ? <>
+            <Select label="Select Year" value={year} options={YEARS.map((y) => ({ value: y, label: String(y) }))} onChange={(y) => { setYear(y); setMonthPick(null) }} />
+            <Select label="Select Month" value={month} options={months.map((m) => ({ value: m, label: monthName(m) }))} onChange={setMonthPick} />
+          </> : null}
+        </div>
+      </div>
+
+      {rows.length === 0 ? <p role="status">No transactions found for the selected time period.</p> : (
+        <>
+          <Segmented legend="Select View" value={view} options={[...VIEWS]} onChange={setView} />
+          <section aria-labelledby="dist-h" className="space-y-3">
+            <h2 id="dist-h" className="text-xl font-semibold">{view === 'cat' ? 'Expense Distribution by Category' : 'Expense Distribution by Category and Subcategory'} ({description})</h2>
+            <div className="grid items-start gap-6 md:grid-cols-[3fr_2fr]">
+              <div role="img" aria-label={`Donut chart of expenses by ${view === 'cat' ? 'category' : 'category and subcategory'} for ${description}. The table beside it lists every value.`} className="h-80">
+                <ResponsiveContainer>
+                  <PieChart>
+                    {view === 'cat' ? (
+                      <Pie data={b.categories} dataKey="amount" nameKey="category" innerRadius="40%" outerRadius="85%" stroke="var(--color-background)" isAnimationActive={false}>
+                        {b.categories.map((c) => <Cell key={c.category} fill={COLORS[c.category]} />)}
+                      </Pie>
+                    ) : (<>
+                      <Pie data={b.categories} dataKey="amount" nameKey="category" innerRadius="25%" outerRadius="55%" stroke="var(--color-background)" isAnimationActive={false}>
+                        {b.categories.map((c) => <Cell key={c.category} fill={COLORS[c.category]} />)}
+                      </Pie>
+                      <Pie data={b.subcategories.map((s) => ({ ...s, name: `${s.category} > ${s.sub}` }))} dataKey="amount" nameKey="name" innerRadius="60%" outerRadius="85%" stroke="var(--color-background)" isAnimationActive={false}>
+                        {b.subcategories.map((s) => <Cell key={`${s.category}>${s.sub}`} fill={COLORS[s.category]} fillOpacity={0.65} />)}
+                      </Pie>
+                    </>)}
+                    <Tooltip formatter={money} />{view === 'cat' ? <Legend /> : null}
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b border-border text-left">
+                    <th className="py-2 font-semibold">Category</th>{view === 'sub' ? <th className="py-2 font-semibold">Subcategory</th> : null}
+                    <th className="py-2 text-right font-semibold">Amount</th><th className="py-2 text-right font-semibold">%</th></tr></thead>
+                  <tbody>
+                    {(view === 'cat' ? b.categories.map((c) => ({ ...c, sub: null as string | null })) : b.subcategories).map((x) => (
+                      <tr key={`${x.category}>${x.sub}`} className="border-b border-border-soft">
+                        <td className="py-2"><span aria-hidden="true" className="mr-2 inline-block size-3 rounded-xs align-middle" style={{ background: COLORS[x.category] }} />{x.category}</td>
+                        {view === 'sub' ? <td className="py-2">{x.sub}</td> : null}
+                        <td className="tnum py-2 text-right">{formatMoney(x.amount)}</td><td className="tnum py-2 text-right">{x.pct.toFixed(1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="grid max-w-xl gap-4 md:grid-cols-2">
+              <Kpi label="Total Expenses" value={formatMoney(b.total)} />
+              <Kpi label="Number of Transactions" value={String(b.count)} />
+            </div>
+            {uncategorised > 0.004 ? <p className="text-sm text-muted-foreground">Total Expenses includes {formatMoney(uncategorised)} from transactions with no category, which the chart and table can't show.</p> : null}
+          </section>
+
+          {category ? (
+            <section aria-labelledby="merch-h" className="space-y-3">
+              <h2 id="merch-h" className="text-xl font-semibold">Top Merchants by Selected Category</h2>
+              <div className="grid max-w-md grid-cols-2 gap-4">
+                <Select label="Select Category" value={category} options={b.categories.map((c) => ({ value: c.category, label: c.category }))} onChange={(c) => { setCatPick(c); setSubPick(ALL) }} />
+                {subs.length > 1 ? <Select label="Select Subcategory" value={sub} onChange={setSubPick}
+                  options={[{ value: ALL, label: 'All Subcategories' }, ...subs.map((s) => ({ value: s ?? NONE, label: s ?? '(No subcategory)' }))]} /> : null}
+              </div>
+              <h3 className="text-base font-semibold">Top 10 Merchants in {category}</h3>
+              <div role="img" aria-label={`Bar chart of the top merchants in ${category}. Largest first: ${merchants.slice(0, 3).map((m) => `${m.description} ${formatMoney(m.amount)}`).join(', ')}.`} style={{ height: Math.max(200, merchants.length * 44) }}>
+                <ResponsiveContainer>
+                  <BarChart data={merchants} layout="vertical" margin={{ left: 16, right: 16 }}>
+                    <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+                    <XAxis type="number" tickFormatter={compact} /><YAxis type="category" dataKey="description" width={160} tickFormatter={(d: string) => (d.length > 22 ? `${d.slice(0, 21)}…` : d)} />
+                    <Tooltip formatter={money} />
+                    <Bar dataKey="amount" name="Amount" fill={COLORS[category]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <details className="rounded-sm border border-border p-4">
+                <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the merchants as a table</summary>
+                <table className="mt-2 w-full text-sm">
+                  <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Merchant</th><th className="py-2 text-right font-semibold">Amount</th></tr></thead>
+                  <tbody>{merchants.map((m) => <tr key={m.description} className="border-b border-border-soft"><td className="py-2">{m.description}</td><td className="tnum py-2 text-right">{formatMoney(m.amount)}</td></tr>)}</tbody>
+                </table>
+              </details>
+            </section>
+          ) : null}
+        </>
+      )}
+    </div>
+  )
+}
