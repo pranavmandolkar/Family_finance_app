@@ -4,6 +4,7 @@ import type { Env } from './env'
 import { accounts } from './accounts'
 import { banks } from './banks'
 import { inputs } from './inputs'
+import { networth } from './networth'
 import { rules } from './rules'
 import { runSync, simplefin } from './simplefin'
 import { transactions } from './transactions'
@@ -90,6 +91,7 @@ app.route('/', upload)
 app.route('/', simplefin)
 app.route('/', banks)
 app.route('/', accounts)
+app.route('/', networth)
 
 // Cron Trigger (wrangler.jsonc). Throwing on a failed sync marks the run failed in the Cloudflare dashboard; the reason is also stored for the app.
 export default {

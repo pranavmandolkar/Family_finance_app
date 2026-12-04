@@ -88,7 +88,7 @@ def build_sql(folder):
     f = golden.load_real(folder)
     allx = f["enhanced_categorize_transactions"](f["load_all_transaction_data"]("u"))
     expense_ix = set(f["filter_expenses_only"](allx).index)
-    out = ["DELETE FROM balances;", "DELETE FROM accounts;", "DELETE FROM transactions;", "DELETE FROM recurring_items;", "DELETE FROM vendor_rules;", "DELETE FROM manual_mappings;", "DELETE FROM settings WHERE key = 'custom_categories';"]
+    out = ["DELETE FROM balances;", "DELETE FROM accounts;", "DELETE FROM transactions;", "DELETE FROM recurring_items;", "DELETE FROM vendor_rules;", "DELETE FROM manual_mappings;", "DELETE FROM settings WHERE key IN ('custom_categories', 'net_worth_fields', 'bank_aliases');"]
     seen, sf = Counter(), sf_ids(golden.S3.get("all_processed_transactions.csv", ""))
     for ix, r in allx.iterrows():
         date = r["Date"].strftime("%Y-%m-%d")
@@ -124,12 +124,15 @@ def build_sql(folder):
     maps = {str(r["Description"]): r for _, r in golden.read_csv_or("Spend_categories.csv", "Spend_categories.csv").iterrows() if pd.notna(r["Description"])}
     for d, r in maps.items():
         out.append(f"INSERT INTO manual_mappings(description,category,subcategory) VALUES({q(d)},{q(r.get('Changed_Category'))},{q(r.get('Changed_Sub-Category'))});")
-    cats = 0
-    if "custom_categories.json" in nw:
-        json.loads(nw["custom_categories.json"])  # fail here, not in the database, if the file is damaged
-        out.append(f"INSERT INTO settings(key,value) VALUES('custom_categories',{q(nw['custom_categories.json'])});")
-        cats = 1
-    return out, {"transactions": len(allx), "expenses": len(expense_ix), "accounts": n_acct, "balances": n_bal, **n_items, "vendor_rules": len(rules), "manual_mappings": len(maps), "custom_categories": cats}
+    # Small JSON files kept as settings. A damaged file fails here, not in the database. The bank aliases are what make an old bank rename
+    # keep applying to later uploads and syncs; the net worth lists are the Bank / Account type / Owner choices.
+    kept = {}
+    for name, key in (("custom_categories.json", "custom_categories"), ("net_worth_fields.json", "net_worth_fields"), ("bank_label_aliases.json", "bank_aliases")):
+        if name in nw:
+            json.loads(nw[name])
+            out.append(f"INSERT INTO settings(key,value) VALUES('{key}',{q(nw[name])});")
+        kept[key] = int(name in nw)
+    return out, {"transactions": len(allx), "expenses": len(expense_ix), "accounts": n_acct, "balances": n_bal, **n_items, "vendor_rules": len(rules), "manual_mappings": len(maps), **kept}
 
 
 if __name__ == "__main__":

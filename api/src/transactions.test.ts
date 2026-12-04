@@ -12,10 +12,11 @@ test('transaction details: every row (returns and transfers too), app order, dol
   await add('m', '2026-01-05', 'EARLIER DAY', 1840, null, 1)
   await add('r', '2026-01-15', 'A REFUND', -3500, 'Amex', 0)
   const env = { DB, ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '', DEV_BYPASS_AUTH: '1' }
-  const rows = (await (await app.request('/api/transaction-details', {}, env)).json()) as { Description: string; Amount: number; Bank: string | null; Category: string }[]
+  const rows = (await (await app.request('/api/transaction-details', {}, env)).json()) as { id: string; Description: string; Amount: number; Bank: string | null; Category: string }[]
   expect(rows.map((r) => r.Description)).toEqual(['EARLIER DAY', 'FIRST ADDED', 'SECOND ADDED', 'A REFUND'])
+  expect(rows.map((r) => r.id)).toEqual(['m', 'z', 'a', 'r'])
   expect(rows.map((r) => r.Amount)).toEqual([18.4, 31, 40, -35])
-  expect(rows[0]).toEqual({ Date: '2026-01-05', Description: 'EARLIER DAY', Category: 'Dining', Enhanced_Category: 'Food & Dining', Sub_Category: 'General', Amount: 18.4, Bank: null })
+  expect(rows[0]).toEqual({ id: 'm', Date: '2026-01-05', Description: 'EARLIER DAY', Category: 'Dining', Enhanced_Category: 'Food & Dining', Sub_Category: 'General', Amount: 18.4, Bank: null })
   // the expenses-only endpoint the other screens use still leaves the refund out
   const exp = (await (await app.request('/api/transactions', {}, env)).json()) as unknown[]
   expect(exp).toHaveLength(3)

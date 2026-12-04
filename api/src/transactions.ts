@@ -4,14 +4,14 @@ import { findPairs, type Tx } from './importer/duplicates'
 
 export const transactions = new Hono<{ Bindings: Env }>()
 
-// Every transaction, including returns, credits and transfers (the Transaction Details screen shows them all; the other screens read
+// Every transaction, with its row id (what a delete names), including returns, credits and transfers (the Transaction Details screen shows them all; the other screens read
 // /api/transactions, which is expenses only). Order is the app's: by date, ties in the order they were added.
 transactions.get('/api/transaction-details', async (c) => {
   const { results } = await c.env.DB.prepare(
-    'SELECT date, description, category, enhanced_category, sub_category, amount_cents, bank FROM transactions ORDER BY date, rowid',
-  ).all<{ date: string; description: string; category: string | null; enhanced_category: string | null; sub_category: string | null; amount_cents: number; bank: string | null }>()
+    'SELECT id, date, description, category, enhanced_category, sub_category, amount_cents, bank FROM transactions ORDER BY date, rowid',
+  ).all<{ id: string; date: string; description: string; category: string | null; enhanced_category: string | null; sub_category: string | null; amount_cents: number; bank: string | null }>()
   return c.json(results.map((r) => ({
-    Date: r.date, Description: r.description, Category: r.category, Enhanced_Category: r.enhanced_category,
+    id: r.id, Date: r.date, Description: r.description, Category: r.category, Enhanced_Category: r.enhanced_category,
     Sub_Category: r.sub_category, Amount: r.amount_cents / 100, Bank: r.bank,
   })))
 })

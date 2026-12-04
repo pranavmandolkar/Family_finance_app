@@ -1,11 +1,14 @@
 {
-  "name": "family-finance-api",
+  "name": "family-finance",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
   "d1_databases": [
     // database_id is filled in by `wrangler d1 create family-finance` (see README). Local dev works without it.
     { "binding": "DB", "database_name": "family-finance", "database_id": "REPLACE_AFTER_d1_create", "migrations_dir": "migrations" }
   ],
+  // The Worker also serves the built web app (web/dist), so the page and /api share one origin and one Access app. Anything that is not
+  // /api goes to the files, and a path with no file (a page the router owns, like /transactions) gets index.html.
+  "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
   // Every 6 hours. SimpleFIN Bridge allows about 24 requests a day, so this stays well inside it.
   "triggers": { "crons": ["0 */6 * * *"] },
   "vars": {
