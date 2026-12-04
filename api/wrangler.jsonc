@@ -13,7 +13,7 @@
   "triggers": { "crons": ["0 */6 * * *"] },
   "vars": {
     // Cloudflare Zero Trust > Settings > Custom Pages shows the team domain; the Access app page shows the AUD tag.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "red-moon-5b18.cloudflareaccess.com",
+    "ACCESS_AUD": "8a41d93ae28c227f5223284e3c14a2cff985d6432af24768c453e98dbafdb032"
   }
 }
