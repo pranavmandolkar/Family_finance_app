@@ -1,0 +1,14 @@
+{
+  "name": "family-finance-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    // database_id is filled in by `wrangler d1 create family-finance` (see README). Local dev works without it.
+    { "binding": "DB", "database_name": "family-finance", "database_id": "REPLACE_AFTER_d1_create", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    // Cloudflare Zero Trust > Settings > Custom Pages shows the team domain; the Access app page shows the AUD tag.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  }
+}

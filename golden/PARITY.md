@@ -33,9 +33,17 @@ Known causes: manual mappings (Spend_categories.csv) missing in the live deploym
 
 ## 4. Port check (from Phase 2 on)
 
-The TS importer reads the same `golden/real/data/`, writes `golden/real/summary.ts.json` in the same shape, then:
+The new app's side runs the real API routes on your data, loaded the way the importer loads it:
 
-    diff <(jq -S . golden/real/summary.json) <(jq -S . golden/real/summary.ts.json)
+    python3 golden/import_real.py golden/real/data golden/real/import.sql
+    cd api && PARITY_SQL=../golden/real/import.sql npx vitest run src/parity.test.ts
+    cd .. && python3 golden/compare_summary.py golden/real/summary.json golden/real/summary.ts.json
+
+This writes two files under `golden/real/`:
+- `summary.ts.json`: same shape as `summary.json`. `compare_summary.py` compares numbers (22.0 = 22, within half a cent) and prints each difference as `where: old -> new`.
+- `categorizer.ts.json`: the TypeScript categorizer re-run over every row, listing where it disagrees with the category the Python app stored (`mismatches` should be 0). It holds real descriptions, so it stays in `golden/real/`.
+
+What this does and does not prove: the import and the API give the same expense and net worth totals as the old app, and the TypeScript categorizer reproduces the old app's categories on your descriptions. It does not re-read your raw bank CSVs (the old app's stored file is the input), and it does not render the screens (those were checked against the synthetic goldens).
 
 Every difference is either a port bug or an intended fix. Intended fixes (the bugs listed in the earlier findings) must be
 written down here with the month/category affected, so a diff is never waved off as "probably the fix":

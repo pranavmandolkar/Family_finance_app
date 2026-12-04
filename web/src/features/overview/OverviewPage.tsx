@@ -3,7 +3,8 @@ import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, P
 import { Select } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney, formatWhole } from '@/lib/money'
-import { overview } from './compute'
+import { Live, SourceNote, type Source } from '@/lib/api'
+import { overview, type Expense, type OverviewInputs } from './compute'
 import { DEMO_MONTH, demo } from './demo'
 
 // Series colours are design tokens (index.css): every one is >= 3:1 on white. Lines also differ by dash pattern.
@@ -14,11 +15,12 @@ const money = (v: unknown) => formatMoney(Number(v))
 const THIS_YEAR = new Date().getFullYear()
 const YEARS = [THIS_YEAR - 2, THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1] // same choices as the Streamlit selector
 const pct = (n: number) => `${n.toFixed(1)}%`
+const NOW = { year: THIS_YEAR, month: new Date().getMonth() + 1 } // the real app starts on the current month; demo data uses its own
 
-export default function OverviewPage() {
-  const [year, setYear] = useState(DEMO_MONTH.year)
-  const [month, setMonth] = useState(DEMO_MONTH.month)
-  const r = useMemo(() => overview(demo.inputs, demo.expenses, year, month), [year, month])
+export function OverviewView({ data, source, start }: { data: { inputs: OverviewInputs; expenses: Expense[] }; source: Source; start: { year: number; month: number } }) {
+  const [year, setYear] = useState(start.year)
+  const [month, setMonth] = useState(start.month)
+  const r = useMemo(() => overview(data.inputs, data.expenses, year, month), [data, year, month])
   const m = r.metrics
   const slices = [
     { name: 'Fixed Expenses', value: r.ratio.fixed, color: C.fixed }, { name: 'Variable Expenses', value: r.ratio.variable, color: C.variable },
@@ -31,7 +33,7 @@ export default function OverviewPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-[28px] leading-[1.29] font-semibold">Financial Overview</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Demo data. Your own figures connect once the backend is in place.</p>
+        <SourceNote source={source} />
       </header>
 
       <div className="grid max-w-md grid-cols-2 gap-4">
@@ -140,4 +142,8 @@ export default function OverviewPage() {
       </section>
     </div>
   )
+}
+
+export default function OverviewPage() {
+  return <Live path="/api/overview" demo={demo}>{(d, s) => <OverviewView data={d} source={s} start={s === 'demo' ? DEMO_MONTH : NOW} />}</Live>
 }

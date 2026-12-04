@@ -6,6 +6,8 @@ import { formatMoney } from '@/lib/money'
 import { cycleColors } from '@/lib/palette'
 import { addDays, breakdown, filterTxns, subcategoryChoices, topMerchants, type Filter, type Period } from './compute'
 import { DEMO_TODAY, demo } from './demo'
+import { Live, SourceNote, type Source } from '@/lib/api'
+import type { Txn } from '@/lib/types'
 
 type Kind = 'preset' | 'custom' | 'month'
 const KINDS: { value: Kind; label: string }[] = [{ value: 'preset', label: 'Preset Periods' }, { value: 'custom', label: 'Custom Date Range' }, { value: 'month', label: 'Specific Month/Year' }]
@@ -16,16 +18,17 @@ const monthName = (m: number) => new Date(Date.UTC(2000, m - 1, 1)).toLocaleDate
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 const money = (v: unknown) => formatMoney(Number(v))
 
-const DATES = demo.map((r) => r.Date.slice(0, 10)).sort()
-const YEARS = [...new Set(DATES.map((d) => Number(d.slice(0, 4))))]
-const monthsOf = (y: number) => [...new Set(DATES.filter((d) => d.startsWith(`${y}-`)).map((d) => Number(d.slice(5, 7))))].sort((a, b) => a - b)
-const COLORS = cycleColors(demo.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : []))) // from ALL data, so a category keeps its colour across filters
+const TODAY = new Date().toISOString().slice(0, 10) // "today" for the preset periods (demo data uses its own fixed date)
 
-export default function CategoryPage() {
+export function CategoryView({ data, source, today }: { data: Txn[]; source: Source; today: string }) {
+  const DATES = data.map((r) => r.Date.slice(0, 10)).sort()
+  const YEARS = [...new Set(DATES.map((d) => Number(d.slice(0, 4))))]
+  const monthsOf = (y: number) => [...new Set(DATES.filter((d) => d.startsWith(`${y}-`)).map((d) => Number(d.slice(5, 7))))].sort((a, b) => a - b)
+  const COLORS = cycleColors(data.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : []))) // from ALL data, so a category keeps its colour across filters
   const [kind, setKind] = useState<Kind>('preset')
   const [period, setPeriod] = useState<Period>('All Time')
-  const [start, setStart] = useState(addDays(DEMO_TODAY, -30))
-  const [end, setEnd] = useState(DEMO_TODAY)
+  const [start, setStart] = useState(addDays(today, -30))
+  const [end, setEnd] = useState(today)
   const [year, setYear] = useState(YEARS.at(-1)!)
   const [monthPick, setMonthPick] = useState<number | null>(null)
   const [view, setView] = useState<'cat' | 'sub'>('cat')
@@ -35,7 +38,7 @@ export default function CategoryPage() {
   const months = monthsOf(year)
   const month = monthPick !== null && months.includes(monthPick) ? monthPick : months.at(-1)! // default: the latest month with data
   const filter: Filter = kind === 'preset' ? { kind, period } : kind === 'custom' ? { kind, start, end } : { kind, year, month }
-  const { rows, description } = filterTxns(demo, filter, DEMO_TODAY) // cheap; React Compiler memoizes
+  const { rows, description } = filterTxns(data, filter, today) // cheap; React Compiler memoizes
   const b = breakdown(rows)
 
   const category = b.categories.some((c) => c.category === catPick) ? catPick! : b.categories[0]?.category // default: the biggest category
@@ -48,7 +51,7 @@ export default function CategoryPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-[28px] leading-[1.29] font-semibold">Expense by Category</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Demo data (as of {DEMO_TODAY}). Your own transactions connect once the backend is in place.</p>
+        <SourceNote source={source} />
       </header>
 
       <div className="space-y-4">
@@ -56,8 +59,8 @@ export default function CategoryPage() {
         <div className="grid max-w-md grid-cols-2 gap-4">
           {kind === 'preset' ? <Select label="Select Time Period" value={period} options={PERIODS} onChange={setPeriod} /> : null}
           {kind === 'custom' ? <>
-            <DateField label="Start Date" value={start} min={DATES[0]} max={DEMO_TODAY} onChange={setStart} />
-            <DateField label="End Date" value={end} min={DATES[0]} max={DEMO_TODAY} onChange={setEnd} />
+            <DateField label="Start Date" value={start} min={DATES[0]} max={today} onChange={setStart} />
+            <DateField label="End Date" value={end} min={DATES[0]} max={today} onChange={setEnd} />
           </> : null}
           {kind === 'month' ? <>
             <Select label="Select Year" value={year} options={YEARS.map((y) => ({ value: y, label: String(y) }))} onChange={(y) => { setYear(y); setMonthPick(null) }} />
@@ -146,5 +149,13 @@ export default function CategoryPage() {
         </>
       )}
     </div>
+  )
+}
+
+export default function CategoryPage() {
+  return (
+    <Live path="/api/transactions" demo={demo} isEmpty={(d) => !d.length} empty="No expenses yet. Import transactions to see them by category.">
+      {(d, s) => <CategoryView data={d} source={s} today={s === 'demo' ? DEMO_TODAY : TODAY} />}
+    </Live>
   )
 }

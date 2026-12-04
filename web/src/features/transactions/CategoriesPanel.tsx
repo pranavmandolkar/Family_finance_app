@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Segmented } from '@/components/fields'
+import { formatMoney } from '@/lib/money'
+import { api, recategorized, type Mapping, type Rule, type RuleData, type TestResult } from './rules'
+
+const SECTIONS = [{ value: 'rules', label: 'Vendor Rules' }, { value: 'manual', label: 'Manual Categories' }, { value: 'test', label: 'Test Categorization' }] as const
+const input = 'mt-1 block min-h-11 w-full rounded-sm border border-input bg-card px-3'
+const button = 'min-h-11 rounded-sm border border-input px-4 text-sm font-semibold disabled:opacity-50'
+const primary = 'min-h-11 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50'
+
+function Message({ ok, error }: { ok: string | null; error: string | null }) {
+  return error ? <p role="alert" className="text-sm font-semibold text-alert">{error}</p> : <p role="status" className="text-sm">{ok}</p>
+}
+
+/** Add form shared by rules and mappings: the first field differs, category is required, the sub-category defaults to General (the app's forms). */
+function AddForm({ id, title, firstLabel, firstHint, listId, options, submit, button: label }: {
+  id: string; title: string; firstLabel: string; firstHint?: string; listId?: string; options?: string[]
+  submit: (first: string, category: string, sub: string) => Promise<{ ok: string } | { error: string }>; button: string
+}) {
+  const [first, setFirst] = useState(''), [category, setCategory] = useState(''), [sub, setSub] = useState('')
+  const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
+  const [busy, setBusy] = useState(false)
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    const r = await submit(first.trim(), category.trim(), sub.trim())
+    setBusy(false)
+    if ('error' in r) return setMsg({ ok: null, error: r.error })
+    setMsg({ ok: r.ok, error: null })
+    setFirst(''); setCategory(''); setSub('')
+  }
+  return (
+    <form onSubmit={onSubmit} className="space-y-3" aria-labelledby={`${id}-h`}>
+      <h3 id={`${id}-h`} className="text-lg font-semibold">{title}</h3>
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="block text-sm"><span className="font-semibold">{firstLabel}</span>
+          <input required value={first} onChange={(e) => setFirst(e.target.value)} list={listId} className={input} aria-describedby={firstHint ? `${id}-hint` : undefined} />
+          {firstHint ? <span id={`${id}-hint`} className="text-xs text-muted-foreground">{firstHint}</span> : null}
+        </label>
+        <label className="block text-sm"><span className="font-semibold">Category</span><input required value={category} onChange={(e) => setCategory(e.target.value)} className={input} /></label>
+        <label className="block text-sm"><span className="font-semibold">Subcategory</span><input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="General" className={input} /></label>
+      </div>
+      {listId ? <datalist id={listId}>{options?.map((o) => <option key={o} value={o} />)}</datalist> : null}
+      <button type="submit" disabled={busy} className={primary}>{label}</button>
+      <Message {...msg} />
+    </form>
+  )
+}
+
+function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; changed: () => void }) {
+  const [vendors, setVendors] = useState<{ vendor: string; count: number }[] | null>(null)
+  const [vErr, setVErr] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
+
+  async function remove(r: Rule) {
+    const res = await api<{ recategorized: number }>('DELETE', `/api/rules/${r.id}`)
+    if (!res.ok) return setMsg({ ok: null, error: res.error })
+    setMsg({ ok: `Deleted the rule for '${r.pattern}'.${recategorized(res.data.recategorized)}`, error: null })
+    reload(); changed()
+  }
+  async function analyze() {
+    const res = await api<{ vendor: string; count: number }[]>('GET', '/api/rules/uncategorized')
+    if (res.ok) { setVendors(res.data); setVErr(null) } else setVErr(res.error)
+  }
+  return (
+    <div className="space-y-6">
+      <p className="max-w-prose text-sm">These rules categorize transactions by a pattern in the description. For example, every transaction containing LYFT can be Transportation &gt; Rideshare. The first rule that has a category (or a subcategory) wins.</p>
+      {data.rules.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Vendor rules, in the order they are applied</caption>
+            <thead><tr className="border-b border-border text-left"><th className="py-2 pr-3 font-semibold">Vendor pattern</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{data.rules.map((r) => (
+              <tr key={r.id} className="border-b border-border-soft">
+                <td className="py-1 pr-3"><code>{r.pattern}</code></td><td className="py-1 pr-3">{r.category ?? '—'}</td><td className="py-1 pr-3">{r.subcategory ?? '—'}</td>
+                <td className="py-1 text-right"><button type="button" onClick={() => void remove(r)} className={button} aria-label={`Delete the rule for ${r.pattern}`}>Delete</button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ) : <p>No vendor rules yet.</p>}
+      <Message {...msg} />
+      <AddForm id="rule" title="Add New Vendor Rule" firstLabel="Vendor Pattern (e.g., LYFT)" button="Add Rule"
+        firstHint="A pattern matched anywhere in the description, ignoring case. Symbols such as * and . have their pattern meaning."
+        submit={async (pattern, category, sub) => {
+          const res = await api<{ recategorized: number }>('POST', '/api/rules', { pattern, category, subcategory: sub || 'General' })
+          if (!res.ok) return { error: res.error }
+          reload(); changed()
+          return { ok: `Added rule for '${pattern}'.${recategorized(res.data.recategorized)}` }
+        }} />
+      <section aria-labelledby="common-h" className="space-y-3">
+        <h3 id="common-h" className="text-lg font-semibold">Find Common Patterns in Uncategorized Transactions</h3>
+        <button type="button" onClick={() => void analyze()} className={button}>Analyze Transactions for Common Vendors</button>
+        {vErr ? <p role="alert" className="text-sm font-semibold text-alert">{vErr}</p> : null}
+        {vendors === null ? null : vendors.length ? (
+          <>
+            <p className="text-sm">Top {vendors.length} vendors without specific rules:</p>
+            <ul className="list-disc pl-6 text-sm">{vendors.map((v) => <li key={v.vendor}><b>{v.vendor}</b>: {v.count} transaction{v.count === 1 ? '' : 's'}</li>)}</ul>
+          </>
+        ) : <p className="text-sm">All transactions have been categorized!</p>}
+      </section>
+    </div>
+  )
+}
+
+function Manual({ data, descriptions, reload, changed }: { data: RuleData; descriptions: string[]; reload: () => void; changed: () => void }) {
+  const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
+  async function remove(m: Mapping) {
+    const res = await api<{ recategorized: number }>('DELETE', `/api/mappings?description=${encodeURIComponent(m.description)}`)
+    if (!res.ok) return setMsg({ ok: null, error: res.error })
+    setMsg({ ok: `Deleted the mapping for '${m.description}'.${recategorized(res.data.recategorized)}`, error: null })
+    reload(); changed()
+  }
+  return (
+    <div className="space-y-6">
+      <p className="max-w-prose text-sm">These are exact matches for specific transaction descriptions. They override any pattern-based rule.</p>
+      {data.mappings.length ? (
+        <div className="max-h-96 overflow-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Manual category assignments</caption>
+            <thead><tr className="border-b border-border text-left"><th className="py-2 pr-3 font-semibold">Description</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{data.mappings.map((m) => (
+              <tr key={m.description} className="border-b border-border-soft">
+                <td className="py-1 pr-3">{m.description}</td><td className="py-1 pr-3">{m.category ?? '—'}</td><td className="py-1 pr-3">{m.subcategory ?? '—'}</td>
+                <td className="py-1 text-right"><button type="button" onClick={() => void remove(m)} className={button} aria-label={`Delete the mapping for ${m.description}`}>Delete</button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ) : <p>No manual mappings yet.</p>}
+      <Message {...msg} />
+      <AddForm id="map" title="Add New Manual Mapping" firstLabel="Transaction description" button="Add Manual Mapping" listId="descriptions" options={descriptions}
+        firstHint="Start typing to pick one of your transactions. It must match exactly."
+        submit={async (description, category, sub) => {
+          if (data.mappings.some((m) => m.description === description)) return { error: `A mapping for '${description}' already exists! Delete it first to change it.` }
+          const res = await api<{ recategorized: number }>('PUT', '/api/mappings', { description, category, subcategory: sub || 'General' })
+          if (!res.ok) return { error: res.error }
+          reload(); changed()
+          return { ok: `Added mapping for '${description}'.${recategorized(res.data.recategorized)}` }
+        }} />
+    </div>
+  )
+}
+
+function Test() {
+  const [text, setText] = useState('LYFT *1 RIDE 03-25')
+  const [res, setRes] = useState<{ r: TestResult } | { error: string } | null>(null)
+  async function run(e: FormEvent) {
+    e.preventDefault()
+    const out = await api<TestResult>('GET', `/api/rules/test?description=${encodeURIComponent(text)}`)
+    setRes(out.ok ? { r: out.data } : { error: out.error })
+  }
+  const r = res && 'r' in res ? res.r : null
+  return (
+    <div className="space-y-4">
+      <p className="max-w-prose text-sm">Enter a transaction description to see which category and subcategory your current rules would give it.</p>
+      <form onSubmit={run} className="flex flex-wrap items-end gap-3">
+        <label className="block max-w-md flex-1 text-sm"><span className="font-semibold">Enter a transaction description</span><input value={text} onChange={(e) => setText(e.target.value)} className={input} /></label>
+        <button type="submit" className={primary}>Test Categorization</button>
+      </form>
+      {res && 'error' in res ? <p role="alert" className="text-sm font-semibold text-alert">{res.error}</p> : null}
+      {r ? (
+        <div role="status" className="space-y-3">
+          <dl className="grid max-w-xl gap-3 sm:grid-cols-3 text-sm">
+            <div><dt className="font-semibold">Original Category</dt><dd>{r.original}</dd></div>
+            <div><dt className="font-semibold">Enhanced Category</dt><dd>{r.category ?? '(No rule match)'}</dd></div>
+            <div><dt className="font-semibold">Subcategory</dt><dd>{r.subcategory ?? '(None)'}</dd></div>
+          </dl>
+          <p className="text-sm">
+            {r.category === null ? 'No specific rule matched this transaction. It would use the default category from your bank.'
+              : r.source === 'mapping' ? 'Categorized by: a manual category mapping.' : r.source === 'rule' ? <>Categorized by: the vendor rule <code>{r.rule}</code>.</> : 'Categorized.'}
+          </p>
+          <h3 className="text-lg font-semibold">Similar Transactions in Your Data</h3>
+          {r.similar.length ? (
+            <table className="w-full text-sm">
+              <caption className="sr-only">Stored transactions with a similar description</caption>
+              <thead><tr className="border-b border-border text-left"><th className="py-2 pr-3 font-semibold">Description</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2 pr-3 text-right font-semibold">Amount</th><th className="py-2 font-semibold">Date</th></tr></thead>
+              <tbody>{r.similar.map((s, i) => <tr key={i} className="border-b border-border-soft"><td className="py-1 pr-3">{s.description}</td><td className="py-1 pr-3">{s.category ?? '—'}</td><td className="py-1 pr-3">{s.sub_category ?? '—'}</td><td className="tnum py-1 pr-3 text-right">{formatMoney(s.amount)}</td><td className="tnum py-1">{s.date}</td></tr>)}</tbody>
+            </table>
+          ) : <p className="text-sm">No similar transactions found in your data.</p>}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function CategoriesPanel({ descriptions, onChanged }: { descriptions: string[]; onChanged: () => void }) {
+  const [section, setSection] = useState<(typeof SECTIONS)[number]['value']>('rules')
+  const [data, setData] = useState<RuleData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const reload = useCallback(() => { void api<RuleData>('GET', '/api/rules').then((r) => (r.ok ? (setData(r.data), setError(null)) : setError(r.error))) }, [])
+  useEffect(reload, [reload])
+
+  return (
+    <section aria-labelledby="cat-h" className="space-y-4">
+      <h2 id="cat-h" className="text-xl font-semibold">Category Management</h2>
+      <p className="max-w-prose text-sm">Manage how transactions are categorized: pattern rules, exact manual assignments, and a tester. Saving a rule or mapping re-categorizes the transactions you already have.</p>
+      <Segmented legend="Category management section" value={section} options={[...SECTIONS]} onChange={setSection} />
+      {error ? <p role="alert" className="text-sm font-semibold text-alert">Could not load your rules: {error}</p> : null}
+      {section === 'test' ? <Test /> : data === null ? (error ? null : <p role="status">Loading…</p>)
+        : section === 'rules' ? <Rules data={data} reload={reload} changed={onChanged} /> : <Manual data={data} descriptions={descriptions} reload={reload} changed={onChanged} />}
+    </section>
+  )
+}

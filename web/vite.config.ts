@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { fs: { allow: ['..'] } }, // demo data imports the golden fixture from ../golden
+  // demo data imports the golden fixture from ../golden; /api goes to `wrangler dev` in api/ (screens fall back to demo data if it is not running)
+  server: { fs: { allow: ['..'] }, proxy: { '/api': 'http://localhost:8787' } },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
 })
