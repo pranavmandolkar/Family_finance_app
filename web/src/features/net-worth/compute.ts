@@ -11,7 +11,7 @@ export type Slice = { name: string; balance: number }
 export type TrendPoint = { owner: string; period: string; balance: number }
 export type TypePoint = { account_type: string; period: string; balance: number }
 
-export const TOTAL_COLOR = '#FFB000'
+export const TOTAL_COLOR = '#0f172a' // near-black: the one line that is not a category, and it reads on white (the old amber did not)
 
 const has = (v: string | null): v is string => v != null && v !== '' // a blank CSV cell is NaN in pandas; groupby drops it
 

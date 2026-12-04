@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Landmark, PiggyBank, TrendingUp } from 'lucide-react'
 import { Segmented } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatWhole } from '@/lib/money'
+import { pctChange, signedPct } from '@/lib/visuals'
 import { netWorth, TOTAL_COLOR, type Account, type Balance, type Freq } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
@@ -35,32 +37,36 @@ export function NetWorthView({ data, source }: { data: { accounts: Account[]; ba
   const types = Object.keys(r.colors.trendType)
   const typeRows = periods.map((period) => ({ period, ...Object.fromEntries(r.byType.filter((p) => p.period === period).map((p) => [p.account_type, p.balance])) }))
   const totals = r.trend.filter((p) => p.owner === 'Total')
+  const prevTotal = totals.at(-2)
+  const change = prevTotal ? pctChange(totals.at(-1)!.balance, prevTotal.balance) : null
+  const moved = prevTotal ? totals.at(-1)!.balance - prevTotal.balance : 0
   const summary = `Total net worth went from ${formatWhole(totals[0].balance)} in ${periodLabel(totals[0].period, freq)} to ${formatWhole(totals.at(-1)!.balance)} in ${periodLabel(totals.at(-1)!.period, freq)}.`
 
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-[28px] leading-[1.29] font-semibold">Net Worth</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Net Worth</h1>
         <SourceNote source={source} />
       </header>
 
-      <section aria-labelledby="total-h" className="space-y-3">
+      <section aria-labelledby="total-h" className="space-y-4">
         <h2 id="total-h" className="text-xl font-semibold">Total Net Worth</h2>
         <div className="grid gap-4 md:grid-cols-3">
-          <Kpi label="Total Net Worth" value={formatWhole(r.kpis.total)} />
-          <Kpi label="Investments & Savings" value={formatWhole(r.kpis.invest)} caption={r.kpis.investCaption} />
-          <Kpi label="Retirement (401k / Roth)" value={formatWhole(r.kpis.retirement)} caption={r.kpis.retirementCaption} />
+          <Kpi icon={Landmark} label="Total Net Worth" value={formatWhole(r.kpis.total)} spark={totals.length > 1 ? totals.map((t) => t.balance) : undefined}
+            delta={prevTotal ? { text: `${moved >= 0 ? '+' : '-'}${formatWhole(Math.abs(moved))}${change === null ? '' : ` (${signedPct(change)})`} vs ${periodLabel(prevTotal.period, freq)}`, good: moved === 0 ? null : moved > 0, up: moved >= 0 } : undefined} />
+          <Kpi icon={TrendingUp} label="Investments & Savings" value={formatWhole(r.kpis.invest)} caption={r.kpis.investCaption} />
+          <Kpi icon={PiggyBank} label="Retirement (401k / Roth)" value={formatWhole(r.kpis.retirement)} caption={r.kpis.retirementCaption} />
         </div>
       </section>
 
-      <section aria-labelledby="breakdown-h" className="space-y-3">
+      <section aria-labelledby="breakdown-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="breakdown-h" className="text-xl font-semibold">Breakdown</h2>
         <Segmented legend="Breakdown by" value={dim} options={DIMS} onChange={setDim} />
         <div className="grid items-start gap-6 md:grid-cols-[2fr_1fr]">
           <div role="img" aria-label={`Donut chart of the latest balance ${DIMS.find((d) => d.value === dim)!.label.toLowerCase()}. The table beside it lists every value.`} className="h-72">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={slices.filter((s) => s.balance > 0)} dataKey="balance" nameKey="name" innerRadius="55%" outerRadius="85%" isAnimationActive={false}>
+                <Pie data={slices.filter((s) => s.balance > 0)} dataKey="balance" nameKey="name" innerRadius="60%" outerRadius="88%" isAnimationActive={false}>
                   {slices.filter((s) => s.balance > 0).map((s) => <Cell key={s.name} fill={colors[s.name]} />)}
                 </Pie>
                 <Tooltip formatter={(v) => formatWhole(Number(v))} />
@@ -85,7 +91,7 @@ export function NetWorthView({ data, source }: { data: { accounts: Account[]; ba
         </div>
       </section>
 
-      <section aria-labelledby="trend-h" className="space-y-3">
+      <section aria-labelledby="trend-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="trend-h" className="text-xl font-semibold">Trend</h2>
         <Segmented legend="Trend view" value={freq} options={[{ value: 'Monthly', label: 'Monthly' }, { value: 'Yearly', label: 'Yearly' }]} onChange={setFreq} />
         <p className="text-sm text-muted-foreground">{summary}</p>
@@ -93,17 +99,19 @@ export function NetWorthView({ data, source }: { data: { accounts: Account[]; ba
         <h3 className="text-base font-semibold">Net Worth Over Time ({freq})</h3>
         <div role="img" aria-label={`Line chart. ${summary}`} className="h-80">
           <ResponsiveContainer>
-            <LineChart data={trendRows} margin={{ left: 8, right: 16 }}>
-              <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+            <ComposedChart data={trendRows} margin={{ left: 8, right: 16 }}>
+              <defs><linearGradient id="nw-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={TOTAL_COLOR} stopOpacity={0.18} /><stop offset="100%" stopColor={TOTAL_COLOR} stopOpacity={0} /></linearGradient></defs>
+              <CartesianGrid vertical={false} />
               <XAxis dataKey="period" tickFormatter={(p) => periodLabel(p, freq)} />
               <YAxis tickFormatter={compact} width={64} />
               <Tooltip labelFormatter={(p) => periodLabel(String(p), freq)} formatter={(v) => formatWhole(Number(v))} />
               <Legend />
+              <Area type="monotone" dataKey="Total" legendType="none" stroke="none" fill="url(#nw-fill)" isAnimationActive={false} />
               {series.map((s, i) => (
                 <Line key={s} type="monotone" dataKey={s} stroke={s === 'Total' ? TOTAL_COLOR : r.colors.trendOwner[s]}
                   strokeWidth={s === 'Total' ? 4 : 2} strokeDasharray={s === 'Total' ? '0' : DASHES[i % DASHES.length]} dot isAnimationActive={false} />
               ))}
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
 
@@ -111,17 +119,17 @@ export function NetWorthView({ data, source }: { data: { accounts: Account[]; ba
         <div role="img" aria-label="Stacked bar chart of net worth by account type over time. The data table below lists every value." className="h-80">
           <ResponsiveContainer>
             <BarChart data={typeRows} margin={{ left: 8, right: 16 }}>
-              <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+              <CartesianGrid vertical={false} />
               <XAxis dataKey="period" tickFormatter={(p) => periodLabel(p, freq)} />
               <YAxis tickFormatter={compact} width={64} />
               <Tooltip labelFormatter={(p) => periodLabel(String(p), freq)} formatter={(v) => formatWhole(Number(v))} />
               <Legend />
-              {types.map((t) => <Bar key={t} dataKey={t} stackId="a" fill={r.colors.trendType[t]} isAnimationActive={false} />)}
+              {types.map((t) => <Bar key={t} dataKey={t} stackId="a" fill={r.colors.trendType[t]} stroke="var(--color-card)" maxBarSize={72} isAnimationActive={false} />)}
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <details className="rounded-sm border border-border p-4">
+        <details className="rounded-xl border border-border px-4 py-1">
           <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the trend data as a table</summary>
           <div className="overflow-x-auto">
             <table className="mt-2 w-full text-sm">

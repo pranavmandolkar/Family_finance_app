@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import {
-  ArrowLeftRight, BarChart3, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, SlidersHorizontal,
+  ArrowLeftRight, BarChart3, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, SlidersHorizontal, Wallet,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -15,15 +15,15 @@ const OverviewPage = lazy(() => import('@/features/overview/OverviewPage'))
 const NetWorthPage = lazy(() => import('@/features/net-worth/NetWorthPage')) // keeps Recharts out of the first load
 
 // One entry per Streamlit tab. `golden` = the golden/expected.json sections the port must reproduce.
-const PAGES: { path: string; label: string; icon: LucideIcon; golden: string }[] = [
-  { path: '/', label: 'Financial Overview', icon: LayoutDashboard, golden: 'overview_*' },
-  { path: '/net-worth', label: 'Net Worth', icon: Landmark, golden: 'net_worth_*, simplefin_*' },
-  { path: '/monthly', label: 'Monthly Expenses', icon: CalendarDays, golden: 'monthly_summary_*' },
-  { path: '/categories', label: 'Expense by Category', icon: PieChart, golden: 'category_*' },
-  { path: '/trends', label: 'Trends', icon: BarChart3, golden: 'trends_*' },
-  { path: '/comparison', label: 'Category Comparison', icon: GitCompare, golden: 'comparison_*' },
-  { path: '/transactions', label: 'Transactions', icon: ArrowLeftRight, golden: 'importer_*, catmgmt_*' },
-  { path: '/inputs', label: 'Inputs & Budget', icon: SlidersHorizontal, golden: 'income_*, payments_*' },
+const PAGES: { path: string; label: string; icon: LucideIcon; golden: string; group: string }[] = [
+  { group: 'Overview', path: '/', label: 'Financial Overview', icon: LayoutDashboard, golden: 'overview_*' },
+  { group: 'Overview', path: '/net-worth', label: 'Net Worth', icon: Landmark, golden: 'net_worth_*, simplefin_*' },
+  { group: 'Spending', path: '/monthly', label: 'Monthly Expenses', icon: CalendarDays, golden: 'monthly_summary_*' },
+  { group: 'Spending', path: '/categories', label: 'Expense by Category', icon: PieChart, golden: 'category_*' },
+  { group: 'Spending', path: '/trends', label: 'Trends', icon: BarChart3, golden: 'trends_*' },
+  { group: 'Spending', path: '/comparison', label: 'Category Comparison', icon: GitCompare, golden: 'comparison_*' },
+  { group: 'Manage', path: '/transactions', label: 'Transactions', icon: ArrowLeftRight, golden: 'importer_*, catmgmt_*' },
+  { group: 'Manage', path: '/inputs', label: 'Inputs & Budget', icon: SlidersHorizontal, golden: 'income_*, payments_*' },
 ]
 
 function Placeholder({ label, golden }: { label: string; golden: string }) {
@@ -40,32 +40,42 @@ function Placeholder({ label, golden }: { label: string; golden: string }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-card focus:p-3">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:rounded-lg focus:bg-card focus:p-3">
         Skip to content
       </a>
-      <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
-        <nav aria-label="Main" className="border-b border-border md:border-r md:border-b-0">
-          <div className="px-6 py-3 text-lg font-semibold text-primary md:py-5">Family Finance</div>
-          <ul className="flex overflow-x-auto md:block md:overflow-visible">
-            {PAGES.map(({ path, label, icon: Icon }) => (
-              <li key={path} className="shrink-0">
-                <NavLink
-                  to={path}
-                  end
-                  className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 px-6 text-sm whitespace-nowrap hover:bg-primary/5 md:border-l-4 ${
-                      isActive ? 'font-semibold text-primary md:border-primary' : 'text-foreground md:border-transparent'
-                    }`
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {label}
-                </NavLink>
-              </li>
+      <div className="min-h-screen md:grid md:grid-cols-[256px_1fr]">
+        <nav aria-label="Main" className="bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-screen md:overflow-y-auto">
+          <div className="flex items-center gap-3 px-5 py-4 md:py-6">
+            <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary text-white shadow-pop"><Wallet className="size-5" /></span>
+            <span><span className="block text-base leading-tight font-bold text-white">Family Finance</span><span className="block text-xs text-sidebar-muted">Household budget</span></span>
+          </div>
+          <div className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-6 md:overflow-visible md:px-3 md:pb-6">
+            {[...new Set(PAGES.map((p) => p.group))].map((group) => (
+              <div key={group} className="flex shrink-0 gap-1 md:block">
+                <p className="hidden px-3 pb-1 text-[11px] font-semibold tracking-wider text-sidebar-muted uppercase md:block">{group}</p>
+                <ul className="flex gap-1 md:block md:space-y-0.5">
+                  {PAGES.filter((p) => p.group === group).map(({ path, label, icon: Icon }) => (
+                    <li key={path} className="shrink-0">
+                      <NavLink
+                        to={path}
+                        end
+                        className={({ isActive }) =>
+                          `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm whitespace-nowrap transition-colors hover:bg-white/10 hover:text-white ${
+                            isActive ? 'bg-white/10 font-semibold text-white shadow-[inset_3px_0_0_var(--color-primary-tint)]' : ''
+                          }`
+                        }
+                      >
+                        <Icon aria-hidden="true" className="size-[18px]" />
+                        {label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </nav>
-        <main id="main" className="p-6 md:p-8">
+        <main id="main" className="mx-auto w-full max-w-[1280px] p-5 md:p-10">
           <Suspense fallback={<p role="status">Loading…</p>}>
           <Routes>
             {PAGES.map(({ path, label, golden }) => (

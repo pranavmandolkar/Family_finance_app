@@ -15,7 +15,7 @@ export function InputsView({ initial }: { initial: Data }) {
   return (
     <div className="space-y-10">
       <header>
-        <h1 className="text-[28px] leading-[1.29] font-semibold">Inputs &amp; Budget</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Inputs &amp; Budget</h1>
         <p className="mt-1 text-sm text-muted-foreground">Your data. Changes are saved straight away and feed the Financial Overview.</p>
         {stale ? <p role="alert" className="mt-2 text-sm font-semibold text-alert">Saved, but the lists could not be refreshed. Reload the page.</p> : null}
       </header>
@@ -33,10 +33,12 @@ export default function InputsPage() {
   return (
     <Live<Data | null> path="/api/inputs" demo={null}>
       {(d) => d ? <InputsView initial={d} /> : (
-        <>
-          <h1 className="text-[28px] leading-[1.29] font-semibold">Inputs &amp; Budget</h1>
-          <p className="mt-2" role="status">The API is not reachable, and these inputs can only be edited on your real data. Start it with npm run dev in api/ (see api/README.md).</p>
-        </>
+        <div className="space-y-6">
+          <h1 className="text-3xl font-bold tracking-tight">Inputs &amp; Budget</h1>
+          <div className="max-w-xl rounded-2xl border border-warning/30 bg-warning/10 p-6">
+            <p role="status" className="text-charcoal"><b className="text-warning">The API is not reachable.</b> These inputs can only be edited on your real data, so there is no demo of this screen. Start it with npm run dev in api/ (see api/README.md).</p>
+          </div>
+        </div>
       )}
     </Live>
   )

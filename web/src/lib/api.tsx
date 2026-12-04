@@ -20,11 +20,15 @@ export function Live<T>({ path, demo, isEmpty, empty, children }: {
   return <>{children(data, source)}</>
 }
 
-/** Under each page title: which data you are looking at. */
+/** Under each page title: which data you are looking at. Demo data gets a visible banner, so sample numbers are never mistaken for yours. */
 export function SourceNote({ source }: { source: Source }) {
-  return (
-    <p className="mt-1 text-sm text-muted-foreground">
-      {source === 'live' ? 'Your data.' : 'Demo data: the API is not reachable, so this is sample data, not your own. Start it with npm run dev in api/ (see api/README.md).'}
+  return source === 'live' ? (
+    <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-positive/10 px-3 py-1 text-xs font-semibold text-positive">
+      <span aria-hidden="true" className="size-2 rounded-full bg-positive" />Your data.
+    </p>
+  ) : (
+    <p className="mt-2 max-w-3xl rounded-xl border border-warning/30 bg-warning/10 px-4 py-2 text-sm text-charcoal">
+      <b className="text-warning">Demo data:</b> the API is not reachable, so this is sample data, not your own. Start it with npm run dev in api/ (see api/README.md).
     </p>
   )
 }

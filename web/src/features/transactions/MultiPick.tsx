@@ -2,7 +2,7 @@
 export function MultiPick({ label, all, selected, onChange }: { label: string; all: (string | null)[]; selected: (string | null)[]; onChange: (v: (string | null)[]) => void }) {
   const on = new Set(selected)
   return (
-    <details className="rounded-sm border border-input">
+    <details className="rounded-lg border border-input bg-card">
       <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold">{label} ({selected.length} of {all.length})</summary>
       <fieldset className="px-3 pb-3">
         <legend className="sr-only">{label}</legend>

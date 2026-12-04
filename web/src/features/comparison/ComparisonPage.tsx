@@ -19,7 +19,7 @@ function Movers({ title, movers, up, m1 }: { title: string; movers: Mover[]; up:
     <section className="space-y-4">
       <h3 className="text-lg font-semibold">{title}</h3>
       {movers.map((m) => (
-        <article key={m.category} className="rounded-sm border border-border p-4">
+        <article key={m.category} className="rounded-xl border border-border-soft bg-background p-5">
           <h4 className="font-semibold">{m.category}: {formatMoney(Math.abs(m.diff))} {up ? 'increase' : 'decrease'} ({m.pct.toFixed(1)}%)</h4>
           {m.merchants.length ? (
             <>
@@ -67,12 +67,12 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-[28px] leading-[1.29] font-semibold">Category Comparison</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Category Comparison</h1>
         <SourceNote source={source} />
         <p className="mt-2 max-w-prose text-sm">See how each category changed between two months and what caused it.</p>
       </header>
 
-      <section aria-label="Choices" className="space-y-4">
+      <section aria-label="Choices" className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-card">
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">
           <Select label="Select First Month" value={first} options={monthOptions} onChange={setFirst} />
           <Select label="Select Second Month" value={second} options={monthOptions} onChange={setSecond} />
@@ -97,18 +97,18 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
 
       {r === null ? <p role="status">Choose two different months to compare.</p> : (
         <>
-          <section aria-labelledby="cmp-h" className="space-y-3">
+          <section aria-labelledby="cmp-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
             <h2 id="cmp-h" className="text-xl font-semibold">Category Comparison: {first} vs {second}</h2>
             {r.table.length ? (
               <>
                 <div role="img" aria-label={`Bar chart of the change in spending per category from ${monthLabel(first)} to ${monthLabel(second)}. Bars above zero are increases, bars below zero are decreases. The table below lists every value.`} className="h-[400px]">
                   <ResponsiveContainer>
                     <BarChart data={r.table} margin={{ left: 8, right: 16 }}>
-                      <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+                      <CartesianGrid vertical={false} />
                       <XAxis dataKey="category" /><YAxis tickFormatter={compact} width={64} />
-                      <Tooltip formatter={(v) => signed(Number(v))} />
+                      <Tooltip formatter={(v) => signed(Number(v))} cursor={{ fill: 'var(--color-primary-soft)' }} />
                       <ReferenceLine y={0} stroke="var(--color-foreground)" />
-                      <Bar dataKey="diff" name="Change in Amount" isAnimationActive={false}>
+                      <Bar dataKey="diff" name="Change in Amount" radius={[6, 6, 0, 0]} maxBarSize={56} isAnimationActive={false}>
                         {r.table.map((x) => <Cell key={x.category} fill={x.diff > 0 ? 'var(--color-negative)' : 'var(--color-positive)'} />)}
                       </Bar>
                     </BarChart>
@@ -135,7 +135,7 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
             ) : <p>No spending in these categories for these months.</p>}
           </section>
 
-          <section aria-labelledby="why-h" className="space-y-4">
+          <section aria-labelledby="why-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
             <h2 id="why-h" className="text-xl font-semibold">What Caused The Changes?</h2>
             <Movers title="Notable Spending Increases" movers={r.increases} up m1={first} />
             <Movers title="Notable Spending Decreases" movers={r.decreases} up={false} m1={first} />
@@ -146,7 +146,7 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
         </>
       )}
 
-      <section aria-labelledby="trend-h" className="space-y-3">
+      <section aria-labelledby="trend-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="trend-h" className="text-xl font-semibold">Category Spending Trends</h2>
         {trendCategory === undefined ? <p>Select at least one category above.</p> : (
           <>
@@ -154,14 +154,14 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
             <div role="img" aria-label={`Line chart of monthly spending on ${trendCategory}, ${monthLabel(MONTHS[0])} to ${monthLabel(MONTHS.at(-1)!)}. The table below lists every month.`} className="h-[400px]">
               <ResponsiveContainer>
                 <LineChart data={trendRows} margin={{ left: 8, right: 16 }}>
-                  <CartesianGrid stroke="var(--color-border-soft)" strokeDasharray="3 3" />
+                  <CartesianGrid vertical={false} />
                   <XAxis dataKey="month" tickFormatter={monthLabel} /><YAxis tickFormatter={compact} width={64} />
                   <Tooltip labelFormatter={(m) => monthLabel(String(m))} formatter={money} />
                   <Line dataKey="amount" name={trendCategory} stroke="var(--color-primary)" strokeWidth={2} dot isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <details className="rounded-sm border border-border p-4">
+            <details className="rounded-xl border border-border px-4 py-1">
               <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the monthly totals as a table</summary>
               <table className="mt-2 w-full text-sm">
                 <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Month</th><th className="py-2 text-right font-semibold">{trendCategory}</th></tr></thead>

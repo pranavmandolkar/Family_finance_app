@@ -33,7 +33,7 @@ export function CategoriesManager({ categories, onChanged }: { categories: Categ
   }
   const subs = categories.subcategories[parent] ?? []
   return (
-    <details className="rounded-sm border border-border p-4">
+    <details className="rounded-2xl border border-border bg-card px-6 py-2 shadow-card">
       <summary className="min-h-11 cursor-pointer text-lg font-semibold">Manage Categories</summary>
       <div className="mt-3 space-y-6">
         <div className="grid gap-6 md:grid-cols-2">

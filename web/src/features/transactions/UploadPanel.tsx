@@ -23,7 +23,7 @@ export function UploadPanel({ onUploaded }: { onUploaded: () => void }) {
   }
 
   return (
-    <section aria-labelledby="up-h" className="space-y-4">
+    <section aria-labelledby="up-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
       <h2 id="up-h" className="text-xl font-semibold">Upload Transaction Files</h2>
       <p className="max-w-prose text-sm">Choose the bank the file came from, then the CSV you downloaded from it. Rows already in your data are skipped, so uploading an overlapping file is safe.</p>
       <div className="max-w-sm"><Select label="Bank" value={bank} options={BANKS.map((b) => ({ value: b.value, label: b.label }))} onChange={setBank} /></div>
