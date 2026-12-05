@@ -66,7 +66,7 @@ export function OverviewView({ data, source, start }: { data: { inputs: Overview
               <XAxis dataKey="label" /><YAxis tickFormatter={compact} width={64} />
               <Tooltip formatter={money} cursor={{ fill: 'var(--color-primary-soft)' }} /><Legend />
               <Bar dataKey="fixed" name="Fixed Expenses" stackId="e" fill={C.fixed} maxBarSize={44} isAnimationActive={false} />
-              <Bar dataKey="variable" name="Variable Expenses" stackId="e" fill={C.variable} radius={[6, 6, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="variable" name="Variable Expenses" stackId="e" fill={C.variable} radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false} />
               <Line dataKey="income" name="Income" stroke={C.income} strokeWidth={3} dot isAnimationActive={false} />
               <Line dataKey="budget" name="Budget" stroke={C.budget} strokeWidth={3} strokeDasharray="2 3" dot={false} isAnimationActive={false} />
               <Line dataKey="savings" name="Savings" stroke={C.savings} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
