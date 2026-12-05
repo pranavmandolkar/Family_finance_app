@@ -26,17 +26,23 @@ const PAGES: { path: string; label: string; icon: LucideIcon; golden: string; gr
   { group: 'Manage', path: '/inputs', label: 'Inputs & Budget', icon: SlidersHorizontal, golden: 'income_*, payments_*' },
 ]
 
-/** Whose data this is, from the login (the API picks the profile). Falls back to the old subtitle when the API is unreachable (demo mode). */
+/** Whose data this is, from the login (the API picks the profile), with the sign-out link: Cloudflare Access ends the session at this address.
+ *  Both hide when the API is unreachable (demo mode), where there is no login to end. */
 function ProfileName() {
-  const [name, setName] = useState<string | null>(null)
+  const [me, setMe] = useState<{ profile: string | null; email: string | null } | null>(null)
   useEffect(() => {
     const ac = new AbortController()
     fetch('/api/me', { signal: ac.signal, headers: { Accept: 'application/json' } })
       .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : null))
-      .then((b: { profile?: string | null } | null) => setName(b?.profile ?? null)).catch(() => {})
+      .then(setMe).catch(() => {})
     return () => ac.abort()
   }, [])
-  return <span className="block text-xs text-sidebar-muted">{name ?? 'Household budget'}</span>
+  return (
+    <span className="block text-xs text-sidebar-muted">
+      {me?.profile ?? 'Household budget'}
+      {me?.email && <> · <a href="/cdn-cgi/access/logout" className="underline hover:text-white" title={`Signed in as ${me.email}`}>Sign out</a></>}
+    </span>
+  )
 }
 
 function Placeholder({ label, golden }: { label: string; golden: string }) {
