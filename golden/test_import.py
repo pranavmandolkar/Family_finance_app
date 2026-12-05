@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as d:
     open(f"{d}/custom_categories.json", "w").write('{"recurring_categories": ["Pets"], "budget_categories": [], "subcategories": {"Pets": ["Vet\'s"]}}')
     open(f"{d}/net_worth_fields.json", "w").write('{"bank_names": ["Chase"], "account_types": ["Checking", "401k"], "owners": ["Pat"]}')
     open(f"{d}/bank_label_aliases.json", "w").write('{"Chase Bank": "Chase"}')
+    open(f"{d}/simplefin_account_settings.json", "w").write('{"ACT-1": {"name": "Brokerage", "org": "Fidelity", "net_worth": true, "transactions": false}}')
     sql, counts = import_real.build_sql(d)
 
 db = sqlite3.connect(":memory:")
@@ -35,7 +36,7 @@ for m in sorted(os.listdir(f"{HERE}/../api/migrations")):
     db.executescript(open(f"{HERE}/../api/migrations/{m}").read())
 for _ in range(2):  # re-running must give the same result
     db.executescript("\n".join(sql))
-    assert counts == {"transactions": 6, "expenses": 4, "accounts": 1, "balances": 2, "income": 2, "payment": 2, "budget": 1, "adjustment": 1, "vendor_rules": 110, "manual_mappings": 257, "custom_categories": 1, "net_worth_fields": 1, "bank_aliases": 1}, counts
+    assert counts == {"transactions": 6, "expenses": 4, "accounts": 1, "balances": 2, "income": 2, "payment": 2, "budget": 1, "adjustment": 1, "vendor_rules": 110, "manual_mappings": 257, "custom_categories": 1, "net_worth_fields": 1, "bank_aliases": 1, "simplefin_accounts": 1}, counts
     assert db.execute("SELECT COUNT(*), COUNT(DISTINCT id) FROM transactions").fetchone() == (6, 6)
     assert db.execute("SELECT COUNT(*) FROM transactions WHERE is_expense=1").fetchone() == (4,)
     assert db.execute("SELECT amount_cents FROM transactions WHERE description LIKE 'UBER%'").fetchall() == [(1840,), (1840,)]
@@ -59,5 +60,6 @@ for _ in range(2):  # re-running must give the same result
     import json
     assert json.loads(q("SELECT value FROM settings WHERE key='custom_categories'")[0][0])["subcategories"] == {"Pets": ["Vet's"]}  # quote survives
     assert json.loads(q("SELECT value FROM settings WHERE key='net_worth_fields'")[0][0])["owners"] == ["Pat"]
+    assert json.loads(q("SELECT value FROM settings WHERE key='simplefin_accounts'")[0][0])["ACT-1"]["transactions"] is False
     assert json.loads(q("SELECT value FROM settings WHERE key='bank_aliases'")[0][0]) == {"Chase Bank": "Chase"}
 print("OK: import_real")
