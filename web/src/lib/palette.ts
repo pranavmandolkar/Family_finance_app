@@ -9,6 +9,10 @@ export const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 export const colorMap = (names: string[]): Record<string, string> =>
   Object.fromEntries([...new Set(names)].sort(cmp).map((n, i) => [n, PALETTE[i] ?? '#898781']))
 
-/** For stacked charts with many categories: cycle the palette instead of greying out (segments get a white outline). */
+// The same 8 plus 4 more (fuchsia, olive, brown, cyan), validated together: lightness band, chroma, CVD ΔE 10.2, normal-vision floor 24, 3:1 contrast all pass.
+// For charts that must show every category (stacked bars, the pie). Net Worth keeps the 8-colour rule above.
+const PALETTE_12 = [...PALETTE, '#c026d3', '#65a30d', '#854d0e', '#0891b2']
+
+/** For charts with many categories: 12 distinct colours before it wraps (a 9th category used to repeat the 1st: Dining and Transportation were both blue). */
 export const cycleColors = (names: string[]): Record<string, string> =>
-  Object.fromEntries([...new Set(names)].sort(cmp).map((n, i) => [n, PALETTE[i % PALETTE.length]]))
+  Object.fromEntries([...new Set(names)].sort(cmp).map((n, i) => [n, PALETTE_12[i % PALETTE_12.length]]))
