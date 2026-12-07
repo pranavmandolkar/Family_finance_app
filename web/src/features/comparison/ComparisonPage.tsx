@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Select } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import { categoryOrder, categoryTrend, compare, comparisonMonths, type Mover } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
+import { usePersisted } from '@/lib/persist'
 import type { Txn } from '@/lib/types'
 
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
@@ -48,11 +48,12 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
   const MONTHS = comparisonMonths(data)
   const CATEGORIES = categoryOrder(data)
   const monthOptions = MONTHS.map((m) => ({ value: m, label: m }))
-  const [first, setFirst] = useState(MONTHS.at(-2) ?? '')
-  const [second, setSecond] = useState(MONTHS.at(-1) ?? '')
-  const [showAll, setShowAll] = useState(true)
-  const [picked, setPicked] = useState(CATEGORIES.slice(0, 3)) // the app's default: the first three categories
-  const [trendPick, setTrendPick] = useState<string | null>(null)
+  // Selections survive leaving the page; a month or category that is no longer in the data falls back to the default.
+  const [first, setFirst] = usePersisted('comparison.first', MONTHS.at(-2) ?? '', (v) => MONTHS.includes(v))
+  const [second, setSecond] = usePersisted('comparison.second', MONTHS.at(-1) ?? '', (v) => MONTHS.includes(v))
+  const [showAll, setShowAll] = usePersisted('comparison.showAll', true, (v) => typeof v === 'boolean')
+  const [picked, setPicked] = usePersisted('comparison.picked', CATEGORIES.slice(0, 3), (v) => Array.isArray(v) && v.every((c) => CATEGORIES.includes(c))) // default: the app's first three categories
+  const [trendPick, setTrendPick] = usePersisted<string | null>('comparison.trend', null, (v) => v === null || typeof v === 'string')
 
   if (MONTHS.length < 2) return <p>You need at least two months of transaction data for comparison. Please add more transaction data.</p>
 

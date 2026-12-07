@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Banknote, Coins, Home, PiggyBank, Scale, ShoppingCart } from 'lucide-react'
 import { Select } from '@/components/fields'
 import { PALETTE } from '@/lib/palette'
+import { usePersisted } from '@/lib/persist'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney, formatWhole } from '@/lib/money'
 import { Live, SourceNote, type Source } from '@/lib/api'
@@ -20,8 +21,8 @@ const pct = (n: number) => `${n.toFixed(1)}%`
 const NOW = { year: THIS_YEAR, month: new Date().getMonth() + 1 } // the real app starts on the current month; demo data uses its own
 
 export function OverviewView({ data, source, start }: { data: { inputs: OverviewInputs; expenses: Expense[] }; source: Source; start: { year: number; month: number } }) {
-  const [year, setYear] = useState(start.year)
-  const [month, setMonth] = useState(start.month)
+  const [year, setYear] = usePersisted('overview.year', start.year, (y) => YEARS.includes(y)) // a choice survives leaving the page
+  const [month, setMonth] = usePersisted('overview.month', start.month, (m) => Number.isInteger(m) && m >= 1 && m <= 12)
   const r = useMemo(() => overview(data.inputs, data.expenses, year, month), [data, year, month])
   const m = r.metrics
   const slices = [

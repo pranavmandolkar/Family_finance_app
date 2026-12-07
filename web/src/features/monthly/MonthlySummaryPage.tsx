@@ -1,11 +1,12 @@
 import { CalendarDays, Receipt, Wallet } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { DateField } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney } from '@/lib/money'
 import { RankBars } from '@/components/RankBars'
 import { cycleColors } from '@/lib/palette'
+import { usePersisted } from '@/lib/persist'
 import { pctChange, signedPct, topShares } from '@/lib/visuals'
 import { monthlySummary } from './compute'
 import { demo } from './demo'
@@ -18,8 +19,8 @@ const money = (v: unknown) => formatMoney(Number(v))
 
 export function MonthlySummaryView({ data, source }: { data: Expense[]; source: Source }) {
   const dflt = useMemo(() => monthlySummary(data)!.range, [data])
-  const [start, setStart] = useState(dflt.start)
-  const [end, setEnd] = useState(dflt.end)
+  const [start, setStart] = usePersisted('monthly.start', dflt.start, (v) => typeof v === 'string') // the default follows the data; only a choice is kept
+  const [end, setEnd] = usePersisted('monthly.end', dflt.end, (v) => typeof v === 'string')
   const r = useMemo(() => monthlySummary(data, start || undefined, end || undefined), [data, start, end])
   if (!r) return <p>No expenses yet. Upload transactions to see your monthly summary.</p>
 

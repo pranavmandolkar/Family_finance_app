@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeftRight, Download, Tags, Trash2, Upload } from 'lucide-react'
 import { CardTabs } from '@/components/fields'
 import { Live, SourceNote, type Source } from '@/lib/api'
+import { usePersisted } from '@/lib/persist'
 import { formatMoney } from '@/lib/money'
 import { amountBounds, filterTransactions, lastByBank, options, toCsv, type TxRow } from './compute'
 import { demo } from './demo'
@@ -55,11 +56,13 @@ const SHOWN = 10 // rows named in the confirmation
 
 function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) {
   const allBanks = options(rows, 'Bank'), allCats = options(rows, 'Enhanced_Category'), bounds = amountBounds(rows)
-  const [banks, setBanks] = useState<(string | null)[] | null>(null) // null = everything, as the app starts
-  const [cats, setCats] = useState<(string | null)[] | null>(null)
-  const [min, setMin] = useState<string | null>(null)
-  const [max, setMax] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
+  // The filters survive leaving the page; a bank or category that was renamed or removed since resets that filter to "everything".
+  const within = (all: (string | null)[]) => (v: (string | null)[] | null) => v === null || (Array.isArray(v) && v.every((x) => all.includes(x)))
+  const [banks, setBanks] = usePersisted<(string | null)[] | null>('tx.banks', null, within(allBanks)) // null = everything, as the app starts
+  const [cats, setCats] = usePersisted<(string | null)[] | null>('tx.cats', null, within(allCats))
+  const [min, setMin] = usePersisted<string | null>('tx.min', null, (v) => v === null || typeof v === 'string')
+  const [max, setMax] = usePersisted<string | null>('tx.max', null, (v) => v === null || typeof v === 'string')
+  const [search, setSearch] = usePersisted('tx.search', '', (v) => typeof v === 'string')
   const [page, setPage] = useState(0)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [confirming, setConfirming] = useState(false)
@@ -163,7 +166,8 @@ function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) 
 
 export function TransactionsView({ data, source, onUploaded = () => {} }: { data: TxRow[]; source: Source; onUploaded?: () => void }) { // onUploaded: refetch after any change to the data
   // ?tab=upload opens a section directly (a link you can share or bookmark)
-  const [tab, setTab] = useState<(typeof TABS)[number]['value']>(() => TABS.find((t) => t.value === (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('tab')))?.value ?? 'details')
+  // A ?tab= link opens that section; otherwise the one you were on (saved), else Details.
+  const [tab, setTab] = usePersisted<(typeof TABS)[number]['value']>('tx.tab', TABS.find((t) => t.value === (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('tab')))?.value ?? 'details', (v) => TABS.some((t) => t.value === v))
   return (
     <div className="space-y-6">
       <header>
