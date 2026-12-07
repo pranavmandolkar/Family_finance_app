@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { DateField, Segmented, Select } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
@@ -6,6 +5,7 @@ import { formatMoney } from '@/lib/money'
 import { Crown, Receipt, Wallet } from 'lucide-react'
 import { RankBars } from '@/components/RankBars'
 import { cycleColors } from '@/lib/palette'
+import { usePersisted } from '@/lib/persist'
 import { addDays, breakdown, filterTxns, subcategoryChoices, topMerchants, type Filter, type Period } from './compute'
 import { DEMO_TODAY, demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
@@ -26,15 +26,16 @@ export function CategoryView({ data, source, today }: { data: Txn[]; source: Sou
   const YEARS = [...new Set(DATES.map((d) => Number(d.slice(0, 4))))]
   const monthsOf = (y: number) => [...new Set(DATES.filter((d) => d.startsWith(`${y}-`)).map((d) => Number(d.slice(5, 7))))].sort((a, b) => a - b)
   const COLORS = cycleColors(data.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : []))) // from ALL data, so a category keeps its colour across filters
-  const [kind, setKind] = useState<Kind>('preset')
-  const [period, setPeriod] = useState<Period>('All Time')
-  const [start, setStart] = useState(addDays(today, -30))
-  const [end, setEnd] = useState(today)
-  const [year, setYear] = useState(YEARS.at(-1)!)
-  const [monthPick, setMonthPick] = useState<number | null>(null)
-  const [view, setView] = useState<'cat' | 'sub'>('cat')
-  const [catPick, setCatPick] = useState<string | null>(null)
-  const [subPick, setSubPick] = useState(ALL)
+  // Selections survive leaving the page; a saved category or sub-category that no longer exists is already ignored below.
+  const [kind, setKind] = usePersisted<Kind>('category.kind', 'preset', (v) => KINDS.some((k) => k.value === v))
+  const [period, setPeriod] = usePersisted<Period>('category.period', 'All Time', (v) => PERIODS.some((p) => p.value === v))
+  const [start, setStart] = usePersisted('category.start', addDays(today, -30), (v) => typeof v === 'string')
+  const [end, setEnd] = usePersisted('category.end', today, (v) => typeof v === 'string')
+  const [year, setYear] = usePersisted('category.year', YEARS.at(-1)!, (v) => YEARS.includes(v))
+  const [monthPick, setMonthPick] = usePersisted<number | null>('category.month', null, (v) => v === null || Number.isInteger(v))
+  const [view, setView] = usePersisted<'cat' | 'sub'>('category.view', 'cat', (v) => v === 'cat' || v === 'sub')
+  const [catPick, setCatPick] = usePersisted<string | null>('category.cat', null, (v) => v === null || typeof v === 'string')
+  const [subPick, setSubPick] = usePersisted('category.sub', ALL, (v) => typeof v === 'string')
 
   const months = monthsOf(year)
   const month = monthPick !== null && months.includes(monthPick) ? monthPick : months.at(-1)! // default: the latest month with data

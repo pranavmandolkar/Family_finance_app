@@ -8,6 +8,7 @@ import { pctChange, signedPct } from '@/lib/visuals'
 import { netWorth, TOTAL_COLOR, type Account, type Balance, type Freq } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
+import { usePersisted } from '@/lib/persist'
 import { ManagePanel } from './ManagePanel'
 
 type Dim = 'bank' | 'type' | 'owner'
@@ -21,8 +22,8 @@ const periodLabel = (p: string, freq: Freq) =>
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 
 export function NetWorthView({ data, source, title = true }: { data: { accounts: Account[]; balances: Balance[] }; source: Source; title?: boolean }) { // title=false: the page above already shows it
-  const [dim, setDim] = useState<Dim>('bank')
-  const [freq, setFreq] = useState<Freq>('Monthly')
+  const [dim, setDim] = usePersisted<Dim>('networth.dim', 'bank', (v) => DIMS.some((d) => d.value === v))
+  const [freq, setFreq] = usePersisted<Freq>('networth.freq', 'Monthly', (v) => v === 'Monthly' || v === 'Yearly')
   const r = useMemo(() => netWorth(data.accounts, data.balances, freq), [data, freq])
 
   if (!r) return <p>Add accounts and balances to see your net worth over time.</p>
@@ -157,7 +158,7 @@ type Tab = 'overview' | 'manage'
 
 // The tabs live here, not in the view, so Manage is still there when there are no accounts yet (the view shows an empty message then).
 export default function NetWorthPage() {
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = usePersisted<Tab>('networth.tab', 'overview', (v) => v === 'overview' || v === 'manage')
   const [version, setVersion] = useState(0) // a new query string refetches the overview after any change made in Manage
   return (
     <div className="space-y-6">
