@@ -28,6 +28,7 @@ const PAGES: { path: string; label: string; icon: LucideIcon; golden: string; gr
 
 /** Whose data this is, from the login (the API picks the profile), with the sign-out link: Cloudflare Access ends the session at this address.
  *  Both hide when the API is unreachable (demo mode), where there is no login to end. */
+const IDLE_MS = 15 * 60_000
 function ProfileName() {
   const [me, setMe] = useState<{ profile: string | null; email: string | null } | null>(null)
   useEffect(() => {
@@ -37,6 +38,20 @@ function ProfileName() {
       .then(setMe).catch(() => {})
     return () => ac.abort()
   }, [])
+  // Idle sign-out: Access only has an absolute session length, so inactivity is judged here. A timestamp (not one long timeout) so a sleeping laptop still signs out on wake.
+  useEffect(() => {
+    if (!me?.email) return
+    let last = Date.now()
+    const seen = () => { last = Date.now() }
+    const evs = ['pointerdown', 'keydown', 'scroll'] as const
+    evs.forEach((e) => window.addEventListener(e, seen, { passive: true }))
+    const t = setInterval(() => {
+      if (Date.now() - last < IDLE_MS) return
+      sessionStorage.clear() // saved dropdown choices too: the next person on this tab starts clean
+      location.href = '/cdn-cgi/access/logout'
+    }, 15_000)
+    return () => { clearInterval(t); evs.forEach((e) => window.removeEventListener(e, seen)) }
+  }, [me?.email])
   return (
     <span className="block text-xs text-sidebar-muted">
       {me?.profile ?? 'Household budget'}
