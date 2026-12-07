@@ -34,7 +34,12 @@ export function SimpleFinPanel({ onSynced }: { onSynced: () => void }) {
   const s = state.status
   return (
     <section aria-labelledby="sf-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
-      <h2 id="sf-h" className="text-xl font-semibold">Bank sync (SimpleFIN)</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3"> {/* the button lives up here: below the account lists it was several screens down */}
+        <h2 id="sf-h" className="text-xl font-semibold">Bank sync (SimpleFIN)</h2>
+        <button type="button" disabled={busy} onClick={() => void syncNow()} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50">
+          {busy ? 'Syncing…' : 'Sync now'}
+        </button>
+      </div>
       <p role="status" className={`text-sm ${s && !s.ok ? 'font-semibold text-alert' : ''}`}>
         {!s ? 'It has not run yet. It runs every 6 hours.'
           : s.ok ? `Last synced ${new Date(s.at).toLocaleString()}: ${s.accounts} account${s.accounts === 1 ? '' : 's'}, ${s.added} transaction${s.added === 1 ? '' : 's'} written.`
@@ -54,9 +59,6 @@ export function SimpleFinPanel({ onSynced }: { onSynced: () => void }) {
         </div>
       ) : null}
       <RoutingPanel onSaved={() => { setTick((t) => t + 1); onSynced() }} />
-      <button type="button" disabled={busy} onClick={() => void syncNow()} className="min-h-11 rounded-lg border border-input px-4 text-sm font-semibold hover:bg-primary-soft disabled:opacity-50">
-        {busy ? 'Syncing…' : 'Sync now'}
-      </button>
     </section>
   )
 }
