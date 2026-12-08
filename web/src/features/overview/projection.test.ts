@@ -17,6 +17,13 @@ const exp = [
 const today = { year: 2026, month: 12, day: 10 }
 
 describe('projection', () => {
+  it('does not extrapolate a Fixed budget line (rent that is only a budget item)', () => {
+    const i = { ...inp, budget: [{ ...rec(2150, 'Rent'), payment_type: 'Fixed' }, rec(600, 'Dining')] }
+    const p = projection(i, [{ Date: '2026-12-01', Amount: 2047.1, Enhanced_Category: 'Rent' }, { Date: '2026-12-02', Amount: 200, Enhanced_Category: 'Dining' }], 2026, 12, today)!
+    expect(p.rows.find((r) => r.category === 'Rent')!.projected).toBeCloseTo(2047.1)
+    expect(p.rows.find((r) => r.category === 'Dining')!.projected).toBeCloseTo(620)
+    expect(p.variableProjected).toBeCloseTo(2047.1 + 620)
+  })
   it('does not scale a bank charge that is the fixed payment itself (rent)', () => {
     const p = projection(inp, [...exp, { Date: '2026-12-01', Amount: 1000, Enhanced_Category: 'Housing' }], 2026, 12, today)!
     expect(p.rows.find((r) => r.category === 'Housing')!.projected).toBe(1000) // not 1000 + 1000 * 3.1

@@ -74,13 +74,13 @@ app.get('/api/net-worth', async (c) => {
 // Everything the Overview needs in one response, so the page can never show live inputs next to demo expenses.
 app.get('/api/overview', async (c) => {
   const [items, expenses] = await c.env.DB.batch([
-    c.env.DB.prepare('SELECT kind, amount_cents, frequency, category, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
+    c.env.DB.prepare('SELECT kind, amount_cents, frequency, category, payment_type, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
     c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category FROM transactions WHERE is_expense = 1 ORDER BY date, id'),
   ])
   const inputs: Record<'income' | 'payments' | 'adjustments' | 'budget', unknown[]> = { income: [], payments: [], adjustments: [], budget: [] }
   const list = { income: 'income', payment: 'payments', adjustment: 'adjustments', budget: 'budget' } as const
-  for (const r of items.results as { kind: keyof typeof list; amount_cents: number; frequency: string | null; category: string | null; start_month: string | null; end_month: string | null }[])
-    inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, start_month: r.start_month, end_month: r.end_month })
+  for (const r of items.results as { kind: keyof typeof list; amount_cents: number; frequency: string | null; category: string | null; payment_type: string | null; start_month: string | null; end_month: string | null }[])
+    inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, payment_type: r.payment_type, start_month: r.start_month, end_month: r.end_month })
   return c.json({
     inputs,
     expenses: (expenses.results as { date: string; description: string; amount_cents: number; enhanced_category: string | null }[])
