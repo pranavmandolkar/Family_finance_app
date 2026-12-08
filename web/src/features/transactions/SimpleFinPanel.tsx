@@ -21,6 +21,7 @@ export function SimpleFinPanel({ onSynced }: { onSynced: () => void }) {
     setBusy(false)
     setTick((t) => t + 1)
     onSynced()
+    window.dispatchEvent(new Event('ff:synced')) // the app-wide status banner re-checks
   }
 
   async function remove(id: string) {
