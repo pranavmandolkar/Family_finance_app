@@ -28,3 +28,14 @@ test('the re-categorized note counts correctly', () => {
   expect(recategorized(1)).toBe(' 1 transaction was re-categorized.')
   expect(recategorized(5)).toBe(' 5 transactions were re-categorized.')
 })
+
+test('previewText says what changes, and names matches an earlier rule already handles', async () => {
+  const { previewText, tooBroad } = await import('./rules')
+  const p = { willChange: 2, alreadyHandled: 1, matched: 3, total: 10, sample: ['SIXT PARIS', 'SIXT NICE'] }
+  expect(previewText(p)).toBe('2 transactions will change (e.g. SIXT PARIS, SIXT NICE). 1 more transaction matches but is already handled by an earlier rule or a manual category.')
+  expect(previewText({ ...p, willChange: 1, alreadyHandled: 0, sample: ['SIXT PARIS'] })).toBe('1 transaction will change (e.g. SIXT PARIS).')
+  expect(previewText({ ...p, willChange: 0, alreadyHandled: 2, sample: [] })).toContain('No transaction will change. 2 more transactions match but are already handled')
+  expect(previewText({ ...p, matched: 0, willChange: 0, alreadyHandled: 0, sample: [] })).toBe('This pattern matches no transactions.')
+  expect(tooBroad({ ...p, matched: 5, total: 10 })).toBe(false) // exactly half is allowed
+  expect(tooBroad({ ...p, matched: 6, total: 10 })).toBe(true)
+})

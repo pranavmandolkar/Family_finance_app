@@ -19,3 +19,16 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 /** "Re-categorized 3 transactions." for the message after a save. */
 export const recategorized = (n: number) => (n ? ` ${n} transaction${n === 1 ? ' was' : 's were'} re-categorized.` : ' No existing transactions changed.')
+
+export type InboxGroup = { pattern: string; count: number; total: number; sample: string[] }
+export type Preview = { willChange: number; alreadyHandled: number; matched: number; total: number; sample: string[] }
+
+/** The one-line effect of saving a rule. Matches an earlier rule already handles are named, since first-match-wins is what surprises people. */
+export function previewText(p: Preview): string {
+  if (!p.matched) return 'This pattern matches no transactions.'
+  const n = (k: number) => `${k} transaction${k === 1 ? '' : 's'}`
+  const head = p.willChange ? `${n(p.willChange)} will change${p.sample.length ? ` (e.g. ${p.sample.slice(0, 3).join(', ')})` : ''}.` : 'No transaction will change.'
+  return p.alreadyHandled ? `${head} ${p.alreadyHandled} more ${p.alreadyHandled === 1 ? 'transaction matches but is' : 'transactions match but are'} already handled by an earlier rule or a manual category.` : head
+}
+/** A pattern that matches over half of everything is probably too short ("A"). Still allowed. */
+export const tooBroad = (p: Preview) => p.total > 0 && p.matched / p.total > 0.5

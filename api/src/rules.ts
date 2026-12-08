@@ -9,12 +9,12 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const orNull = (v: unknown) => text(v) || null
 
 /** Vendor rules come from `rulesDb` (the shared one), manual mappings from this profile's own `db`. */
-export async function loadCategorizer(db: D1Database, rulesDb = db) {
+export async function loadCategorizer(db: D1Database, rulesDb = db, candidate?: Rule) {
   const [rules, maps] = await Promise.all([
     rulesDb.prepare('SELECT pattern, category, subcategory FROM vendor_rules ORDER BY id').all<Rule>(),
     db.prepare('SELECT description, category, subcategory FROM manual_mappings').all<Mapping>(),
   ])
-  return categorizer(rules.results, maps.results)
+  return categorizer(candidate ? [...rules.results, candidate] : rules.results, maps.results) // a new rule is appended last, as POST /api/rules stores it
 }
 
 /** The rule to store, or the message for a 400. A pattern that is not a valid regex would stop every later upload, so it is refused here. */
@@ -28,18 +28,20 @@ function parseRule(b: Record<string, unknown>): Rule | string {
  * Re-run the categorizer over every stored transaction, as the old app did after each saved rule or mapping. Only rows that change are
  * written, in one batch. Returns how many changed.
  */
-export async function recategorize(db: D1Database, rulesDb = db): Promise<number> {
-  const [run, all] = await Promise.all([
-    loadCategorizer(db, rulesDb),
-    db.prepare('SELECT id, description, category, amount_cents, is_return, enhanced_category, sub_category, is_expense FROM transactions').all<{
-      id: string; description: string; category: string | null; amount_cents: number; is_return: number; enhanced_category: string | null; sub_category: string | null; is_expense: number }>(),
-  ])
-  const update = db.prepare('UPDATE transactions SET enhanced_category=?, sub_category=?, is_expense=? WHERE id=?')
-  const stmts = all.results.flatMap((t) => {
+type Stored = { id: string; description: string; category: string | null; amount_cents: number; is_return: number; enhanced_category: string | null; sub_category: string | null; is_expense: number }
+const STORED = 'SELECT id, description, category, amount_cents, is_return, enhanced_category, sub_category, is_expense FROM transactions'
+/** The rows whose stored category, sub-category or expense flag differ from what `run` gives them, with the new values. */
+function changes(run: ReturnType<typeof categorizer>, rows: Stored[]) {
+  return rows.flatMap((t) => {
     const c = run(t.description, t.category)
     const expense = isExpense(t.amount_cents, !!t.is_return, c) ? 1 : 0
-    return c.enhancedCategory === t.enhanced_category && c.subCategory === t.sub_category && expense === t.is_expense ? [] : [update.bind(c.enhancedCategory, c.subCategory, expense, t.id)]
+    return c.enhancedCategory === t.enhanced_category && c.subCategory === t.sub_category && expense === t.is_expense ? [] : [{ t, c, expense }]
   })
+}
+export async function recategorize(db: D1Database, rulesDb = db): Promise<number> {
+  const [run, all] = await Promise.all([loadCategorizer(db, rulesDb), db.prepare(STORED).all<Stored>()])
+  const update = db.prepare('UPDATE transactions SET enhanced_category=?, sub_category=?, is_expense=? WHERE id=?')
+  const stmts = changes(run, all.results).map(({ t, c, expense }) => update.bind(c.enhancedCategory, c.subCategory, expense, t.id))
   if (stmts.length) await db.batch(stmts)
   return stmts.length
 }
@@ -141,16 +143,43 @@ rules.get('/api/rules/test', async (c) => {
   }
 })
 
-// Find Common Patterns: the 10 most common first words among transactions that no rule or mapping gives a category.
-rules.get('/api/rules/uncategorized', async (c) => {
+// The inbox: expenses no rule or mapping categorizes, grouped by the first word of the description (the suggested pattern), biggest total first.
+rules.get('/api/rules/inbox', async (c) => {
   try {
-    const [run, all] = await Promise.all([loadCategorizer(c.env.DB, sharedDb(c.env)), c.env.DB.prepare('SELECT description, category FROM transactions').all<{ description: string; category: string | null }>()])
-    const counts = new Map<string, number>()
+    const [run, all] = await Promise.all([loadCategorizer(c.env.DB, sharedDb(c.env)), c.env.DB.prepare(`${STORED} WHERE is_expense = 1 ORDER BY date DESC, rowid DESC`).all<Stored>()])
+    const groups = new Map<string, { pattern: string; count: number; total: number; sample: string[] }>()
+    let rows = 0
     for (const t of all.results) {
-      const w = run(t.description, t.category).ruleCategory === null ? firstWord(t.description) : undefined
-      if (w) counts.set(w, (counts.get(w) ?? 0) + 1)
+      if (run(t.description, t.category).ruleCategory !== null) continue
+      rows++
+      const w = firstWord(t.description)
+      if (!w) continue
+      const g = groups.get(w.toUpperCase()) ?? groups.set(w.toUpperCase(), { pattern: w.toUpperCase(), count: 0, total: 0, sample: [] }).get(w.toUpperCase())!
+      g.count++; g.total += t.amount_cents / 100
+      if (g.sample.length < 3 && !g.sample.includes(t.description)) g.sample.push(t.description)
     }
-    return c.json([...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 10).map(([vendor, count]) => ({ vendor, count })))
+    return c.json({ rows, groups: [...groups.values()].sort((a, b) => b.total - a.total || (a.pattern < b.pattern ? -1 : 1)).slice(0, 50) })
+  } catch (e) {
+    if (e instanceof RuleError) return c.json({ error: e.message }, 400)
+    throw e
+  }
+})
+
+// { pattern, category, subcategory } -> what saving this rule would do, without saving it. The rule is appended last and the same diff that
+// recategorize() writes is counted, so `willChange` is exactly the number POST /api/rules would report. `alreadyHandled` = matches that stay as they are.
+rules.post('/api/rules/preview', async (c) => {
+  const b = await body(c)
+  const rule = b ? parseRule(b) : 'bad request'
+  if (typeof rule === 'string') return c.json({ error: rule }, 400)
+  try {
+    const [run, all] = await Promise.all([loadCategorizer(c.env.DB, sharedDb(c.env), rule), c.env.DB.prepare(`${STORED} ORDER BY date DESC, rowid DESC`).all<Stored>()])
+    const re = new RegExp(rule.pattern, 'i')
+    const changed = changes(run, all.results), ids = new Set(changed.map((x) => x.t.id))
+    const matched = all.results.filter((t) => re.test(t.description))
+    return c.json({
+      willChange: changed.length, alreadyHandled: matched.filter((t) => !ids.has(t.id)).length, matched: matched.length, total: all.results.length,
+      sample: [...new Set(changed.map((x) => x.t.description))].slice(0, 5),
+    })
   } catch (e) {
     if (e instanceof RuleError) return c.json({ error: e.message }, 400)
     throw e
