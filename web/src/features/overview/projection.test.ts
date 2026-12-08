@@ -17,6 +17,11 @@ const exp = [
 const today = { year: 2026, month: 12, day: 10 }
 
 describe('projection', () => {
+  it('does not scale a bank charge that is the fixed payment itself (rent)', () => {
+    const p = projection(inp, [...exp, { Date: '2026-12-01', Amount: 1000, Enhanced_Category: 'Housing' }], 2026, 12, today)!
+    expect(p.rows.find((r) => r.category === 'Housing')!.projected).toBe(1000) // not 1000 + 1000 * 3.1
+    expect(p.variableProjected).toBeCloseTo(310 * 3.1) // rent is covered by the fixed payment
+  })
   it('extrapolates variable spend at the daily pace and counts fixed once', () => {
     const p = projection(inp, exp, 2026, 12, today)!
     expect(p.variableSoFar).toBe(310)
