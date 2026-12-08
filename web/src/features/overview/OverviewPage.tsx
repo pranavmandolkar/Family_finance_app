@@ -8,6 +8,7 @@ import { Kpi } from '@/components/Kpi'
 import { formatMoney, formatWhole } from '@/lib/money'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { overview, type Expense, type OverviewInputs } from './compute'
+import { projection, type Today } from './projection'
 import { DEMO_MONTH, demo } from './demo'
 
 // Series colours come from the validated palette (every one >= 3:1 on white). Lines also differ by dash pattern.
@@ -20,11 +21,14 @@ const YEARS = [THIS_YEAR - 2, THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1] // same c
 const pct = (n: number) => `${n.toFixed(1)}%`
 const NOW = { year: THIS_YEAR, month: new Date().getMonth() + 1 } // the real app starts on the current month; demo data uses its own
 
-export function OverviewView({ data, source, start }: { data: { inputs: OverviewInputs; expenses: Expense[] }; source: Source; start: { year: number; month: number } }) {
+const localToday = (): Today => { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() } }
+
+export function OverviewView({ data, source, start, today = localToday() }: { data: { inputs: OverviewInputs; expenses: Expense[] }; source: Source; start: { year: number; month: number }; today?: Today }) {
   const [year, setYear] = usePersisted('overview.year', start.year, (y) => YEARS.includes(y)) // a choice survives leaving the page
   const [month, setMonth] = usePersisted('overview.month', start.month, (m) => Number.isInteger(m) && m >= 1 && m <= 12)
   const r = useMemo(() => overview(data.inputs, data.expenses, year, month), [data, year, month])
   const m = r.metrics
+  const proj = useMemo(() => projection(data.inputs, data.expenses, year, month, today), [data, year, month, today.year, today.month, today.day]) // eslint-disable-line react-hooks/exhaustive-deps
   const slices = [
     { name: 'Fixed Expenses', value: r.ratio.fixed, color: C.fixed }, { name: 'Variable Expenses', value: r.ratio.variable, color: C.variable },
     { name: 'Savings', value: r.ratio.savings, color: C.savings },
@@ -57,6 +61,30 @@ export function OverviewView({ data, source, start }: { data: { inputs: Overview
           <Kpi icon={Coins} label="Remaining Income" value={formatMoney(m.remainingIncome)} tone={m.remainingIncome >= 0 ? 'positive' : 'negative'} note={m.remainingIncome >= 0 ? 'Surplus' : 'Shortfall'} />
         </div>
       </section>
+
+      {proj ? (
+        <section aria-labelledby="proj-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <div>
+            <h2 id="proj-h" className="text-xl font-semibold">Where this month will land</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Fixed payments count once; variable spending is extended at the pace so far ({today.day} of {new Date(Date.UTC(year, month, 0)).getUTCDate()} days).</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Kpi icon={ShoppingCart} label="Variable spent so far" value={formatMoney(proj.variableSoFar)} />
+            <Kpi icon={ShoppingCart} label="Projected variable" value={formatMoney(proj.variableProjected)} />
+            <Kpi icon={PiggyBank} label="Projected Remaining Budget" value={formatMoney(proj.remaining)} tone={proj.remaining >= 0 ? 'positive' : 'negative'} note={proj.remaining >= 0 ? 'On track for under budget' : 'On track to go over budget'} />
+          </div>
+          {proj.rows.some((x) => x.over > 0) ? (
+            <table className="w-full text-sm">
+              <caption className="pb-2 text-left font-semibold">Categories projected over budget</caption>
+              <thead><tr className="text-left text-muted-foreground"><th scope="col" className="py-1">Category</th><th scope="col" className="py-1 text-right">Budget</th><th scope="col" className="py-1 text-right">Projected</th><th scope="col" className="py-1 text-right">Over by</th></tr></thead>
+              <tbody>{proj.rows.filter((x) => x.over > 0).map((x) => (
+                <tr key={x.category} className="border-t border-border-soft"><th scope="row" className="py-1.5 text-left font-medium">{x.category}</th><td className="tnum py-1.5 text-right">{formatMoney(x.budget)}</td><td className="tnum py-1.5 text-right">{formatMoney(x.projected)}</td><td className="tnum py-1.5 text-right font-semibold text-negative">{formatMoney(x.over)}</td></tr>
+              ))}</tbody>
+            </table>
+          ) : <p className="text-sm font-semibold text-positive">Every budgeted category is on track.</p>}
+          {proj.rows.some((x) => x.over <= 0) ? <p className="text-sm text-muted-foreground">{proj.rows.filter((x) => x.over <= 0).length} budgeted {proj.rows.filter((x) => x.over <= 0).length === 1 ? 'category' : 'categories'} on track.</p> : null}
+        </section>
+      ) : null}
 
       <section aria-labelledby="monthly-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="monthly-h" className="text-xl font-semibold">Monthly Financial Breakdown</h2>

@@ -10,3 +10,12 @@ test('Overview page renders the golden headline numbers and category table', () 
   for (const text of ['February 2026', '$9,166.67', 'Based on 2 active income sources', '$1,900.00', '$89.04', '-$200.00', '-$1,147.37', 'Over budget', '$6,977.63', 'Surplus', 'Housing', 'Variance = Budget − Expenses'])
     expect(html).toContain(text)
 })
+
+test('the projection card shows for the current month from day 5, and never otherwise', () => {
+  const html = (day: number, month = DEMO_MONTH.month) =>
+    renderToString(<OverviewView data={demo} source="demo" start={DEMO_MONTH} today={{ year: DEMO_MONTH.year, month, day }} />).replaceAll('<!-- -->', '')
+  expect(html(15)).toContain('Where this month will land')
+  expect(html(15)).toContain('Projected variable')
+  expect(html(4)).not.toContain('Where this month will land')
+  expect(html(15, DEMO_MONTH.month + 1)).not.toContain('Where this month will land')
+})
