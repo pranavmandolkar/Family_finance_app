@@ -1,8 +1,8 @@
-import { expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import golden from '../../../../golden/expected.json'
 import { formatMoney } from '@/lib/money'
 import type { Txn } from '@/lib/types'
-import { breakdown, categoryChoices, filterTxns, subcategoryChoices, topMerchants, type Filter } from './compute'
+import { breakdown, categoryChoices, filterTxns, rings, subcategoryChoices, topMerchants, type Filter } from './compute'
 
 // Replays the Python app's recorded output (golden/expected.json) against the TypeScript port. The old app's "now" was 2026-02-20.
 type Op = [string, unknown[], Record<string, unknown>]
@@ -72,4 +72,26 @@ test.each(CASES)('$section matches the golden output', ({ section, rows: all, fi
   const want = bar[1][0] as { Description: string; Amount: number }[]
   expect(merchants.map((x) => x.description)).toEqual(want.map((w) => w.Description))
   merchants.forEach((x, i) => expect(x.amount).toBeCloseTo(want[i].Amount, 6))
+})
+
+describe('rings: the outer ring of the two-ring donut lines up with the inner ring', () => {
+  const t = (cat: string | null, sub: string | null, amount: number) => ({ Date: '2026-10-05', Description: 'x', Amount: amount, Enhanced_Category: cat, Sub_Category: sub })
+  // Dining 100 (biggest sub is Bar), Shopping 80, Travel 60 with 10 of it having no sub-category.
+  const b = breakdown([t('Dining', 'Cafe', 30), t('Dining', 'Bar', 70), t('Shopping', 'Online', 50), t('Shopping', 'Stores', 30), t('Travel', 'Car', 50), t('Travel', null, 10)])
+  const r = rings(b)
+
+  it('puts each category\'s slices together, in the inner ring\'s order (the table order, biggest sub overall, would not)', () => {
+    expect(b.subcategories.map((s) => s.sub)).not.toEqual(r.filter((s) => s.sub !== '(none)').map((s) => s.sub)) // sanity: the plain order differs
+    expect(r.map((s) => s.category)).toEqual(['Dining', 'Dining', 'Shopping', 'Shopping', 'Travel', 'Travel'])
+    expect(b.categories.map((c) => c.category)).toEqual(['Dining', 'Shopping', 'Travel'])
+    expect(r.slice(0, 2).map((s) => s.sub)).toEqual(['Bar', 'Cafe']) // biggest first within the group
+  })
+  it('each group adds up to its category, so the two rings end at the same angle', () => {
+    for (const c of b.categories) expect(r.filter((s) => s.category === c.category).reduce((x, s) => x + s.amount, 0)).toBeCloseTo(c.amount)
+    expect(r.reduce((x, s) => x + s.amount, 0)).toBeCloseTo(b.categories.reduce((x, c) => x + c.amount, 0))
+  })
+  it('a category with rows but no sub-category gets a "(none)" slice for the difference', () => {
+    expect(r.find((s) => s.category === 'Travel' && s.sub === '(none)')!.amount).toBeCloseTo(10)
+    expect(r.filter((s) => s.sub === '(none)')).toHaveLength(1) // and only there
+  })
 })
