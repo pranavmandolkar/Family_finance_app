@@ -1,14 +1,15 @@
 import { useMemo } from 'react'
 import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Banknote, Coins, Home, PiggyBank, Scale, ShoppingCart } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Banknote, Coins, Home, PiggyBank, Scale, ShoppingCart } from 'lucide-react'
 import { Select } from '@/components/fields'
 import { PALETTE } from '@/lib/palette'
-import { usePersisted } from '@/lib/persist'
+import { usePersisted, writePersisted } from '@/lib/persist'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney, formatWhole } from '@/lib/money'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { overview, type Expense, type OverviewInputs } from './compute'
 import { projection, type Today } from './projection'
+import { categoryMoves, unusualTransactions } from './changes'
 import { DEMO_MONTH, demo } from './demo'
 
 // Series colours come from the validated palette (every one >= 3:1 on white). Lines also differ by dash pattern.
@@ -28,6 +29,8 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
   const [month, setMonth] = usePersisted('overview.month', start.month, (m) => Number.isInteger(m) && m >= 1 && m <= 12)
   const r = useMemo(() => overview(data.inputs, data.expenses, year, month), [data, year, month])
   const m = r.metrics
+  const moves = useMemo(() => categoryMoves(data.expenses, today), [data, today.year, today.month, today.day]) // eslint-disable-line react-hooks/exhaustive-deps
+  const unusual = useMemo(() => unusualTransactions(data.expenses, today), [data, today.year, today.month, today.day]) // eslint-disable-line react-hooks/exhaustive-deps
   const proj = useMemo(() => projection(data.inputs, data.expenses, year, month, today), [data, year, month, today.year, today.month, today.day]) // eslint-disable-line react-hooks/exhaustive-deps
   const slices = [
     { name: 'Fixed Expenses', value: r.ratio.fixed, color: C.fixed }, { name: 'Variable Expenses', value: r.ratio.variable, color: C.variable },
@@ -81,8 +84,45 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
                 <tr key={x.category} className="border-t border-border-soft"><th scope="row" className="py-1.5 text-left font-medium">{x.category}</th><td className="tnum py-1.5 text-right">{formatMoney(x.budget)}</td><td className="tnum py-1.5 text-right">{formatMoney(x.projected)}</td><td className="tnum py-1.5 text-right font-semibold text-negative">{formatMoney(x.over)}</td></tr>
               ))}</tbody>
             </table>
-          ) : <p className="text-sm font-semibold text-positive">Every budgeted category is on track.</p>}
+          ) : proj.rows.length ? <p className="text-sm font-semibold text-positive">Every budgeted category is on track.</p> : null}
           {proj.rows.some((x) => x.over <= 0) ? <p className="text-sm text-muted-foreground">{proj.rows.filter((x) => x.over <= 0).length} budgeted {proj.rows.filter((x) => x.over <= 0).length === 1 ? 'category' : 'categories'} on track.</p> : null}
+        </section>
+      ) : null}
+
+      {source === 'live' ? (
+        <section aria-labelledby="chg-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <div>
+            <h2 id="chg-h" className="text-xl font-semibold">What changed</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Last month against your average of the three months before, and recent charges that are large for their vendor.</p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold">Categories that moved</h3>
+              {moves.length ? (
+                <ul className="mt-2 space-y-2 text-sm">
+                  {moves.map((x) => (
+                    <li key={x.category} className="flex items-start gap-2">
+                      {x.delta > 0 ? <ArrowUpRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" /> : <ArrowDownRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-positive" />}
+                      <span><b>{x.category}</b> {x.delta > 0 ? 'up' : 'down'} {formatMoney(Math.abs(x.delta))}{x.pct === null ? ' (new: nothing in the three months before)' : `, ${x.pct > 0 ? '+' : '-'}${Math.abs(x.pct).toFixed(0)}% vs your 3-month average`} <span className="text-muted-foreground">({formatMoney(x.last)} vs {formatMoney(x.avg)})</span></span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-2 text-sm text-muted-foreground">No category moved much.</p>}
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Unusual charges (last 35 days)</h3>
+              {unusual.length ? (
+                <ul className="mt-2 space-y-2 text-sm">
+                  {unusual.map((x, i) => (
+                    <li key={`${x.date}-${i}`}>
+                      <b className="tnum">{formatMoney(x.amount)}</b> {x.description} <span className="text-muted-foreground">on {x.date}, usually {formatMoney(x.typical)}</span>{' '}
+                      <a href="/transactions" className="font-semibold underline" onClick={() => { writePersisted('tx.tab', 'details'); writePersisted('tx.search', x.vendor) }}>See {x.vendor.toLowerCase()} charges</a>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-2 text-sm text-muted-foreground">Nothing unusual.</p>}
+            </div>
+          </div>
         </section>
       ) : null}
 

@@ -19,3 +19,9 @@ test('the projection card shows for the current month from day 5, and never othe
   expect(html(4)).not.toContain('Where this month will land')
   expect(html(15, DEMO_MONTH.month + 1)).not.toContain('Where this month will land')
 })
+
+test('the "What changed" panel shows on live data only', () => {
+  const html = (source: 'live' | 'demo') => renderToString(<OverviewView data={demo} source={source} start={DEMO_MONTH} />)
+  expect(html('live')).toContain('What changed')
+  expect(html('demo')).not.toContain('What changed')
+})

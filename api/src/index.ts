@@ -75,7 +75,7 @@ app.get('/api/net-worth', async (c) => {
 app.get('/api/overview', async (c) => {
   const [items, expenses] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT kind, amount_cents, frequency, category, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
-    c.env.DB.prepare('SELECT date, amount_cents, enhanced_category FROM transactions WHERE is_expense = 1 ORDER BY date, id'),
+    c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category FROM transactions WHERE is_expense = 1 ORDER BY date, id'),
   ])
   const inputs: Record<'income' | 'payments' | 'adjustments' | 'budget', unknown[]> = { income: [], payments: [], adjustments: [], budget: [] }
   const list = { income: 'income', payment: 'payments', adjustment: 'adjustments', budget: 'budget' } as const
@@ -83,8 +83,8 @@ app.get('/api/overview', async (c) => {
     inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, start_month: r.start_month, end_month: r.end_month })
   return c.json({
     inputs,
-    expenses: (expenses.results as { date: string; amount_cents: number; enhanced_category: string | null }[])
-      .map((r) => ({ Date: r.date, Amount: r.amount_cents / 100, Enhanced_Category: r.enhanced_category })),
+    expenses: (expenses.results as { date: string; description: string; amount_cents: number; enhanced_category: string | null }[])
+      .map((r) => ({ Date: r.date, Description: r.description, Amount: r.amount_cents / 100, Enhanced_Category: r.enhanced_category })),
   })
 })
 

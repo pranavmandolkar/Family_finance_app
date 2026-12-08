@@ -33,7 +33,7 @@ test('overview: inputs grouped by kind and the expense rows, in dollars, in one 
   const res = await app.request('/api/overview', {}, env({ DEV_BYPASS_AUTH: '1' }))
   expect(await res.json()).toEqual({
     inputs: { income: [], payments: [{ amount: 1800, frequency: '', category: 'Housing', start_month: null, end_month: '2026-12-31' }], adjustments: [], budget: [] },
-    expenses: [{ Date: '2026-01-02', Amount: 12.34, Enhanced_Category: 'Food' }],
+    expenses: [{ Date: '2026-01-02', Description: 'X', Amount: 12.34, Enhanced_Category: 'Food' }],
   })
 })
 test('token for another Access app (wrong aud): 401', async () => expect((await call(env(), await token({ ...good, aud: 'other' }))).status).toBe(401))
