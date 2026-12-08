@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Segmented } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
-import { api, recategorized, type Mapping, type Rule, type RuleData, type TestResult } from './rules'
+import { api, previewText, recategorized, tooBroad, type InboxGroup, type Mapping, type Preview, type Rule, type RuleData, type TestResult } from './rules'
 
 const SECTIONS = [{ value: 'rules', label: 'Vendor Rules' }, { value: 'manual', label: 'Manual Categories' }, { value: 'test', label: 'Test Categorization' }] as const
 const input = 'mt-1 block min-h-11 w-full rounded-sm border border-input bg-card px-3'
@@ -49,9 +49,79 @@ function AddForm({ id, title, firstLabel, firstHint, listId, options, submit, bu
   )
 }
 
+/** Expenses no rule categorizes, by vendor. Pick one, choose a category, see exactly what the rule would change, then save. */
+function Inbox({ rules, reload, changed }: { rules: Rule[]; reload: () => void; changed: () => void }) {
+  const [inbox, setInbox] = useState<{ rows: number; groups: InboxGroup[] } | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [pick, setPick] = useState<InboxGroup | null>(null)
+  const [pattern, setPattern] = useState(''), [category, setCategory] = useState(''), [sub, setSub] = useState('')
+  const [pv, setPv] = useState<Preview | { error: string } | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(() => { void api<{ rows: number; groups: InboxGroup[] }>('GET', '/api/rules/inbox').then((r) => (r.ok ? (setInbox(r.data), setErr(null)) : setErr(r.error))) }, [])
+  useEffect(load, [load])
+  const categories = [...new Set(rules.map((r) => r.category).filter((c): c is string => !!c))].sort()
+
+  // The preview follows what is typed, after a short pause. A slow answer to an earlier keystroke is dropped.
+  useEffect(() => {
+    if (!pattern.trim() || !category.trim()) { setPv(null); return }
+    let stale = false
+    const t = setTimeout(() => {
+      void api<Preview>('POST', '/api/rules/preview', { pattern: pattern.trim(), category: category.trim(), subcategory: sub.trim() || 'General' }).then((r) => { if (!stale) setPv(r.ok ? r.data : { error: r.error }) })
+    }, 300)
+    return () => { stale = true; clearTimeout(t) }
+  }, [pattern, category, sub])
+
+  function choose(g: InboxGroup) { setPick(g); setPattern(g.pattern); setCategory(''); setSub(''); setPv(null); setMsg(null) }
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    const res = await api<{ recategorized: number }>('POST', '/api/rules', { pattern: pattern.trim(), category: category.trim(), subcategory: sub.trim() || 'General' })
+    setBusy(false)
+    if (!res.ok) return setPv({ error: res.error })
+    setMsg(`Added rule for '${pattern.trim()}'.${recategorized(res.data.recategorized)}`)
+    setPick(null); setPv(null); load(); reload(); changed()
+  }
+  return (
+    <section aria-labelledby="inbox-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
+      <h3 id="inbox-h" className="text-lg font-semibold">Needs a category</h3>
+      <p className="max-w-prose text-sm">Expenses that no rule or manual category covers, grouped by vendor, biggest first. Pick one to make a rule and see what it would change before you save.</p>
+      {err ? <p role="alert" className="text-sm font-semibold text-alert">{err}</p> : null}
+      {msg ? <p role="status" className="text-sm">{msg}</p> : null}
+      {inbox === null ? null : inbox.groups.length ? (
+        <ul className="divide-y divide-border-soft text-sm">
+          {inbox.groups.map((g) => (
+            <li key={g.pattern} className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <span><b>{g.pattern}</b>: {g.count} transaction{g.count === 1 ? '' : 's'}, {formatMoney(g.total)} <span className="text-muted-foreground">({g.sample.join('; ')})</span></span>
+              <button type="button" onClick={() => choose(g)} className={button} aria-label={`Make a rule for ${g.pattern}`}>Make a rule</button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm font-semibold text-positive">Every expense has a category.</p>}
+      {pick ? (
+        <form onSubmit={(e) => void save(e)} className="space-y-3 rounded-xl border border-border-soft p-4" aria-label={`New rule for ${pick.pattern}`}>
+          <div className="grid gap-3 md:grid-cols-3">
+            <label className="block text-sm"><span className="font-semibold">Pattern</span><input required value={pattern} onChange={(e) => setPattern(e.target.value)} className={input} /><span className="text-xs text-muted-foreground">A pattern matched anywhere in the description, ignoring case.</span></label>
+            <label className="block text-sm"><span className="font-semibold">Category</span><input required value={category} onChange={(e) => setCategory(e.target.value)} list="inbox-cats" className={input} /></label>
+            <label className="block text-sm"><span className="font-semibold">Subcategory</span><input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="General" className={input} /></label>
+          </div>
+          <datalist id="inbox-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          <div role="status" aria-live="polite" className="min-h-6 text-sm">
+            {pv === null ? <span className="text-muted-foreground">Enter a category to preview the effect.</span>
+              : 'error' in pv ? <span role="alert" className="font-semibold text-alert">{pv.error}</span>
+              : <><span>{previewText(pv)}</span>{tooBroad(pv) ? <b className="ml-1 text-warning"> This matches {pv.matched} of {pv.total} transactions: is the pattern too short?</b> : null}</>}
+          </div>
+          <div className="flex gap-3">
+            <button type="submit" disabled={busy || pv === null || 'error' in pv} className={primary}>Save rule</button>
+            <button type="button" onClick={() => setPick(null)} className={button}>Cancel</button>
+          </div>
+        </form>
+      ) : null}
+    </section>
+  )
+}
+
 function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; changed: () => void }) {
-  const [vendors, setVendors] = useState<{ vendor: string; count: number }[] | null>(null)
-  const [vErr, setVErr] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
 
   async function remove(r: Rule) {
@@ -60,13 +130,10 @@ function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; 
     setMsg({ ok: `Deleted the rule for '${r.pattern}'.${recategorized(res.data.recategorized)}`, error: null })
     reload(); changed()
   }
-  async function analyze() {
-    const res = await api<{ vendor: string; count: number }[]>('GET', '/api/rules/uncategorized')
-    if (res.ok) { setVendors(res.data); setVErr(null) } else setVErr(res.error)
-  }
   return (
     <div className="space-y-6">
       <p className="max-w-prose text-sm">These rules categorize transactions by a pattern in the description. For example, every transaction containing LYFT can be Transportation &gt; Rideshare. The first rule that has a category (or a subcategory) wins.</p>
+      <Inbox rules={data.rules} reload={reload} changed={changed} />
       {data.rules.length ? (
         <div className="max-h-[28rem] overflow-auto rounded-xl border border-border-soft">
           <table className="w-full text-sm">
@@ -90,17 +157,6 @@ function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; 
           reload(); changed()
           return { ok: `Added rule for '${pattern}'.${recategorized(res.data.recategorized)}` }
         }} />
-      <section aria-labelledby="common-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
-        <h3 id="common-h" className="text-lg font-semibold">Find Common Patterns in Uncategorized Transactions</h3>
-        <button type="button" onClick={() => void analyze()} className={button}>Analyze Transactions for Common Vendors</button>
-        {vErr ? <p role="alert" className="text-sm font-semibold text-alert">{vErr}</p> : null}
-        {vendors === null ? null : vendors.length ? (
-          <>
-            <p className="text-sm">Top {vendors.length} vendors without specific rules:</p>
-            <ul className="list-disc pl-6 text-sm">{vendors.map((v) => <li key={v.vendor}><b>{v.vendor}</b>: {v.count} transaction{v.count === 1 ? '' : 's'}</li>)}</ul>
-          </>
-        ) : <p className="text-sm">All transactions have been categorized!</p>}
-      </section>
     </div>
   )
 }

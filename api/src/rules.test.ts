@@ -104,14 +104,47 @@ test('test categorization says what a description gets and from where', async ()
   expect((await call(env, 'GET', '/api/rules/test?description=%20')).status).toBe(400)
 })
 
-test('common patterns: the first words of what no rule categorizes, most frequent first', async () => {
+test('inbox: expenses no rule or mapping categorizes, grouped by first word, biggest total first; transfers are left out', async () => {
   const env = fresh()
   await seed(env)
-  expect(await (await call(env, 'GET', '/api/rules/uncategorized')).json()).toEqual([
-    { vendor: 'LYFT', count: 2 }, { vendor: 'AUTOPAY', count: 1 }, { vendor: 'COFFEE', count: 1 },
-  ])
+  const inbox = async () => (await call(env, 'GET', '/api/rules/inbox')).json() as Promise<{ rows: number; groups: { pattern: string; count: number; total: number; sample: string[] }[] }>
+  expect(await inbox()).toEqual({ rows: 3, groups: [ // AUTOPAY is a payment (not an expense): not listed
+    { pattern: 'LYFT', count: 2, total: 24, sample: ['LYFT *RIDE 2', 'LYFT *RIDE 1'] }, { pattern: 'COFFEE', count: 1, total: 4.5, sample: ['COFFEE SHOP'] },
+  ] })
   await call(env, 'POST', '/api/rules', { pattern: 'LYFT', category: 'Transportation' })
-  expect(await (await call(env, 'GET', '/api/rules/uncategorized')).json()).toEqual([{ vendor: 'AUTOPAY', count: 1 }, { vendor: 'COFFEE', count: 1 }])
+  expect((await inbox()).groups.map((g) => g.pattern)).toEqual(['COFFEE'])
+  await call(env, 'PUT', '/api/mappings', { description: 'COFFEE SHOP', category: 'Dining', subcategory: '' }) // an exact mapping also takes it out
+  expect(await inbox()).toEqual({ rows: 0, groups: [] })
+})
+
+const preview = async (env: object, body: unknown) => (await call(env, 'POST', '/api/rules/preview', body)).json() as Promise<{ willChange: number; alreadyHandled: number; matched: number; total: number; sample: string[] }>
+
+test('preview: what a rule would change, what an earlier rule already handles, and nothing is saved', async () => {
+  const env = fresh()
+  await seed(env)
+  await call(env, 'POST', '/api/rules', { pattern: 'RIDE 1', category: 'Rideshare' }) // earlier rule: handles LYFT *RIDE 1
+  const before = JSON.stringify([await stored(env), await get(env)])
+  const p = await preview(env, { pattern: 'LYFT', category: 'Transportation', subcategory: 'General' })
+  expect(p).toMatchObject({ willChange: 1, alreadyHandled: 1, matched: 2, total: 4, sample: ['LYFT *RIDE 2'] })
+  expect(JSON.stringify([await stored(env), await get(env)])).toBe(before) // read-only
+  expect(await preview(env, { pattern: 'NOTHING', category: 'X' })).toMatchObject({ willChange: 0, matched: 0, sample: [] })
+})
+
+test('preview equals what saving the rule then changes (several rules, one fixture)', async () => {
+  for (const rule of [{ pattern: 'LYFT', category: 'Transportation' }, { pattern: 'COFFEE', category: 'Payments' }, { pattern: 'SHOP|AUTOPAY', category: 'Food & Dining', subcategory: 'X' }, { pattern: '.', category: 'Everything' }, { pattern: 'ZZZ', category: 'Z' }]) {
+    const env = fresh()
+    await seed(env)
+    const p = await preview(env, rule)
+    const saved = (await (await call(env, 'POST', '/api/rules', rule)).json()) as { recategorized: number }
+    expect(p.willChange, JSON.stringify(rule)).toBe(saved.recategorized)
+  }
+})
+
+test('preview: a bad or blank pattern is refused, and a stored bad rule is reported, not a 500', async () => {
+  const env = fresh()
+  expect((await call(env, 'POST', '/api/rules/preview', { pattern: '(' })).status).toBe(400)
+  expect((await call(env, 'POST', '/api/rules/preview', { pattern: ' ' })).status).toBe(400)
+  expect((await call(env, 'POST', '/api/rules/preview', 'nope')).status).toBe(400)
 })
 
 test('a row is rewritten when only its category, or only its expense flag, is out of date', async () => {
