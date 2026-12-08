@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { bannerFor, type SyncStatus } from './lib/staleBanner'
 import {
   ArrowLeftRight, BarChart3, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, SlidersHorizontal, Wallet,
   type LucideIcon,
@@ -28,6 +29,25 @@ const PAGES: { path: string; label: string; icon: LucideIcon; golden: string; gr
 
 /** Whose data this is, from the login (the API picks the profile), with the sign-out link: Cloudflare Access ends the session at this address.
  *  Both hide when the API is unreachable (demo mode), where there is no login to end. */
+/** One line under the page edge when bank sync is failing, needs a re-login at the bridge, or is a day old. Silent in demo mode and when not linked. */
+function StaleBanner() {
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    const check = () => fetch('/api/simplefin/status', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : null))
+      .then((s: { linked: boolean; status: SyncStatus | null } | null) => setMsg(s ? bannerFor(s.linked, s.status, Date.now()) : null)).catch(() => {})
+    check()
+    window.addEventListener('ff:synced', check)
+    return () => window.removeEventListener('ff:synced', check)
+  }, [])
+  return msg ? (
+    <p role="status" className="mb-4 flex flex-wrap items-center gap-x-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-2 text-sm text-charcoal">
+      <b className="text-warning">Heads up:</b> {msg}
+      <Link to="/transactions?tab=upload" className="font-semibold underline">Open bank sync</Link>
+    </p>
+  ) : null
+}
+
 const IDLE_MS = 15 * 60_000
 function ProfileName() {
   const [me, setMe] = useState<{ profile: string | null; email: string | null } | null>(null)
@@ -110,6 +130,7 @@ export default function App() {
           </div>
         </nav>
         <main id="main" className="mx-auto w-full max-w-[1280px] p-5 md:p-10">
+          <StaleBanner />
           <Suspense fallback={<p role="status">Loading…</p>}>
           <Routes>
             {PAGES.map(({ path, label, golden }) => (
