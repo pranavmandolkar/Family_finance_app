@@ -2,11 +2,12 @@ import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recha
 import { DateField, Segmented, Select } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatMoney } from '@/lib/money'
+import { insideLabel, outsideLabel } from '@/components/pieLabels'
 import { Crown, Receipt, Wallet } from 'lucide-react'
 import { RankBars } from '@/components/RankBars'
 import { cycleColors } from '@/lib/palette'
 import { usePersisted } from '@/lib/persist'
-import { addDays, breakdown, filterTxns, subcategoryChoices, topMerchants, type Filter, type Period } from './compute'
+import { addDays, breakdown, filterTxns, rings, subcategoryChoices, topMerchants, type Filter, type Period } from './compute'
 import { DEMO_TODAY, demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import type { Txn } from '@/lib/types'
@@ -42,6 +43,7 @@ export function CategoryView({ data, source, today }: { data: Txn[]; source: Sou
   const filter: Filter = kind === 'preset' ? { kind, period } : kind === 'custom' ? { kind, start, end } : { kind, year, month }
   const { rows, description } = filterTxns(data, filter, today) // cheap; React Compiler memoizes
   const b = breakdown(rows)
+  const ring = rings(b) // outer ring of the two-ring donut: grouped under their category
 
   const category = b.categories.some((c) => c.category === catPick) ? catPick! : b.categories[0]?.category // default: the biggest category
   const subs = category ? subcategoryChoices(rows, category) : []
@@ -85,19 +87,19 @@ export function CategoryView({ data, source, today }: { data: Txn[]; source: Sou
             <h2 id="dist-h" className="text-xl font-semibold">{view === 'cat' ? 'Expense Distribution by Category' : 'Expense Distribution by Category and Subcategory'} ({description})</h2>
             <div className="grid items-start gap-6 md:grid-cols-[3fr_2fr]">
               <div role="img" aria-label={`Donut chart of expenses by ${view === 'cat' ? 'category' : 'category and subcategory'} for ${description}. The table beside it lists every value.`} className="relative h-80">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center pb-8"><div className="text-center"><p className="text-xs font-medium text-muted-foreground">Total</p><p className="tnum text-xl font-bold">{formatMoney(b.total)}</p></div></div>
+                {view === 'cat' ? <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center pb-8"><div className="text-center"><p className="text-xs font-medium text-muted-foreground">Total</p><p className="tnum text-xl font-bold">{formatMoney(b.total)}</p></div></div> : null}
                 <ResponsiveContainer>
                   <PieChart>
                     {view === 'cat' ? (
-                      <Pie data={b.categories} dataKey="amount" nameKey="category" innerRadius="55%" outerRadius="88%" stroke="var(--color-card)" isAnimationActive={false}>
+                      <Pie data={b.categories} dataKey="amount" nameKey="category" innerRadius="48%" outerRadius="74%" stroke="var(--color-card)" label={outsideLabel} isAnimationActive={false}>
                         {b.categories.map((c) => <Cell key={c.category} fill={COLORS[c.category]} />)}
                       </Pie>
                     ) : (<>
-                      <Pie data={b.categories} dataKey="amount" nameKey="category" innerRadius="25%" outerRadius="55%" stroke="var(--color-card)" isAnimationActive={false}>
+                      <Pie data={b.categories} dataKey="amount" nameKey="category" innerRadius="22%" outerRadius="52%" stroke="var(--color-card)" label={insideLabel} labelLine={false} isAnimationActive={false}>
                         {b.categories.map((c) => <Cell key={c.category} fill={COLORS[c.category]} />)}
                       </Pie>
-                      <Pie data={b.subcategories.map((s) => ({ ...s, name: `${s.category} > ${s.sub}` }))} dataKey="amount" nameKey="name" innerRadius="60%" outerRadius="85%" stroke="var(--color-card)" isAnimationActive={false}>
-                        {b.subcategories.map((s) => <Cell key={`${s.category}>${s.sub}`} fill={COLORS[s.category]} fillOpacity={0.65} />)}
+                      <Pie data={ring.map((s) => ({ ...s, name: `${s.category} > ${s.sub}` }))} dataKey="amount" nameKey="name" innerRadius="56%" outerRadius="74%" stroke="var(--color-card)" label={outsideLabel} isAnimationActive={false}>
+                        {ring.map((s) => <Cell key={`${s.category}>${s.sub}`} fill={COLORS[s.category]} fillOpacity={0.65} />)}
                       </Pie>
                     </>)}
                     <Tooltip formatter={money} />{view === 'cat' ? <Legend /> : null}

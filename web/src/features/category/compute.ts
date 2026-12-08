@@ -52,6 +52,19 @@ export function breakdown(rows: Txn[]) {
   }
 }
 
+/**
+ * The outer ring of the two-ring donut: subcategories grouped under their category, categories in the inner ring's order, each group biggest first.
+ * (The table keeps the app's own order, biggest subcategory first overall; as ring slices that order would not sit under their parent.)
+ * Rows with a category but no subcategory become a "(none)" slice, so each group adds up to its parent and the rings end together.
+ */
+export function rings(b: ReturnType<typeof breakdown>): SubRow[] {
+  return b.categories.flatMap((c) => {
+    const subs = b.subcategories.filter((s) => s.category === c.category).sort((x, y) => y.amount - x.amount || cmp(x.sub, y.sub))
+    const rest = c.amount - subs.reduce((t, s) => t + s.amount, 0)
+    return rest > 0.004 ? [...subs, { category: c.category, sub: '(none)', amount: rest, pct: 0 }] : subs // pct is for the table; the chart reads only amounts
+  })
+}
+
 /** Distinct categories in order of first appearance. The old app's default pick was the first of these (so it depended on row order). */
 export const categoryChoices = (rows: Txn[]) => [...new Set(rows.map((r) => r.Enhanced_Category).filter((c): c is string => c != null))]
 /** Distinct subcategories of one category, first-appearance order; null = rows with none. The subcategory picker only shows when there are 2+. */

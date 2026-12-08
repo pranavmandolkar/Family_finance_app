@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Landmark, PiggyBank, TrendingUp } from 'lucide-react'
+import { outsideLabel } from '@/components/pieLabels'
 import { Segmented } from '@/components/fields'
 import { Kpi } from '@/components/Kpi'
 import { formatWhole } from '@/lib/money'
@@ -70,7 +71,7 @@ export function NetWorthView({ data, source, title = true }: { data: { accounts:
           <div role="img" aria-label={`Donut chart of the latest balance ${DIMS.find((d) => d.value === dim)!.label.toLowerCase()}. The table beside it lists every value.`} className="h-72">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={slices.filter((s) => s.balance > 0)} dataKey="balance" nameKey="name" innerRadius="60%" outerRadius="88%" isAnimationActive={false}>
+                <Pie data={slices.filter((s) => s.balance > 0)} dataKey="balance" nameKey="name" innerRadius="52%" outerRadius="74%" label={outsideLabel} isAnimationActive={false}>
                   {slices.filter((s) => s.balance > 0).map((s) => <Cell key={s.name} fill={colors[s.name]} />)}
                 </Pie>
                 <Tooltip formatter={(v) => formatWhole(Number(v))} />

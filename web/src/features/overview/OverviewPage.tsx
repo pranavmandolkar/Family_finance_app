@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowDownRight, ArrowUpRight, Banknote, Coins, Home, PiggyBank, Scale, ShoppingCart } from 'lucide-react'
 import { Select } from '@/components/fields'
+import { outsideLabel } from '@/components/pieLabels'
 import { PALETTE } from '@/lib/palette'
 import { usePersisted, writePersisted } from '@/lib/persist'
 import { Kpi } from '@/components/Kpi'
@@ -161,10 +162,10 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
           <div role="img" aria-label={`Donut chart: how income for ${r.label} splits into fixed expenses, variable expenses and savings. The table beside it lists the percentages.`} className="h-72">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={slices.filter((s) => s.value > 0)} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" isAnimationActive={false}>
+                <Pie data={slices.filter((s) => s.value > 0)} dataKey="value" nameKey="name" innerRadius="48%" outerRadius="74%" label={outsideLabel} isAnimationActive={false}>
                   {slices.filter((s) => s.value > 0).map((s) => <Cell key={s.name} fill={s.color} />)}
                 </Pie>
-                <Tooltip formatter={(v) => pct(Number(v))} /><Legend />
+                <Tooltip formatter={(v) => `${formatMoney((Number(v) / 100) * m.income)} (${pct(Number(v))})`} /><Legend />
               </PieChart>
             </ResponsiveContainer>
           </div>
