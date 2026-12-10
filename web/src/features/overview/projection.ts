@@ -32,9 +32,15 @@ export function projection(inp: OverviewInputs, expenses: Expense[], year: numbe
   const fixed = activeSum(inp.payments.filter((p) => p.category !== 'Savings'), ref, monthlyPayment)
   const budget = activeSum(inp.budget, ref, monthlyPayment)
   const oneTime = activeSum(inp.adjustments, ref, monthlyPayment)
-  const variableProjected = variableSoFar * scale
+  // A fixed payment (rent) usually also shows up as a bank charge in the same category: that charge IS the payment, so only spend beyond it is extrapolated.
+  // A budget line marked Fixed (rent, car loan) is billed once a month: its charges are not a daily pace, so they are not extrapolated either.
+  const once = new Set(inp.budget.filter((b) => b.payment_type === 'Fixed' && isActive(b, ref)).map((b) => b.category))
+  const sc = (c: string) => (once.has(c) ? 1 : scale)
+  const covered = [...fixedBy].reduce((t, [c, f]) => t + Math.min(so.get(c) ?? 0, f), 0)
+  const lump = [...so].reduce((t, [c, v]) => t + (once.has(c) ? v - Math.min(v, fixedBy.get(c) ?? 0) : 0), 0)
+  const variableProjected = (variableSoFar - covered - lump) * scale + lump
   const rows = [...budgetBy].map(([category, b]): ProjectionRow => {
-    const projected = (fixedBy.get(category) ?? 0) + (so.get(category) ?? 0) * scale
+    const projected = (fixedBy.get(category) ?? 0) + Math.max(0, (so.get(category) ?? 0) - (fixedBy.get(category) ?? 0)) * sc(category)
     return { category, budget: b, projected, over: projected - b }
   }).sort((a, b) => b.over - a.over || (a.category < b.category ? -1 : 1))
   return { variableSoFar, variableProjected, fixed, budget, remaining: budget - fixed - variableProjected + oneTime, rows }

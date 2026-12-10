@@ -5,7 +5,7 @@ export type { Expense }
 // Port of the Streamlit "Financial Overview" tab (Expense_app.py, `with tab2`) and the income/payment helpers it uses.
 // Verified against golden/expected.json by compute.test.ts. Quirks kept on purpose are marked "(app quirk)".
 
-export type Recurring = { amount: number; frequency: string; start_month: string | null; end_month: string | null; category?: string | null }
+export type Recurring = { amount: number; frequency: string; start_month: string | null; end_month: string | null; category?: string | null; payment_type?: string | null }
 export type OverviewInputs = { income: Recurring[]; payments: Recurring[]; adjustments: Recurring[]; budget: Recurring[] }
 
 export const monthlyIncome = (amount: number, frequency: string): number =>
