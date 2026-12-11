@@ -12,7 +12,7 @@ const card = 'space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card
 type Act = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, done: string) => Promise<boolean>
 
 /** A destructive button that asks first, naming what will go. */
-function Danger({ label, ask, onConfirm, busy }: { label: string; ask: ReactNode; onConfirm: () => void; busy: boolean }) {
+export function Danger({ label, ask, onConfirm, busy }: { label: string; ask: ReactNode; onConfirm: () => void; busy: boolean }) {
   const [armed, setArmed] = useState(false)
   if (!armed) return <button type="button" onClick={() => setArmed(true)} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-alert hover:bg-alert/10">{label}…</button>
   return (

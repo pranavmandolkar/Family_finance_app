@@ -11,6 +11,7 @@ import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { usePersisted } from '@/lib/persist'
 import { ManagePanel } from './ManagePanel'
+import { DuplicateWarning } from './DuplicateWarning'
 
 type Dim = 'bank' | 'type' | 'owner'
 const DIMS: { value: Dim; label: string }[] = [
@@ -165,6 +166,7 @@ export default function NetWorthPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Net Worth</h1>
       <Segmented legend="Net Worth section" value={tab} options={[{ value: 'overview', label: 'Net Worth' }, { value: 'manage', label: 'Manage Accounts' }]} onChange={setTab} />
+      <DuplicateWarning version={version} onFixed={() => setVersion((v) => v + 1)} />
       {tab === 'overview'
         ? <Live path={`/api/net-worth?v=${version}`} demo={demo}>{(d, s) => <NetWorthView data={d} source={s} title={false} />}</Live>
         : <ManagePanel onChanged={() => setVersion((v) => v + 1)} />}
