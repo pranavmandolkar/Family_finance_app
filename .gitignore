@@ -17,3 +17,6 @@ env/
 /Budget_101/.streamlit/
 
 */__pycache__/*
+
+# Real financial data for parity runs: never commit
+/golden/real/

@@ -1,0 +1,20 @@
+{
+  "name": "family-finance",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    // DB is the primary database: the first household's data, the profiles/members tables and the shared vendor rules. Each other household gets its own (scripts/new-profile.mjs).
+    { "binding": "DB", "database_name": "family-finance", "database_id": "21252170-cff4-4dc6-bb95-64fca5887a30", "migrations_dir": "migrations" },
+    // new-profile.mjs adds bindings above this line
+  ],
+  // The Worker also serves the built web app (web/dist), so the page and /api share one origin and one Access app. Anything that is not
+  // /api goes to the files, and a path with no file (a page the router owns, like /transactions) gets index.html.
+  "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // Every 6 hours. SimpleFIN Bridge allows about 24 requests a day, so this stays well inside it.
+  "triggers": { "crons": ["0 */6 * * *"] },
+  "vars": {
+    // Cloudflare Zero Trust > Settings > Custom Pages shows the team domain; the Access app page shows the AUD tag.
+    "ACCESS_TEAM_DOMAIN": "red-moon-5b18.cloudflareaccess.com",
+    "ACCESS_AUD": "8a41d93ae28c227f5223284e3c14a2cff985d6432af24768c453e98dbafdb032"
+  }
+}
