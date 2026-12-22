@@ -1,6 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import type { Data } from './client'
+import { RuleList } from './DepositRules'
 import { InputsView } from './InputsPage'
 
 const data: Data = {
@@ -17,4 +18,10 @@ test('Inputs page lists every section, the rows, and the category manager', () =
     'Rent', '$1,800.50', 'Mortgage', '2026-12-31', 'Edit Rent', 'Delete Rent', 'Mortgage, Pets', 'Add Income Source', 'Add One Time Adjustment'])
     expect(html).toContain(text)
   expect(html).toContain('None yet.') // empty sections say so
+})
+
+test('a deposit rule shows its account, its latest deposit and what is wrong with it', () => {
+  const html = renderToString(<RuleList onDelete={() => {}} accounts={[{ id: 'A', name: 'Checking', org: 'Bank', custom_bank: '', net_worth: true, transactions: false, stale: false }]}
+    rules={[{ id: 1, person: 'Pat', simplefin_account_id: 'A', pattern: 'ACME', shift_days: 2, problem: 'A paycheck was expected', deposits: [{ date: '2026-11-30', description: 'ACME PAYROLL', amount: 2000 }] }]} />).replaceAll('<!-- -->', '')
+  for (const text of ['Pat', 'ACME', 'in Checking, 2 days before payday', 'latest $2,000.00 on 2026-11-30', 'A paycheck was expected']) expect(html).toContain(text)
 })

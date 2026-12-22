@@ -5,8 +5,8 @@ export type { Expense }
 // Port of the Streamlit "Financial Overview" tab (Expense_app.py, `with tab2`) and the income/payment helpers it uses.
 // Verified against golden/expected.json by compute.test.ts. Quirks kept on purpose are marked "(app quirk)".
 
-export type Recurring = { amount: number; frequency: string; start_month: string | null; end_month: string | null; category?: string | null; payment_type?: string | null }
-export type OverviewInputs = { income: Recurring[]; payments: Recurring[]; adjustments: Recurring[]; budget: Recurring[] }
+export type Recurring = { amount: number; frequency: string; start_month: string | null; end_month: string | null; category?: string | null; payment_type?: string | null; person?: string | null }
+export type OverviewInputs = { income: Recurring[]; payments: Recurring[]; adjustments: Recurring[]; budget: Recurring[]; actual_income?: { person: string; month: string; amount: number }[] }
 
 export const monthlyIncome = (amount: number, frequency: string): number =>
   frequency === 'Bi-weekly' ? (amount * 26) / 12 : frequency === 'Weekly' ? (amount * 52) / 12 : frequency === 'Yearly' ? amount / 12 : amount // no Quarterly: counts as monthly (app quirk)
@@ -20,6 +20,13 @@ const day = (s: string | null | undefined) => (s ? s.slice(0, 10) : null) // 'YY
 export const isActive = (r: Recurring, ref: string) => (!r.start_month || day(r.start_month)! <= ref) && (!r.end_month || day(r.end_month)! >= ref)
 export const activeSum = (items: Recurring[], ref: string, perMonth: (amount: number, frequency: string) => number) =>
   items.filter((r) => isActive(r, ref)).reduce((s, r) => s + perMonth(r.amount, r.frequency), 0)
+
+/** A month's income. A person with real deposits for the month (the API sends completed, gap-free months only) counts those instead of their manual entries. */
+export function incomeFor(inp: OverviewInputs, ref: string) {
+  const actual = (inp.actual_income ?? []).filter((a) => a.month === ref.slice(0, 7))
+  const manual = inp.income.filter((r) => isActive(r, ref) && !actual.some((a) => a.person === r.person))
+  return { total: activeSum(manual, ref, monthlyIncome) + actual.reduce((s, a) => s + a.amount, 0), fromDeposits: actual.map((a) => a.person), manual: manual.length }
+}
 
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
 const MONTH_SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -40,7 +47,7 @@ export function overview(inp: OverviewInputs, expenses: Expense[], year: number,
 
   const sel = bounds(year, month - 1)
   const label = `${MONTH.format(sel.d)} ${year}`
-  const income = activeSum(inp.income, sel.from, monthlyIncome)
+  const { total: income, fromDeposits, manual } = incomeFor(inp, sel.from)
   const fixed = activeSum(fixedItems, sel.from, monthlyPayment)
   const oneTime = activeSum(inp.adjustments, sel.from, monthlyPayment) // a "Yearly" adjustment is divided by 12 (app quirk)
   const budget = activeSum(inp.budget, sel.from, monthlyPayment)
@@ -50,7 +57,7 @@ export function overview(inp: OverviewInputs, expenses: Expense[], year: number,
 
   const months = Array.from({ length: 12 }, (_, i) => {
     const m = bounds(year, month - 1 - 11 + i)
-    const inc = activeSum(inp.income, m.from, monthlyIncome)
+    const inc = incomeFor(inp, m.from).total
     const fix = activeSum(fixedItems, m.from, monthlyPayment)
     const adj = activeSum(inp.adjustments, m.from, monthlyPayment)
     const variableM = expenses.length ? spent(m.from, m.to) : 0
@@ -80,7 +87,7 @@ export function overview(inp: OverviewInputs, expenses: Expense[], year: number,
   return {
     label,
     metrics: {
-      income, activeSources: inp.income.filter((r) => isActive(r, sel.from)).length, fixed, variable,
+      income, activeSources: manual, fromDeposits, fixed, variable,
       oneTime: inp.adjustments.length ? oneTime : null, // the metric is hidden when no adjustments exist at all
       remainingBudget, remainingIncome,
     },

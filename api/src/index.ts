@@ -3,6 +3,7 @@ import { verifyWithJwks } from 'hono/jwt'
 import type { Env } from './env'
 import { accounts } from './accounts'
 import { banks } from './banks'
+import { actualIncome, income, loadIncome } from './income'
 import { inputs } from './inputs'
 import { networth } from './networth'
 import { profile } from './profiles'
@@ -73,22 +74,24 @@ app.get('/api/net-worth', async (c) => {
 
 // Everything the Overview needs in one response, so the page can never show live inputs next to demo expenses.
 app.get('/api/overview', async (c) => {
+  const inc = await loadIncome(c.env.DB)
   const [items, expenses] = await c.env.DB.batch([
-    c.env.DB.prepare('SELECT kind, amount_cents, frequency, category, payment_type, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
+    c.env.DB.prepare('SELECT kind, person, amount_cents, frequency, category, payment_type, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
     c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category FROM transactions WHERE is_expense = 1 ORDER BY date, id'),
   ])
   const inputs: Record<'income' | 'payments' | 'adjustments' | 'budget', unknown[]> = { income: [], payments: [], adjustments: [], budget: [] }
   const list = { income: 'income', payment: 'payments', adjustment: 'adjustments', budget: 'budget' } as const
-  for (const r of items.results as { kind: keyof typeof list; amount_cents: number; frequency: string | null; category: string | null; payment_type: string | null; start_month: string | null; end_month: string | null }[])
-    inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, payment_type: r.payment_type, start_month: r.start_month, end_month: r.end_month })
+  for (const r of items.results as { kind: keyof typeof list; person: string | null; amount_cents: number; frequency: string | null; category: string | null; payment_type: string | null; start_month: string | null; end_month: string | null }[])
+    inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, payment_type: r.payment_type, start_month: r.start_month, end_month: r.end_month, ...(r.kind === 'income' ? { person: r.person } : {}) })
   return c.json({
-    inputs,
+    inputs: { ...inputs, actual_income: actualIncome(inc.rules, inc.deposits, inc.persons, new Date().toISOString().slice(0, 10)) },
     expenses: (expenses.results as { date: string; description: string; amount_cents: number; enhanced_category: string | null }[])
       .map((r) => ({ Date: r.date, Description: r.description, Amount: r.amount_cents / 100, Enhanced_Category: r.enhanced_category })),
   })
 })
 
 app.route('/', inputs)
+app.route('/', income)
 app.route('/', transactions)
 app.route('/', rules)
 app.route('/', upload)

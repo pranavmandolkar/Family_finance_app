@@ -75,3 +75,12 @@ test('active income/payments by reference date match the old app', () => {
   for (const [d, v] of Object.entries(G.income_active_by_date as Record<string, number>)) expect(activeSum(items, d, monthlyIncome)).toBeCloseTo(v, 6)
   for (const [d, v] of Object.entries(G.payments_active_by_date as Record<string, number>)) expect(activeSum(items, d, monthlyPayment)).toBeCloseTo(v, 6)
 })
+
+test('real deposits replace that person\'s manual income for that month only', () => {
+  const manual = (person: string, amount: number): Recurring => ({ person, amount, frequency: 'Monthly', start_month: null, end_month: null })
+  const inp: OverviewInputs = { income: [manual('Pat', 1000), manual('Pat', 50), manual('Sam', 300)], payments: [], adjustments: [], budget: [], actual_income: [{ person: 'Pat', month: '2026-11', amount: 1234.56 }] }
+  const nov = overview(inp, [], 2026, 11), dec = overview(inp, [], 2026, 12)
+  expect(nov.metrics).toMatchObject({ income: 1534.56, fromDeposits: ['Pat'], activeSources: 1 })
+  expect(dec.metrics).toMatchObject({ income: 1350, fromDeposits: [], activeSources: 3 })
+  expect(dec.months.slice(-2).map((m) => m.income)).toEqual([1534.56, 1350])
+})

@@ -32,7 +32,7 @@ test('valid Access token: rows come back in the web screens shape, in dollars', 
 test('overview: inputs grouped by kind and the expense rows, in dollars, in one response', async () => {
   const res = await app.request('/api/overview', {}, env({ DEV_BYPASS_AUTH: '1' }))
   expect(await res.json()).toEqual({
-    inputs: { income: [], payments: [{ amount: 1800, frequency: '', category: 'Housing', start_month: null, end_month: '2026-12-31' }], adjustments: [], budget: [] },
+    inputs: { income: [], payments: [{ amount: 1800, frequency: '', category: 'Housing', start_month: null, end_month: '2026-12-31' }], adjustments: [], budget: [], actual_income: [] },
     expenses: [{ Date: '2026-01-02', Description: 'X', Amount: 12.34, Enhanced_Category: 'Food' }],
   })
 })

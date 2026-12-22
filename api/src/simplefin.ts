@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { Env } from './env'
 import type { Batch } from './importer/merge'
+import { loadIncome, matchDeposits, problem, storeDeposits } from './income'
 import { storeBatch } from './upload'
 
 // Port of run_simplefin_sync (Expense_app.py) and simplefin_client.py. The access URL is a bank-grade secret, so it lives in a Worker secret
@@ -10,8 +11,8 @@ import { storeBatch } from './upload'
 const LOOKBACK_DAYS = 40 // the bridge's own default window is short; dedup makes re-fetching harmless (see the old app's note)
 export class SimpleFINError extends Error {}
 
-type SfTx = { id?: string; posted?: number; description?: string; amount?: string | number }
-type SfAccount = { id?: string; name?: string; org?: { name?: string }; balance?: string | number; transactions?: SfTx[]; errors?: string[] }
+type SfTx = { id?: string; posted?: number; description?: string; amount?: string | number; pending?: boolean }
+export type SfAccount = { id?: string; name?: string; org?: { name?: string }; balance?: string | number; transactions?: SfTx[]; errors?: string[] }
 type Payload = { accounts?: SfAccount[]; errors?: string[] }
 type Routing = { name: string; org: string; custom_bank: string; net_worth: boolean; transactions: boolean; last_seen: string }
 export type Status = { at: string; ok: boolean; error?: string; accounts?: number; added?: number; replaced?: number; warnings?: string[] }
@@ -20,7 +21,7 @@ export type Status = { at: string; ok: boolean; error?: string; accounts?: numbe
 const safe = (v: unknown) => { const s = String(v ?? ''); return '=+-@'.includes(s[0] ?? 'x') ? `'${s}` : s }
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase()
 
-export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof fetch = fetch): Promise<Payload> {
+export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof fetch = fetch, days = LOOKBACK_DAYS): Promise<Payload> {
   let u: URL
   try { u = new URL(accessUrl) } catch { throw new SimpleFINError('The stored SimpleFIN access URL is not a valid URL.') }
   if (!u.username || !u.password) throw new SimpleFINError('The stored SimpleFIN access URL is missing credentials.')
@@ -28,7 +29,7 @@ export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof
   const where = `${u.origin}${u.pathname.replace(/\/$/, '')}/accounts` // no credentials: safe in messages
   let res: Response
   try {
-    res = await fetchFn(`${where}?start-date=${Math.floor(now.getTime() / 1000) - LOOKBACK_DAYS * 86400}`, { headers: { Authorization: `Basic ${auth}` } })
+    res = await fetchFn(`${where}?start-date=${Math.floor(now.getTime() / 1000) - days * 86400}`, { headers: { Authorization: `Basic ${auth}` } })
   } catch { throw new SimpleFINError(`Could not reach the SimpleFIN bridge at ${u.origin}.`) }
   if (!res.ok) throw new SimpleFINError(`SimpleFIN returned an error (HTTP ${res.status}) from ${u.origin}.`)
   try { return (await res.json()) as Payload } catch { throw new SimpleFINError('The SimpleFIN response was not valid JSON.') }
@@ -71,7 +72,8 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
   for (const [id, old] of Object.entries(reconnected(accounts, settings))) {
     settings[id] = settings[old]!; delete settings[old]
     if (known.has(old)) { known.set(id, known.get(old)!); known.delete(old) }
-    stmts.push(db.prepare('UPDATE accounts SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old))
+    stmts.push(db.prepare('UPDATE accounts SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old),
+      db.prepare('UPDATE income_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old))
   }
 
   const batches = new Map<string, Batch[]>() // by bank: a merge only dedups against its own bank
@@ -113,6 +115,15 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
   let added = 0, replaced = 0
   const from = since === '9999-12-31' ? '' : new Date(Date.parse(`${since}T00:00:00Z`) - 7 * 86400_000).toISOString().slice(0, 10)
   for (const [bank, rows] of batches) { const r = await storeBatch(db, rows, bank, from); added += r.added; replaced += r.replaced }
+
+  // Paychecks, whatever the account's Transactions switch says. After the batch above, so a rule already follows an account that came back under a new id.
+  const { rules } = await loadIncome(db)
+  if (rules.length) {
+    const found = storeDeposits(db, matchDeposits(rules, accounts))
+    if (found.length) await db.batch(found)
+    const inc = await loadIncome(db)
+    for (const r of rules) { const p = problem(r, inc.deposits, inc.persons, now.toISOString().slice(0, 10)); if (p) warnings.unshift(`Income "${r.pattern}" (${r.person}): ${p}`) } // first: the banner shows only one
+  }
   return { at: now.toISOString(), ok: true, accounts: accounts.length, added, replaced, ...(warnings.length ? { warnings } : {}) }
 }
 

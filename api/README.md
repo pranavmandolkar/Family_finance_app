@@ -58,6 +58,11 @@ The access URL is a bank-grade secret: it goes in a Worker secret, never in D1, 
 Transactions tab > Upload shows the last result and has Sync now. A failed run is stored there and also fails in the Cloudflare dashboard.
 Per-account routing (Net Worth, Transactions, bank label) is on the same panel, "Where each account shows up". Turning something off deletes that data at once; the settings are `settings.simplefin_accounts`.
 
+## Income from bank deposits (Inputs & Budget page)
+A rule names a person, a synced account and a piece of the deposit's description. Matching paychecks go to `income_deposits`, never to `transactions`, so leave the checking account's Transactions switch off. Adding a rule reads 89 days back; the sync then keeps it current.
+The Overview uses real deposits for a completed month, per person, only when none looks missing; the current month and every other month use the manual entry, so keep those entries. A late paycheck shows in the sync banner. Changing jobs: delete the rule (its months go back to the manual entry) and add the new one.
+Deploy order: apply migrations (`0007`) to every profile's database before `npm run deploy`, or the Overview fails with "no such table".
+
 ## Net Worth (Net Worth page > Manage Accounts)
 Add, edit and delete accounts, enter monthly balances (a loan or card you owe can be negative), merge two duplicate accounts, and manage the Bank / Account type / Owner choices. Merging also reconciles the two banks' transactions (and remembers the rename), all in one batch.
 Left out on purpose: the old app's free-text **Account Number** (display only, and sensitive). Say so if you want it back.

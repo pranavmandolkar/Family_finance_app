@@ -57,7 +57,7 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
       <section aria-labelledby="kpi-h" className="space-y-4">
         <h2 id="kpi-h" className="text-xl font-semibold tracking-tight">{r.label}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Kpi icon={Banknote} label="Monthly Income" value={formatMoney(m.income)} caption={`Based on ${m.activeSources} active income sources`} />
+          <Kpi icon={Banknote} label="Monthly Income" value={formatMoney(m.income)} caption={m.fromDeposits.length ? `Bank deposits: ${m.fromDeposits.join(', ')}${m.activeSources ? `; plus ${m.activeSources} manual` : ''}` : `Based on ${m.activeSources} active income sources`} />
           <Kpi icon={Home} label="Fixed Expenses" value={formatMoney(m.fixed)} />
           <Kpi icon={ShoppingCart} label="Variable Expenses" value={formatMoney(m.variable)} />
           {m.oneTime !== null ? <Kpi icon={Scale} label="One time adjustments" value={formatMoney(m.oneTime)} /> : null}
