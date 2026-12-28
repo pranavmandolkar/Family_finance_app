@@ -12,6 +12,7 @@ import { Live, SourceNote, type Source } from '@/lib/api'
 import { usePersisted } from '@/lib/persist'
 import { ManagePanel } from './ManagePanel'
 import { DuplicateWarning } from './DuplicateWarning'
+import { Sortable, type Col } from '@/components/Sortable'
 
 type Dim = 'bank' | 'type' | 'owner'
 const DIMS: { value: Dim; label: string }[] = [
@@ -81,10 +82,11 @@ export function NetWorthView({ data, source, title = true }: { data: { accounts:
             </ResponsiveContainer>
           </div>
           <div>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">{dimLabel}</th><th className="py-2 text-right font-semibold">Balance</th></tr></thead>
+            <Sortable rows={slices} cols={[[dimLabel, (s) => s.name], ['Balance', (s) => s.balance, 'text-right']]}>{(sorted, head) => (
+              <table className="w-full text-sm">
+              <thead><tr className="border-b border-border text-left">{head}</tr></thead>
               <tbody>
-                {slices.map((s) => (
+                {sorted.map((s) => (
                   <tr key={s.name} className="border-b border-border-soft">
                     <td className="py-2"><span aria-hidden="true" className="mr-2 inline-block size-3 rounded-xs align-middle" style={{ background: colors[s.name] }} />{s.name}</td>
                     <td className="tnum py-2 text-right">{formatWhole(s.balance)}</td>
@@ -92,6 +94,7 @@ export function NetWorthView({ data, source, title = true }: { data: { accounts:
                 ))}
               </tbody>
             </table>
+            )}</Sortable>
             {hasNegative ? <p className="mt-2 text-xs text-muted-foreground">Negative balances (debts) are listed here but can't be drawn in the donut.</p> : null}
           </div>
         </div>
@@ -138,10 +141,11 @@ export function NetWorthView({ data, source, title = true }: { data: { accounts:
         <details className="rounded-xl border border-border px-4 py-1">
           <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the trend data as a table</summary>
           <div className="overflow-x-auto">
-            <table className="mt-2 w-full text-sm">
-              <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Period</th>{series.map((s) => <th key={s} className="py-2 text-right font-semibold">{s}</th>)}</tr></thead>
+            <Sortable rows={trendRows} cols={[['Period', (x) => x.period], ...series.map((s): Col<(typeof trendRows)[number]> => [s, (x) => (x as Record<string, number | string>)[s], 'text-right'])]}>{(sorted, head) => (
+              <table className="mt-2 w-full text-sm">
+              <thead><tr className="border-b border-border text-left">{head}</tr></thead>
               <tbody>
-                {trendRows.map((row) => (
+                {sorted.map((row) => (
                   <tr key={row.period} className="border-b border-border-soft">
                     <td className="py-2">{periodLabel(row.period, freq)}</td>
                     {series.map((s) => <td key={s} className="tnum py-2 text-right">{(row as Record<string, number | string>)[s] === undefined ? '—' : formatWhole(Number((row as Record<string, number | string>)[s]))}</td>)}
@@ -149,6 +153,7 @@ export function NetWorthView({ data, source, title = true }: { data: { accounts:
                 ))}
               </tbody>
             </table>
+            )}</Sortable>
           </div>
         </details>
       </section>

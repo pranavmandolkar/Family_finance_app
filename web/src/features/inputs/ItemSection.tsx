@@ -4,6 +4,7 @@ import { DateField, Select } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import { send, type Item, type Route } from './client'
 import { blank, FREQUENCIES, fromItem, NOUN, toBody, type Form } from './form'
+import { Sortable, type Col } from '@/components/Sortable'
 
 function Text({ label, value, onChange, list, options, required }: { label: string; value: string; onChange: (v: string) => void; list?: string; options?: string[]; required?: boolean }) {
   return (
@@ -47,10 +48,11 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
     await onChanged()
   }
 
-  const head = (cols: string[]) => <tr className="border-b border-border text-left">{cols.map((c, i) => <th key={c} className={`py-3 pr-3 font-semibold ${c === 'Amount' ? 'text-right pr-8' : ''} ${i === cols.length - 1 ? 'w-40' : ''}`}>{c}</th>)}</tr>
-  const cols = route === 'income' ? ['Person', 'Source', 'Amount', 'Frequency', 'Start', 'End', 'Actions']
-    : route === 'adjustments' ? ['Description', 'Amount', 'Frequency', 'Category', 'Sub-category', 'Start', 'End', 'Actions']
-    : ['Description', 'Amount', 'Frequency', 'Category', 'Sub-category', 'Type', 'Start', 'End', 'Actions']
+  const dates: Col<Item>[] = [['Start', (it) => it.start_month], ['End', (it) => it.end_month]]
+  const amount: Col<Item>[] = [['Amount', (it) => it.amount, 'text-right pr-8'], ['Frequency', (it) => it.frequency]]
+  const cols: Col<Item>[] = route === 'income' ? [['Person', (it) => it.person], ['Source', (it) => it.income_source], ...amount, ...dates]
+    : [['Description', (it) => it.description], ...amount, ['Category', (it) => it.category], ['Sub-category', (it) => it.sub_category],
+      ...(route === 'adjustments' ? [] : [['Type', (it) => it.payment_type] satisfies Col<Item>]), ...dates]
   const cells = (it: Item): ReactNode[] => {
     const money = <span className="tnum">{formatMoney(it.amount)}</span>
     return route === 'income' ? [it.person, it.income_source, money, it.frequency, day(it.start_month), day(it.end_month)]
@@ -63,10 +65,11 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
       <h2 id={`${route}-h`} className="text-xl font-semibold">{{ income: 'Income Sources', payments: 'Recurring Payments', budget: 'Monthly Budget', adjustments: 'One Time Adjustments' }[route]}</h2>
       {rows.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <Sortable rows={rows} cols={cols} th="py-3 pr-3 font-semibold">{(sorted, head) => (
+            <table className="w-full text-sm">
             <caption className="sr-only">Current {noun.toLowerCase()}s</caption>
-            <thead>{head(cols)}</thead>
-            <tbody>{rows.map((it) => (
+            <thead><tr className="border-b border-border text-left">{head}<th className="w-40 py-3 pr-3 font-semibold">Actions</th></tr></thead>
+            <tbody>{sorted.map((it) => (
               <tr key={it.id} className="border-b border-border-soft">
                 {cells(it).map((c, i) => <td key={i} className={`py-3 pr-3 ${i === 2 && route === 'income' || i === 1 && route !== 'income' ? 'text-right pr-8 font-semibold' : ''}`}>{c}</td>)}
                 <td className="py-1 whitespace-nowrap">
@@ -76,6 +79,7 @@ export function ItemSection({ route, rows, categories, subcategories, onChanged 
               </tr>
             ))}</tbody>
           </table>
+          )}</Sortable>
         </div>
       ) : <p className="text-sm text-muted-foreground">None yet.</p>}
 

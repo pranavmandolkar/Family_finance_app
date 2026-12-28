@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { Segmented } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import { api, previewText, recategorized, tooBroad, type InboxGroup, type Mapping, type Preview, type Rule, type RuleData, type TestResult } from './rules'
+import { Sortable } from '@/components/Sortable'
 
 const SECTIONS = [{ value: 'rules', label: 'Vendor Rules' }, { value: 'manual', label: 'Manual Categories' }, { value: 'test', label: 'Test Categorization' }] as const
 const input = 'mt-1 block min-h-11 w-full rounded-sm border border-input bg-card px-3'
@@ -132,20 +133,22 @@ function Rules({ data, reload, changed }: { data: RuleData; reload: () => void; 
   }
   return (
     <div className="space-y-6">
-      <p className="max-w-prose text-sm">These rules categorize transactions by a pattern in the description. For example, every transaction containing LYFT can be Transportation &gt; Rideshare. The first rule that has a category (or a subcategory) wins.</p>
+      <p className="max-w-prose text-sm">These rules categorize transactions by a pattern in the description. For example, every transaction containing LYFT can be Transportation &gt; Rideshare. The first rule that has a category (or a subcategory) wins; # is the order they are tried in.</p>
       <Inbox rules={data.rules} reload={reload} changed={changed} />
       {data.rules.length ? (
         <div className="max-h-[28rem] overflow-auto rounded-xl border border-border-soft">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Vendor rules, in the order they are applied</caption>
-            <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left"><th className="px-3 py-2 pr-3 font-semibold">Vendor pattern</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>{data.rules.map((r) => (
+          <Sortable rows={data.rules} th="py-2 pr-3 font-semibold" cols={[['#', (r) => data.rules.indexOf(r), 'px-3'], ['Vendor pattern', (r) => r.pattern], ['Category', (r) => r.category], ['Subcategory', (r) => r.subcategory]]}>{(sorted, head) => (
+            <table className="w-full text-sm">
+            <caption className="sr-only">Vendor rules, numbered in the order they are applied</caption>
+            <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left">{head}<th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{sorted.map((r) => (
               <tr key={r.id} className="border-b border-border-soft">
-                <td className="px-3 py-1 pr-3"><code>{r.pattern}</code></td><td className="py-1 pr-3">{r.category ?? '—'}</td><td className="py-1 pr-3">{r.subcategory ?? '—'}</td>
+                <td className="tnum px-3 py-1 text-muted-foreground">{data.rules.indexOf(r) + 1}</td><td className="py-1 pr-3"><code>{r.pattern}</code></td><td className="py-1 pr-3">{r.category ?? '—'}</td><td className="py-1 pr-3">{r.subcategory ?? '—'}</td>
                 <td className="py-1 text-right"><button type="button" onClick={() => void remove(r)} className={ghostDelete} aria-label={`Delete the rule for ${r.pattern}`}><Trash2 aria-hidden="true" className="size-4" />Delete</button></td>
               </tr>
             ))}</tbody>
           </table>
+          )}</Sortable>
         </div>
       ) : <p>No vendor rules yet.</p>}
       <Message {...msg} />
@@ -174,16 +177,18 @@ function Manual({ data, descriptions, reload, changed }: { data: RuleData; descr
       <p className="max-w-prose text-sm">These are exact matches for specific transaction descriptions. They override any pattern-based rule.</p>
       {data.mappings.length ? (
         <div className="max-h-[28rem] overflow-auto rounded-xl border border-border-soft">
-          <table className="w-full text-sm">
+          <Sortable rows={data.mappings} th="py-2 pr-3 font-semibold" cols={[['Description', (m) => m.description, 'px-3'], ['Category', (m) => m.category], ['Subcategory', (m) => m.subcategory]]}>{(sorted, head) => (
+            <table className="w-full text-sm">
             <caption className="sr-only">Manual category assignments</caption>
-            <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left"><th className="px-3 py-2 pr-3 font-semibold">Description</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>{data.mappings.map((m) => (
+            <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left">{head}<th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{sorted.map((m) => (
               <tr key={m.description} className="border-b border-border-soft">
                 <td className="px-3 py-1 pr-3">{m.description}</td><td className="py-1 pr-3">{m.category ?? '—'}</td><td className="py-1 pr-3">{m.subcategory ?? '—'}</td>
                 <td className="py-1 text-right"><button type="button" onClick={() => void remove(m)} className={ghostDelete} aria-label={`Delete the mapping for ${m.description}`}><Trash2 aria-hidden="true" className="size-4" />Delete</button></td>
               </tr>
             ))}</tbody>
           </table>
+          )}</Sortable>
         </div>
       ) : <p>No manual mappings yet.</p>}
       <Message {...msg} />
@@ -230,11 +235,13 @@ function Test() {
           </p>
           <h3 className="text-lg font-semibold">Similar Transactions in Your Data</h3>
           {r.similar.length ? (
-            <table className="w-full text-sm">
+            <Sortable rows={r.similar} th="py-2 pr-3 font-semibold" cols={[['Description', (s) => s.description], ['Category', (s) => s.category], ['Subcategory', (s) => s.sub_category], ['Amount', (s) => s.amount, 'text-right'], ['Date', (s) => s.date]]}>{(sorted, head) => (
+              <table className="w-full text-sm">
               <caption className="sr-only">Stored transactions with a similar description</caption>
-              <thead><tr className="border-b border-border text-left"><th className="py-2 pr-3 font-semibold">Description</th><th className="py-2 pr-3 font-semibold">Category</th><th className="py-2 pr-3 font-semibold">Subcategory</th><th className="py-2 pr-3 text-right font-semibold">Amount</th><th className="py-2 font-semibold">Date</th></tr></thead>
-              <tbody>{r.similar.map((s, i) => <tr key={i} className="border-b border-border-soft"><td className="py-1 pr-3">{s.description}</td><td className="py-1 pr-3">{s.category ?? '—'}</td><td className="py-1 pr-3">{s.sub_category ?? '—'}</td><td className="tnum py-1 pr-3 text-right">{formatMoney(s.amount)}</td><td className="tnum py-1">{s.date}</td></tr>)}</tbody>
+              <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+              <tbody>{sorted.map((s, i) => <tr key={i} className="border-b border-border-soft"><td className="py-1 pr-3">{s.description}</td><td className="py-1 pr-3">{s.category ?? '—'}</td><td className="py-1 pr-3">{s.sub_category ?? '—'}</td><td className="tnum py-1 pr-3 text-right">{formatMoney(s.amount)}</td><td className="tnum py-1">{s.date}</td></tr>)}</tbody>
             </table>
+            )}</Sortable>
           ) : <p className="text-sm">No similar transactions found in your data.</p>}
         </div>
       ) : null}
