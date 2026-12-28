@@ -3,6 +3,7 @@
 export type TxRow = {
   id?: string // the row's id when it comes from the API (the demo rows have none, so they cannot be deleted)
   Date: string; Description: string; Category: string | null; Enhanced_Category: string | null; Sub_Category: string | null; Amount: number; Bank: string | null
+  Share?: number | null // the household's part of a shared bill; 0 = a settlement, not spending; null = the full amount
 }
 export type Filters = { banks: (string | null)[]; categories: (string | null)[]; min: number; max: number; search: string }
 

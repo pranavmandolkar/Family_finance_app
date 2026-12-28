@@ -24,7 +24,7 @@ export function CardTabs<T extends string>({ legend, value, options, onChange }:
   legend: string; value: T; options: (Opt<T> & { hint: string; icon: LucideIcon })[]; onChange: (v: T) => void
 }) {
   return (
-    <fieldset className="grid gap-3 md:grid-cols-3">
+    <fieldset className={`grid gap-3 ${options.length === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'}`}>
       <legend className="sr-only">{legend}</legend>
       {options.map(({ icon: Icon, ...o }) => (
         <label key={o.value} className="group flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-card transition hover:-translate-y-px hover:border-primary-tint has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">

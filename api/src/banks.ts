@@ -33,6 +33,10 @@ export function moveStmts(db: D1Database, dest: Row[], moved: Row[], into: strin
   return {
     renamed: keep.length, duplicates: dup.size,
     stmts: [
+      // a dropped row's share (see shared.ts) goes to an identical row that stays; with none free, OR IGNORE leaves it
+      ...chunked(db, [...dup], (q) => `UPDATE OR IGNORE shares SET transaction_id = (SELECT s.id FROM transactions s JOIN transactions d ON d.id = shares.transaction_id
+        WHERE s.bank = ? AND s.id <> d.id AND s.date = d.date AND s.description = d.description AND s.amount_cents = d.amount_cents AND COALESCE(s.account, '') = COALESCE(?, d.account, '')
+          AND s.id NOT IN (SELECT transaction_id FROM shares) LIMIT 1) WHERE transaction_id IN (${q})`, into, intoAccount ?? null),
       ...chunked(db, [...dup], (q) => `DELETE FROM transactions WHERE id IN (${q})`),
       ...chunked(db, keep, (q) => `UPDATE transactions SET bank = ?${intoAccount === undefined ? '' : ', account = ?'} WHERE id IN (${q})`, ...(intoAccount === undefined ? [into] : [into, intoAccount])),
     ],

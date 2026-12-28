@@ -13,6 +13,10 @@ export type Added = Batch & Categorized & { account: string; simplefinId: string
 const cents = (n: number) => Math.round(n * 100)
 const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000
 
+/** Rule 2 below: the same charge under a new id. */
+export const replaces = (r: Added, s: Stored) => r.account !== '' && s.account === r.account && s.description !== null && s.description === r.description
+  && s.amountCents === cents(r.amount) && Math.abs(day(s.date) - day(r.date)) <= 2
+
 /**
  * `aliases` maps an old bank label to the one to keep ("Venture X" -> "Capital One"). `categorize` is categorizer(rules, mappings).
  * 1. A stored row whose SimpleFIN id comes back is replaced (a pending charge posting, a fixed sign).
@@ -34,9 +38,7 @@ export function merge(
   const ids = new Set(rows.map((r) => r.simplefinId).filter(Boolean))
   if (ids.size) kept = kept.filter((s) => !ids.has(s.simplefinId))
   for (const r of rows) {
-    if (r.account === '') continue
-    kept = kept.filter((s) => !(s.account === r.account && s.description !== null && s.description === r.description
-      && s.amountCents === cents(r.amount) && Math.abs(day(s.date) - day(r.date)) <= 2))
+    kept = kept.filter((s) => !replaces(r, s))
   }
 
   const dates = new Set(rows.map((r) => r.date))
