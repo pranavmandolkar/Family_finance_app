@@ -3,7 +3,7 @@ import type { Env } from './env'
 import { isExpense, RuleError } from './importer/categorize'
 import { CsvError } from './importer/csv'
 import { BANKS, LoadError, loadBankFile, type BankKind } from './importer/loaders'
-import { merge, type Batch, type Stored } from './importer/merge'
+import { merge, replaces, type Batch, type Stored } from './importer/merge'
 import { sharedDb } from './profiles'
 import { loadCategorizer } from './rules'
 
@@ -29,14 +29,24 @@ export async function storeBatch(db: D1Database, batch: Batch[], bankName: strin
   const { add, remove } = merge(stored, batch, bankName, aliases, categorize)
 
   const stmts: D1PreparedStatement[] = []
+  const added = add.map((r) => ({ r, id: r.simplefinId || crypto.randomUUID() }))
+  if (remove.length) { // a replaced row whose id changed (the bank reissued it) hands its share (see shared.ts) to the row that replaces it
+    const taken = new Set((await db.prepare('SELECT transaction_id AS id FROM shares').all<{ id: string }>()).results.map((s) => s.id))
+    const gone = new Set(remove), fresh = new Set(added.map((a) => a.id))
+    for (const s of stored) {
+      if (!gone.has(s.id) || fresh.has(s.id) || !taken.has(s.id)) continue
+      const to = added.find(({ r, id }) => !taken.has(id) && replaces(r, s))
+      if (to) { taken.add(to.id); stmts.push(db.prepare('UPDATE shares SET transaction_id = ? WHERE transaction_id = ?').bind(to.id, s.id)) }
+    }
+  }
   for (let i = 0; i < remove.length; i += CHUNK) {
     const ids = remove.slice(i, i + CHUNK)
     stmts.push(db.prepare(`DELETE FROM transactions WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids))
   }
   const insert = db.prepare('INSERT INTO transactions(id, date, description, amount_cents, category, enhanced_category, sub_category, bank, account, is_return, is_expense, simplefin_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-  for (const r of add) {
+  for (const { r, id } of added) {
     const cents = Math.round(r.amount * 100)
-    stmts.push(insert.bind(r.simplefinId || crypto.randomUUID(), r.date, r.description ?? '', cents, r.category, r.enhancedCategory, r.subCategory, r.bank, r.account || null,
+    stmts.push(insert.bind(id, r.date, r.description ?? '', cents, r.category, r.enhancedCategory, r.subCategory, r.bank, r.account || null,
       r.isReturn ? 1 : 0, isExpense(cents, r.isReturn, r) ? 1 : 0, r.simplefinId || null))
   }
   if (stmts.length) await db.batch(stmts)

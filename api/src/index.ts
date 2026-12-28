@@ -11,6 +11,7 @@ import { rules } from './rules'
 import { runSync, simplefin } from './simplefin'
 import { transactions } from './transactions'
 import { upload } from './upload'
+import { shared } from './shared'
 
 export const app = new Hono<{ Bindings: Env; Variables: { email: string } }>()
 
@@ -49,10 +50,11 @@ app.use('/api/*', async (c, next) => {
 
 app.route('/', profile) // picks the profile's database from the email; every route below then runs against it
 
-// Rows in the shape the web screens already use. Only rows the importer flagged as expenses (using the app's own filter).
+// Rows in the shape the web screens already use, from the `spending` view: rows the importer flagged as expenses (using the app's own filter), at the
+// household's share of a shared bill, plus what friends paid for.
 app.get('/api/transactions', async (c) => {
   const { results } = await c.env.DB.prepare(
-    'SELECT date, description, amount_cents, enhanced_category, sub_category FROM transactions WHERE is_expense = 1 ORDER BY date, id',
+    'SELECT date, description, amount_cents, enhanced_category, sub_category FROM spending ORDER BY date, id',
   ).all<{ date: string; description: string; amount_cents: number; enhanced_category: string | null; sub_category: string | null }>()
   return c.json(results.map((r) => ({
     Date: r.date, Description: r.description, Amount: r.amount_cents / 100,
@@ -77,7 +79,7 @@ app.get('/api/overview', async (c) => {
   const inc = await loadIncome(c.env.DB)
   const [items, expenses] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT kind, person, amount_cents, frequency, category, payment_type, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
-    c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category FROM transactions WHERE is_expense = 1 ORDER BY date, id'),
+    c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category FROM spending ORDER BY date, id'),
   ])
   const inputs: Record<'income' | 'payments' | 'adjustments' | 'budget', unknown[]> = { income: [], payments: [], adjustments: [], budget: [] }
   const list = { income: 'income', payment: 'payments', adjustment: 'adjustments', budget: 'budget' } as const
@@ -99,6 +101,7 @@ app.route('/', simplefin)
 app.route('/', banks)
 app.route('/', accounts)
 app.route('/', networth)
+app.route('/', shared)
 
 // Cron Trigger (wrangler.jsonc). Throwing on a failed sync marks the run failed in the Cloudflare dashboard; the reason is also stored for the app.
 export default {

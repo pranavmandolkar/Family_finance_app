@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeftRight, Download, Tags, Trash2, Upload } from 'lucide-react'
+import { ArrowLeftRight, Download, Tags, Trash2, Upload, Users } from 'lucide-react'
 import { CardTabs } from '@/components/fields'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { usePersisted } from '@/lib/persist'
@@ -10,6 +10,7 @@ import { MultiPick } from './MultiPick'
 import { CategoriesPanel } from './CategoriesPanel'
 import { api } from './rules'
 import { BanksPanel } from './BanksPanel'
+import { FriendExpenses } from './FriendExpenses'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { SimpleFinPanel } from './SimpleFinPanel'
 import { UploadPanel } from './UploadPanel'
@@ -20,6 +21,7 @@ const TABS = [
   { value: 'details', label: 'Transaction Details', hint: 'Search, filter and export every transaction', icon: ArrowLeftRight },
   { value: 'categories', label: 'Category Management', hint: 'Rules that decide how spending is categorized', icon: Tags },
   { value: 'upload', label: 'Transactions Files Upload', hint: 'Add bank files and review duplicates', icon: Upload },
+  { value: 'shared', label: 'Shared Expenses', hint: 'Bills you split with friends', icon: Users },
 ] as const
 
 const Chip = ({ children }: { children: string | null }) => (children ? <span className="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-deep">{children}</span> : <>—</>)
@@ -46,7 +48,7 @@ function Table({ rows, head, caption, pick }: { rows: TxRow[]; head: ReactNode; 
             {pick ? <td className="py-3 pr-2">{r.id ? <input type="checkbox" checked={pick.ids.has(r.id)} onChange={() => pick.toggle(r.id!)} aria-label={`Select ${r.Description}, ${r.Date.slice(0, 10)}, ${formatMoney(r.Amount)}`} className="size-5 accent-primary" /> : null}</td> : null}
             <td className="tnum py-3 pr-3 whitespace-nowrap text-muted-foreground">{r.Date.slice(0, 10)}</td><td className="py-3 pr-3 font-medium">{r.Description}</td>
             <td className="py-3 pr-3 text-muted-foreground">{r.Category ?? '—'}</td><td className="py-3 pr-3"><Chip>{r.Enhanced_Category}</Chip></td><td className="py-3 pr-3 text-muted-foreground">{r.Sub_Category ?? '—'}</td>
-            <td className={`tnum py-3 pr-3 text-right font-semibold ${r.Amount < 0 ? 'text-negative' : ''}`}>{formatMoney(r.Amount)}</td>
+            <td className={`tnum py-3 pr-3 text-right font-semibold ${r.Amount < 0 ? 'text-negative' : ''}`}>{formatMoney(r.Amount)}{r.Share != null ? <span className="block text-xs font-medium text-muted-foreground">{r.Share === 0 ? 'not counted' : `my share ${formatMoney(r.Share)}`}</span> : null}</td>
             <td className="py-3">{r.Bank ? <span className="inline-block rounded-full bg-border-soft px-2.5 py-0.5 text-xs font-medium text-charcoal">{r.Bank}</span> : '—'}</td>
           </tr>
         ))}</tbody>
@@ -71,10 +73,20 @@ function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) 
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [share, setShare] = useState('')
   const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
   const canDelete = rows.some((r) => r.id)
   const chosen = rows.filter((r) => r.id && picked.has(r.id)) // rows that are gone after a refetch drop out of the selection by themselves
 
+  async function saveShare(value: number | null, ok: string) {
+    setBusy(true)
+    const r = await api('PUT', '/api/shares', { ids: chosen.map((x) => x.id!), share: value })
+    setBusy(false)
+    if (!r.ok) return setMsg({ ok: null, error: r.error })
+    setPicked(new Set()); setConfirming(false); setShare('')
+    setMsg({ ok, error: null })
+    onChanged()
+  }
   async function remove() {
     setBusy(true)
     const r = await api<{ deleted: number }>('POST', '/api/transactions/delete', { ids: chosen.map((x) => x.id!) })
@@ -136,6 +148,17 @@ function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) 
             <button type="button" onClick={() => { setPicked(new Set()); setConfirming(false) }} className="min-h-11 rounded-lg border border-input bg-card px-3 font-semibold hover:bg-primary-soft">Clear selection</button>
             {chosen.length > MAX_DELETE ? <span role="alert" className="font-semibold text-alert">At most {MAX_DELETE} at a time.</span> : null}
           </div>
+          <div className="flex flex-wrap items-end gap-3">
+            {chosen.length === 1 ? (
+              <form className="flex items-end gap-3" onSubmit={(e) => { e.preventDefault(); void saveShare(Number(share), `Reports now count ${formatMoney(Number(share))} of ${chosen[0]!.Description}.`) }}>
+                <label className="block"><span className="font-semibold">My share of {formatMoney(chosen[0]!.Amount)}</span>
+                  <input required type="number" inputMode="decimal" min="0" max={Math.max(0, chosen[0]!.Amount)} step="0.01" value={share} onChange={(e) => setShare(e.target.value)} className="mt-1 block min-h-11 w-40 rounded-lg border border-input bg-card px-3" /></label>
+                <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50">Save share</button>
+              </form>
+            ) : null}
+            <button type="button" disabled={busy || chosen.length > MAX_DELETE} onClick={() => void saveShare(0, 'Marked as settlement: reports no longer count it.')} className="min-h-11 rounded-lg border border-input bg-card px-3 font-semibold hover:bg-primary-soft disabled:opacity-50">Mark as settlement</button>
+            {chosen.some((r) => r.Share != null) ? <button type="button" disabled={busy || chosen.length > MAX_DELETE} onClick={() => void saveShare(null, 'Reports count the full amount again.')} className="min-h-11 rounded-lg border border-input bg-card px-3 font-semibold hover:bg-primary-soft disabled:opacity-50">Count the full amount</button> : null}
+          </div>
           {confirming ? (
             <div role="group" aria-label="Confirm delete" className="space-y-2 rounded-xl border border-alert/40 bg-card p-3">
               <p className="font-semibold">Delete {chosen.length} transaction{chosen.length === 1 ? '' : 's'} permanently? This cannot be undone.</p>
@@ -183,6 +206,7 @@ export function TransactionsView({ data, source, onUploaded = () => {} }: { data
       <CardTabs legend="Transactions section" value={tab} options={[...TABS]} onChange={setTab} />
       {tab === 'details' ? (data.length ? <Details rows={data} onChanged={onUploaded} /> : <p>No transactions yet. Use the Transactions Files Upload section to add your bank files.</p>)
         : tab === 'upload' ? <div className="space-y-8"><SimpleFinPanel onSynced={onUploaded} /><UploadPanel onUploaded={onUploaded} /><BanksPanel onChanged={onUploaded} /><DuplicatesPanel onChanged={onUploaded} /></div>
+        : tab === 'shared' ? <FriendExpenses categories={[...new Set(data.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : [])))].sort()} onChanged={onUploaded} />
         : <CategoriesPanel descriptions={[...new Set(data.map((r) => r.Description))].sort()} onChanged={onUploaded} />}
     </div>
   )

@@ -8,11 +8,11 @@ export const transactions = new Hono<{ Bindings: Env }>()
 // /api/transactions, which is expenses only). Order is the app's: by date, ties in the order they were added.
 transactions.get('/api/transaction-details', async (c) => {
   const { results } = await c.env.DB.prepare(
-    'SELECT id, date, description, category, enhanced_category, sub_category, amount_cents, bank FROM transactions ORDER BY date, rowid',
-  ).all<{ id: string; date: string; description: string; category: string | null; enhanced_category: string | null; sub_category: string | null; amount_cents: number; bank: string | null }>()
+    'SELECT t.id, date, description, category, enhanced_category, sub_category, amount_cents, bank, share_cents FROM transactions t LEFT JOIN shares s ON s.transaction_id = t.id ORDER BY date, t.rowid',
+  ).all<{ id: string; date: string; description: string; category: string | null; enhanced_category: string | null; sub_category: string | null; amount_cents: number; bank: string | null; share_cents: number | null }>()
   return c.json(results.map((r) => ({
     id: r.id, Date: r.date, Description: r.description, Category: r.category, Enhanced_Category: r.enhanced_category,
-    Sub_Category: r.sub_category, Amount: r.amount_cents / 100, Bank: r.bank,
+    Sub_Category: r.sub_category, Amount: r.amount_cents / 100, Bank: r.bank, Share: r.share_cents === null ? null : r.share_cents / 100,
   })))
 })
 

@@ -63,6 +63,11 @@ A rule names a person, a synced account and a piece of the deposit's description
 The Overview uses real deposits for a completed month, per person, only when none looks missing; the current month and every other month use the manual entry, so keep those entries. A late paycheck shows in the sync banner. Changing jobs: delete the rule (its months go back to the manual entry) and add the new one.
 Deploy order: apply migrations (`0007`) to every profile's database before `npm run deploy`, or the Overview fails with "no such table".
 
+## Shared expenses (Transactions page)
+`transactions` keeps the bank's full charge; `shares` holds the household's part of it (0 = a settlement, not spending) and `friend_expenses` holds what friends paid for. Reports read the `spending` view, which combines them. Money coming back is never matched to a bill, because friends settle a running balance.
+A share follows its row when a sync or a bank rename replaces it. Deleting a transaction that has a share (for example the wrong half of a duplicate pair) does not move the share to the other copy.
+Deploy order: apply migration `0008` to every profile's database before `npm run deploy`, or every report fails with "no such table".
+
 ## Net Worth (Net Worth page > Manage Accounts)
 Add, edit and delete accounts, enter monthly balances (a loan or card you owe can be negative), merge two duplicate accounts, and manage the Bank / Account type / Owner choices. Merging also reconciles the two banks' transactions (and remembers the rename), all in one batch.
 Left out on purpose: the old app's free-text **Account Number** (display only, and sensitive). Say so if you want it back.
