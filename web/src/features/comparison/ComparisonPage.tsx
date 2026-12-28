@@ -6,6 +6,7 @@ import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { usePersisted } from '@/lib/persist'
 import type { Txn } from '@/lib/types'
+import { Sortable } from '@/components/Sortable'
 
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
 const money = (v: unknown) => formatMoney(Number(v))
@@ -116,13 +117,12 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
                   </ResponsiveContainer>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <Sortable rows={r.table} cols={[['Category', (x) => x.category], [first, (x) => x.m1, 'text-right'], [second, (x) => x.m2, 'text-right'], ['Difference', (x) => x.diff, 'text-right'], ['% Change', (x) => x.pct, 'text-right']]}>{(sorted, head) => (
+                    <table className="w-full text-sm">
                     <thead><tr className="border-b border-border text-left">
-                      <th className="py-2 font-semibold">Category</th><th className="py-2 text-right font-semibold">{first}</th>
-                      <th className="py-2 text-right font-semibold">{second}</th><th className="py-2 text-right font-semibold">Difference</th>
-                      <th className="py-2 text-right font-semibold">% Change</th>
+                      {head}
                     </tr></thead>
-                    <tbody>{r.table.map((x) => (
+                    <tbody>{sorted.map((x) => (
                       <tr key={x.category} className="border-b border-border-soft">
                         <td className="py-2">{x.category}</td><td className="tnum py-2 text-right">{formatMoney(x.m1)}</td>
                         <td className="tnum py-2 text-right">{formatMoney(x.m2)}</td><td className="tnum py-2 text-right">{signed(x.diff)}</td>
@@ -130,6 +130,7 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
                       </tr>
                     ))}</tbody>
                   </table>
+                  )}</Sortable>
                 </div>
                 <p className="text-sm text-muted-foreground">A category with no spending in the first month shows 0.0%, since a percentage needs something to compare against.</p>
               </>
@@ -164,10 +165,12 @@ export function ComparisonView({ data, source }: { data: Txn[]; source: Source }
             </div>
             <details className="rounded-xl border border-border px-4 py-1">
               <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the monthly totals as a table</summary>
-              <table className="mt-2 w-full text-sm">
-                <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Month</th><th className="py-2 text-right font-semibold">{trendCategory}</th></tr></thead>
-                <tbody>{trendRows.map((x) => <tr key={x.month} className="border-b border-border-soft"><td className="py-2">{monthLabel(x.month)}</td><td className="tnum py-2 text-right">{formatMoney(x.amount)}</td></tr>)}</tbody>
+              <Sortable rows={trendRows} cols={[['Month', (x) => x.month], [trendCategory, (x) => x.amount, 'text-right']]}>{(sorted, head) => (
+                <table className="mt-2 w-full text-sm">
+                <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+                <tbody>{sorted.map((x) => <tr key={x.month} className="border-b border-border-soft"><td className="py-2">{monthLabel(x.month)}</td><td className="tnum py-2 text-right">{formatMoney(x.amount)}</td></tr>)}</tbody>
               </table>
+              )}</Sortable>
             </details>
           </>
         )}

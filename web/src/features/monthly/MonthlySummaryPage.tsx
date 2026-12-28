@@ -12,6 +12,7 @@ import { monthlySummary } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import type { Expense } from '@/lib/types'
+import { Sortable, type Col } from '@/components/Sortable'
 
 const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
@@ -80,13 +81,15 @@ export function MonthlySummaryView({ data, source }: { data: Expense[]; source: 
             <details className="rounded-xl border border-border px-4 py-1">
               <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the data as a table</summary>
               <div className="overflow-x-auto">
-                <table className="mt-2 w-full text-sm">
-                  <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Month</th>{r.categories.map((c) => <th key={c} className="py-2 text-right font-semibold">{c}</th>)}</tr></thead>
-                  <tbody>{rows.map((row) => (
+                <Sortable rows={rows} cols={[['Month', (x) => x.month], ...r.categories.map((c): Col<(typeof rows)[number]> => [c, (x) => (x as Record<string, number | string>)[c], 'text-right'])]}>{(sorted, head) => (
+                  <table className="mt-2 w-full text-sm">
+                  <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+                  <tbody>{sorted.map((row) => (
                     <tr key={row.month} className="border-b border-border-soft"><td className="py-2">{monthLabel(row.month)}</td>
                       {r.categories.map((c) => <td key={c} className="tnum py-2 text-right">{formatMoney((row as Record<string, number | string>)[c] as number)}</td>)}</tr>
                   ))}</tbody>
                 </table>
+                )}</Sortable>
               </div>
             </details>
           </>

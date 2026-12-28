@@ -3,6 +3,7 @@ import { Select } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import { api } from '../transactions/rules'
 import { accountLabel, lastEntered, monthLabel, savedBalance, sourceLabel, thisMonth, type Acct, type Lists, type Manage } from './manage'
+import { Sortable } from '@/components/Sortable'
 
 const input = 'mt-1 block min-h-11 w-full rounded-lg border border-input bg-card px-3'
 const primary = 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50'
@@ -120,18 +121,19 @@ export function ManagePanel({ onChanged }: { onChanged: () => void }) {
         {accounts.length ? (
           <>
             <div className="max-h-96 overflow-auto rounded-xl border border-border-soft">
-              <table className="w-full text-sm">
+              <Sortable rows={accounts} th="px-3 py-2 font-semibold" cols={[['Bank Name', (a) => a.bank_name], ['Account Type', (a) => a.account_type], ['Account Name', (a) => a.account_name], ['Owner', (a) => a.owner], ['Source', sourceLabel], ['Last Balance Entered', (a) => a.last_month], ['Last Balance Amount', (a) => a.last_balance, 'text-right']]}>{(sorted, head) => (
+                <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left">
-                  {['Bank Name', 'Account Type', 'Account Name', 'Owner', 'Source', 'Last Balance Entered'].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}
-                  <th className="px-3 py-2 text-right font-semibold">Last Balance Amount</th>
+                  {head}
                 </tr></thead>
-                <tbody>{accounts.map((a) => (
+                <tbody>{sorted.map((a) => (
                   <tr key={a.id} className="border-b border-border-soft">
                     <td className="px-3 py-2">{a.bank_name}</td><td className="px-3 py-2">{a.account_type || '—'}</td><td className="px-3 py-2">{a.account_name}</td><td className="px-3 py-2">{a.owner || '—'}</td>
                     <td className="px-3 py-2">{sourceLabel(a)}</td><td className="px-3 py-2">{lastEntered(a)}</td><td className="tnum px-3 py-2 text-right">{a.last_balance === null ? '—' : formatMoney(a.last_balance)}</td>
                   </tr>
                 ))}</tbody>
               </table>
+              )}</Sortable>
             </div>
             <Select label="Select account to edit or delete" value={Math.min(sel, accounts.length - 1)} options={accounts.map((a, i) => ({ value: i, label: accountLabel(a) }))} onChange={setSel} />
             {chosen ? (
@@ -184,10 +186,12 @@ export function ManagePanel({ onChanged }: { onChanged: () => void }) {
               <details className="rounded-xl border border-border px-4 py-1">
                 <summary className="min-h-11 cursor-pointer text-sm font-semibold">All Balances ({balances.length})</summary>
                 <div className="mt-2 max-h-96 overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left"><th className="px-3 py-2 font-semibold">Month</th><th className="px-3 py-2 font-semibold">Account</th><th className="px-3 py-2 text-right font-semibold">Balance</th></tr></thead>
-                    <tbody>{[...balances].reverse().map((b) => <tr key={b.id} className="border-b border-border-soft"><td className="px-3 py-2">{monthLabel(b.month)}</td><td className="px-3 py-2">{labels.get(b.account_id) ?? b.account_id}</td><td className="tnum px-3 py-2 text-right">{formatMoney(b.balance)}</td></tr>)}</tbody>
+                  <Sortable rows={[...balances].reverse()} th="px-3 py-2 font-semibold" cols={[['Month', (b) => b.month], ['Account', (b) => labels.get(b.account_id) ?? b.account_id], ['Balance', (b) => b.balance, 'text-right']]}>{(sorted, head) => (
+                    <table className="w-full text-sm">
+                    <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left">{head}</tr></thead>
+                    <tbody>{sorted.map((b) => <tr key={b.id} className="border-b border-border-soft"><td className="px-3 py-2">{monthLabel(b.month)}</td><td className="px-3 py-2">{labels.get(b.account_id) ?? b.account_id}</td><td className="tnum px-3 py-2 text-right">{formatMoney(b.balance)}</td></tr>)}</tbody>
                   </table>
+                  )}</Sortable>
                 </div>
               </details>
             ) : null}

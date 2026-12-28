@@ -7,6 +7,7 @@ import { cycleColors } from '@/lib/palette'
 import { trends } from './compute'
 import { demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
+import { Sortable, type Col } from '@/components/Sortable'
 
 const DASHES = ['0', '6 4', '2 3', '8 3 2 3', '10 4'] // series must differ by more than hue (WCAG 1.4.1)
 const compact = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' }).format(n)
@@ -68,10 +69,12 @@ export function TrendsView({ data, source }: { data: { Date: string; Amount: num
         {skipped > 0 ? <p className="text-sm text-muted-foreground">{skipped} month{skipped > 1 ? 's' : ''} with no expenses {skipped > 1 ? 'are' : 'is'} skipped: the line joins across {skipped > 1 ? 'them' : 'it'}, it does not drop to zero.</p> : null}
         <details className="rounded-xl border border-border px-4 py-1">
           <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the monthly totals as a table</summary>
-          <table className="mt-2 w-full text-sm">
-            <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Month</th><th className="py-2 text-right font-semibold">Total Expenses</th></tr></thead>
-            <tbody>{r.monthly.map((x) => <tr key={x.month} className="border-b border-border-soft"><td className="py-2">{monthLabel(x.month)}</td><td className="tnum py-2 text-right">{formatMoney(x.amount)}</td></tr>)}</tbody>
+          <Sortable rows={r.monthly} cols={[['Month', (x) => x.month], ['Total Expenses', (x) => x.amount, 'text-right']]}>{(sorted, head) => (
+            <table className="mt-2 w-full text-sm">
+            <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+            <tbody>{sorted.map((x) => <tr key={x.month} className="border-b border-border-soft"><td className="py-2">{monthLabel(x.month)}</td><td className="tnum py-2 text-right">{formatMoney(x.amount)}</td></tr>)}</tbody>
           </table>
+          )}</Sortable>
         </details>
       </section>
 
@@ -91,13 +94,15 @@ export function TrendsView({ data, source }: { data: { Date: string; Amount: num
           <details className="rounded-xl border border-border px-4 py-1">
             <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the year-over-year data as a table</summary>
             <div className="overflow-x-auto">
-              <table className="mt-2 w-full text-sm">
-                <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Month</th>{years.map((y) => <th key={y} className="py-2 text-right font-semibold">{y}</th>)}</tr></thead>
-                <tbody>{yoyRows.map((row) => (
+              <Sortable rows={yoyRows} cols={[['Month', (x) => x.month], ...years.map((y): Col<(typeof yoyRows)[number]> => [y, (x) => (x as Record<string, number | null>)[y], 'text-right'])]}>{(sorted, head) => (
+                <table className="mt-2 w-full text-sm">
+                <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+                <tbody>{sorted.map((row) => (
                   <tr key={row.month} className="border-b border-border-soft"><td className="py-2">{monthShort(row.month)}</td>
                     {years.map((y) => { const v = (row as Record<string, number | null>)[y]; return <td key={y} className="tnum py-2 text-right">{v === null ? '—' : formatMoney(v)}</td> })}</tr>
                 ))}</tbody>
               </table>
+              )}</Sortable>
             </div>
           </details>
         </section>
@@ -118,10 +123,12 @@ export function TrendsView({ data, source }: { data: { Date: string; Amount: num
           </ResponsiveContainer>
         </div>
         <p className="text-sm text-muted-foreground">These are totals over the whole period, not averages: a weekday that occurs more often in the date range adds up higher.</p>
-        <table className="w-full max-w-md text-sm">
-          <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Day</th><th className="py-2 text-right font-semibold">Total Spending</th></tr></thead>
-          <tbody>{r.dayOfWeek.map((d) => <tr key={d.day} className="border-b border-border-soft"><td className="py-2">{d.day}</td><td className="tnum py-2 text-right">{d.amount === null ? '—' : formatMoney(d.amount)}</td></tr>)}</tbody>
+        <Sortable rows={r.dayOfWeek} cols={[['Day', (d) => r.dayOfWeek.indexOf(d)], ['Total Spending', (d) => d.amount, 'text-right']]}>{(sorted, head) => (
+          <table className="w-full max-w-md text-sm">
+          <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+          <tbody>{sorted.map((d) => <tr key={d.day} className="border-b border-border-soft"><td className="py-2">{d.day}</td><td className="tnum py-2 text-right">{d.amount === null ? '—' : formatMoney(d.amount)}</td></tr>)}</tbody>
         </table>
+        )}</Sortable>
       </section>
     </div>
   )

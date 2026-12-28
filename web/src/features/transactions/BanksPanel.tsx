@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Select } from '@/components/fields'
 import { api } from './rules'
 import { bankLines, comboLabel, needsSignFix, type Combo, type Sign } from './banks'
+import { Sortable } from '@/components/Sortable'
 
 const NONE = '(none)'
 
@@ -71,18 +72,19 @@ export function BanksPanel({ onChanged }: { onChanged: () => void }) {
     <section aria-labelledby="bk-h" className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-card">
       <h2 id="bk-h" className="text-xl font-semibold">Current Credit Cards / Banks</h2>
       <div className="max-h-80 overflow-auto rounded-xl border border-border-soft">
-        <table className="w-full text-sm">
+        <Sortable rows={bankLines(combos)} th="px-3 py-2 font-semibold" cols={[['Bank/Card', (l) => l.bank], ['Account', (l) => l.account], ['Transactions', (l) => l.count, 'text-right'], ['Last Transaction', (l) => l.last], ['Source', (l) => l.source]]}>{(sorted, head) => (
+          <table className="w-full text-sm">
           <thead className="sticky top-0 bg-card"><tr className="border-b border-border text-left">
-            <th className="px-3 py-2 font-semibold">Bank/Card</th><th className="px-3 py-2 font-semibold">Account</th>
-            <th className="px-3 py-2 text-right font-semibold">Transactions</th><th className="px-3 py-2 font-semibold">Last Transaction</th><th className="px-3 py-2 font-semibold">Source</th>
+            {head}
           </tr></thead>
-          <tbody>{bankLines(combos).map((l) => (
+          <tbody>{sorted.map((l) => (
             <tr key={l.bank + '\u0000' + l.account} className="border-b border-border-soft">
               <td className="px-3 py-2">{l.bank || '—'}</td><td className="px-3 py-2">{l.account || '—'}</td>
               <td className="tnum px-3 py-2 text-right">{l.count}</td><td className="px-3 py-2">{l.last}</td><td className="px-3 py-2">{l.source}</td>
             </tr>
           ))}</tbody>
         </table>
+        )}</Sortable>
       </div>
 
       {signs.filter(needsSignFix).map((x) => (

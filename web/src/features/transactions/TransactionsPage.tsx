@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ArrowLeftRight, Download, Tags, Trash2, Upload } from 'lucide-react'
 import { CardTabs } from '@/components/fields'
 import { Live, SourceNote, type Source } from '@/lib/api'
@@ -13,6 +13,7 @@ import { BanksPanel } from './BanksPanel'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { SimpleFinPanel } from './SimpleFinPanel'
 import { UploadPanel } from './UploadPanel'
+import { useSort, type Col } from '@/components/Sortable'
 
 const PAGE = 100
 const TABS = [
@@ -25,7 +26,11 @@ const Chip = ({ children }: { children: string | null }) => (children ? <span cl
 
 type Selection = { ids: Set<string>; toggle: (id: string) => void; page: (ids: string[], on: boolean) => void }
 
-function Table({ rows, caption, pick }: { rows: TxRow[]; caption: string; pick?: Selection }) {
+const COLS: Col<TxRow>[] = [['Date', (r) => r.Date.slice(0, 10)], ['Description', (r) => r.Description], ['Category', (r) => r.Category], ['Enhanced Category', (r) => r.Enhanced_Category],
+  ['Sub-category', (r) => r.Sub_Category], ['Amount', (r) => r.Amount, 'text-right'], ['Bank', (r) => r.Bank]]
+const TH = 'py-3 pr-3 font-semibold'
+
+function Table({ rows, head, caption, pick }: { rows: TxRow[]; head: ReactNode; caption: string; pick?: Selection }) {
   const ids = rows.flatMap((r) => (r.id ? [r.id] : []))
   const all = ids.length > 0 && ids.every((i) => pick?.ids.has(i))
   return (
@@ -34,8 +39,7 @@ function Table({ rows, caption, pick }: { rows: TxRow[]; caption: string; pick?:
         <caption className="sr-only">{caption}</caption>
         <thead><tr className="border-b border-border text-left">
           {pick ? <th className="w-10 py-3 pr-2"><input type="checkbox" checked={all} onChange={(e) => pick.page(ids, e.target.checked)} aria-label="Select every row on this page" className="size-5 accent-primary" /></th> : null}
-          {['Date', 'Description', 'Category', 'Enhanced Category', 'Sub-category'].map((h) => <th key={h} className="py-3 pr-3 font-semibold">{h}</th>)}
-          <th className="py-3 pr-3 text-right font-semibold">Amount</th><th className="py-3 font-semibold">Bank</th>
+          {head}
         </tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={r.id ?? i} className={`border-b border-border-soft ${r.id && pick?.ids.has(r.id) ? 'bg-primary-soft' : ''}`}>
@@ -89,11 +93,13 @@ function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) 
   const { rows: shown, error } = filterTransactions(rows, {
     banks: banks ?? allBanks, categories: cats ?? allCats, min: min === null || min === '' ? bounds.min : Number(min), max: max === null || max === '' ? bounds.max : Number(max), search,
   })
+  const main = useSort(shown, COLS, TH, () => setPage(0)) // sorts every filtered row, not just the page you are on
+  const latest = useSort(lastByBank(shown), COLS, TH)
   const pages = Math.max(1, Math.ceil(shown.length / PAGE))
   const current = Math.min(page, pages - 1)
 
   function download() {
-    const url = URL.createObjectURL(new Blob([toCsv(shown)], { type: 'text/csv' }))
+    const url = URL.createObjectURL(new Blob([toCsv(main.rows)], { type: 'text/csv' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: 'filtered_transactions.csv' })
     a.click()
     URL.revokeObjectURL(url)
@@ -144,7 +150,7 @@ function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) 
         </div>
       ) : null}
       {msg.error ? <p role="alert" className="text-sm font-semibold text-alert">{msg.error}</p> : msg.ok ? <p role="status" className="text-sm font-semibold">{msg.ok}</p> : null}
-      <Table rows={shown.slice(current * PAGE, (current + 1) * PAGE)} caption="Filtered transactions" pick={pick} />
+      <Table head={main.head} rows={main.rows.slice(current * PAGE, (current + 1) * PAGE)} caption="Filtered transactions" pick={pick} />
       {pages > 1 ? (
         <div className="flex items-center gap-3 text-sm">
           <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)} className="min-h-11 rounded-lg border border-input px-4 font-semibold hover:bg-primary-soft disabled:opacity-50">Previous</button>
@@ -157,7 +163,7 @@ function Details({ rows, onChanged }: { rows: TxRow[]; onChanged: () => void }) 
 
       <section aria-labelledby="last-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
         <h2 id="last-h" className="text-xl font-semibold">Last Transaction by Bank</h2>
-        <Table rows={lastByBank(shown)} caption="The newest transaction of each bank" />
+        <Table head={latest.head} rows={latest.rows} caption="The newest transaction of each bank" />
         <p className="text-sm text-muted-foreground">Transactions with no bank are left out here. If two share a date, the one listed first is shown.</p>
       </section>
     </div>

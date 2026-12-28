@@ -12,6 +12,7 @@ import { overview, type Expense, type OverviewInputs } from './compute'
 import { projection, type Today } from './projection'
 import { categoryMoves, unusualTransactions } from './changes'
 import { DEMO_MONTH, demo } from './demo'
+import { Sortable } from '@/components/Sortable'
 
 // Series colours come from the validated palette (every one >= 3:1 on white). Lines also differ by dash pattern.
 const C = { fixed: PALETTE[1]!, variable: PALETTE[3]!, income: PALETTE[2]!, budget: PALETTE[6]!, savings: PALETTE[0]! } // palette slots, validated in lib/palette.ts
@@ -78,13 +79,15 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
             <Kpi icon={PiggyBank} label="Projected Remaining Budget" value={formatMoney(proj.remaining)} tone={proj.remaining >= 0 ? 'positive' : 'negative'} note={proj.remaining >= 0 ? 'On track for under budget' : 'On track to go over budget'} />
           </div>
           {proj.rows.some((x) => x.over > 0) ? (
-            <table className="w-full text-sm">
+            <Sortable rows={proj.rows.filter((x) => x.over > 0)} th="py-1" cols={[['Category', (x) => x.category], ['Budget', (x) => x.budget, 'text-right'], ['Projected', (x) => x.projected, 'text-right'], ['Over by', (x) => x.over, 'text-right']]}>{(sorted, head) => (
+              <table className="w-full text-sm">
               <caption className="pb-2 text-left font-semibold">Categories projected over budget</caption>
-              <thead><tr className="text-left text-muted-foreground"><th scope="col" className="py-1">Category</th><th scope="col" className="py-1 text-right">Budget</th><th scope="col" className="py-1 text-right">Projected</th><th scope="col" className="py-1 text-right">Over by</th></tr></thead>
-              <tbody>{proj.rows.filter((x) => x.over > 0).map((x) => (
+              <thead><tr className="text-left text-muted-foreground">{head}</tr></thead>
+              <tbody>{sorted.map((x) => (
                 <tr key={x.category} className="border-t border-border-soft"><th scope="row" className="py-1.5 text-left font-medium">{x.category}</th><td className="tnum py-1.5 text-right">{formatMoney(x.budget)}</td><td className="tnum py-1.5 text-right">{formatMoney(x.projected)}</td><td className="tnum py-1.5 text-right font-semibold text-negative">{formatMoney(x.over)}</td></tr>
               ))}</tbody>
             </table>
+            )}</Sortable>
           ) : proj.rows.length ? <p className="text-sm font-semibold text-positive">Every budgeted category is on track.</p> : null}
           {proj.rows.some((x) => x.over <= 0) ? <p className="text-sm text-muted-foreground">{proj.rows.filter((x) => x.over <= 0).length} budgeted {proj.rows.filter((x) => x.over <= 0).length === 1 ? 'category' : 'categories'} on track.</p> : null}
         </section>
@@ -146,12 +149,14 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
         <details className="rounded-xl border border-border px-4 py-1">
           <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the monthly data as a table</summary>
           <div className="overflow-x-auto">
-            <table className="mt-2 w-full text-sm">
-              <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Month</th>{['Income', 'Budget', 'Fixed', 'Variable', 'Savings'].map((h) => <th key={h} className="py-2 text-right font-semibold">{h}</th>)}</tr></thead>
-              <tbody>{r.months.map((x) => (
+            <Sortable rows={r.months} cols={[['Month', (x) => r.months.indexOf(x)], ['Income', (x) => x.income, 'text-right'], ['Budget', (x) => x.budget, 'text-right'], ['Fixed', (x) => x.fixed, 'text-right'], ['Variable', (x) => x.variable, 'text-right'], ['Savings', (x) => x.savings, 'text-right']]}>{(sorted, head) => (
+              <table className="mt-2 w-full text-sm">
+              <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+              <tbody>{sorted.map((x) => (
                 <tr key={x.label} className="border-b border-border-soft"><td className="py-2">{x.label}</td>{[x.income, x.budget, x.fixed, x.variable, x.savings].map((v, i) => <td key={i} className="tnum py-2 text-right">{formatMoney(v)}</td>)}</tr>
               ))}</tbody>
             </table>
+            )}</Sortable>
           </div>
         </details>
       </section>
@@ -170,15 +175,17 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
             </ResponsiveContainer>
           </div>
           <div>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Share of income</th><th className="py-2 text-right font-semibold">%</th></tr></thead>
-              <tbody>{slices.map((s) => (
+            <Sortable rows={slices} cols={[['Share of income', (s) => s.name], ['%', (s) => s.value, 'text-right']]}>{(sorted, head) => (
+              <table className="w-full text-sm">
+              <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+              <tbody>{sorted.map((s) => (
                 <tr key={s.name} className="border-b border-border-soft">
                   <td className="py-2"><span aria-hidden="true" className="mr-2 inline-block size-3 rounded-xs align-middle" style={{ background: s.color }} />{s.name}</td>
                   <td className="tnum py-2 text-right">{pct(s.value)}</td>
                 </tr>
               ))}</tbody>
             </table>
+            )}</Sortable>
             {m.income <= 0 ? <p className="mt-2 text-xs text-muted-foreground">No active income this month, so spending isn't shown as a share of income.</p> : null}
             {r.ratio.savings < 0 ? <p className="mt-2 text-xs text-muted-foreground">Spending is above income, so savings is negative and can't be drawn in the donut.</p> : null}
           </div>
@@ -212,9 +219,10 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
             </ul>
             <details className="rounded-xl border border-border px-4 py-1">
               <summary className="min-h-11 cursor-pointer text-sm font-semibold">View budget versus expenses as a table</summary>
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Category</th>{['Budget', 'Expenses', 'Variance'].map((h) => <th key={h} className="py-2 text-right font-semibold">{h}</th>)}</tr></thead>
-              <tbody>{rows.map((x) => (
+            <Sortable rows={rows} cols={[['Category', (x) => x.category], ['Budget', (x) => x.budget, 'text-right'], ['Expenses', (x) => x.expenses, 'text-right'], ['Variance', (x) => x.variance, 'text-right']]}>{(sorted, head) => (
+              <table className="w-full text-sm">
+              <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+              <tbody>{sorted.map((x) => (
                 <tr key={x.category} className="border-b border-border-soft">
                   <td className="py-2">{x.category || '(No category)'}</td>
                   <td className="tnum py-2 text-right">{formatMoney(x.budget)}</td><td className="tnum py-2 text-right">{formatMoney(x.expenses)}</td>
@@ -222,6 +230,7 @@ export function OverviewView({ data, source, start, today = localToday() }: { da
                 </tr>
               ))}</tbody>
             </table>
+            )}</Sortable>
             </details>
             <p className="text-xs text-muted-foreground">Variance = Budget − Expenses (positive means under budget)</p>
           </>

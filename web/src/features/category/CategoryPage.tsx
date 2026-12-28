@@ -7,10 +7,11 @@ import { Crown, Receipt, Wallet } from 'lucide-react'
 import { RankBars } from '@/components/RankBars'
 import { cycleColors } from '@/lib/palette'
 import { usePersisted } from '@/lib/persist'
-import { addDays, breakdown, filterTxns, rings, subcategoryChoices, topMerchants, type Filter, type Period } from './compute'
+import { addDays, breakdown, filterTxns, rings, subcategoryChoices, topMerchants, type Filter, type Period, type SubRow } from './compute'
 import { DEMO_TODAY, demo } from './demo'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import type { Txn } from '@/lib/types'
+import { Sortable, type Col } from '@/components/Sortable'
 
 type Kind = 'preset' | 'custom' | 'month'
 const KINDS: { value: Kind; label: string }[] = [{ value: 'preset', label: 'Preset Periods' }, { value: 'custom', label: 'Custom Date Range' }, { value: 'month', label: 'Specific Month/Year' }]
@@ -107,12 +108,12 @@ export function CategoryView({ data, source, today }: { data: Txn[]; source: Sou
                 </ResponsiveContainer>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <Sortable rows={(view === 'cat' ? b.categories.map((c) => ({ ...c, sub: '' })) : b.subcategories)} cols={[['Category', (x) => x.category], ...(view === 'sub' ? [['Subcategory', (x) => x.sub] satisfies Col<SubRow>] : []), ['Amount', (x) => x.amount, 'text-right'], ['%', (x) => x.pct, 'text-right']]}>{(sorted, head) => (
+                  <table className="w-full text-sm">
                   <thead><tr className="border-b border-border text-left">
-                    <th className="py-2 font-semibold">Category</th>{view === 'sub' ? <th className="py-2 font-semibold">Subcategory</th> : null}
-                    <th className="py-2 text-right font-semibold">Amount</th><th className="py-2 text-right font-semibold">%</th></tr></thead>
+                    {head}</tr></thead>
                   <tbody>
-                    {(view === 'cat' ? b.categories.map((c) => ({ ...c, sub: null as string | null })) : b.subcategories).map((x) => (
+                    {sorted.map((x) => (
                       <tr key={`${x.category}>${x.sub}`} className="border-b border-border-soft">
                         <td className="py-2"><span aria-hidden="true" className="mr-2 inline-block size-3 rounded-xs align-middle" style={{ background: COLORS[x.category] }} />{x.category}</td>
                         {view === 'sub' ? <td className="py-2">{x.sub}</td> : null}
@@ -121,6 +122,7 @@ export function CategoryView({ data, source, today }: { data: Txn[]; source: Sou
                     ))}
                   </tbody>
                 </table>
+                )}</Sortable>
               </div>
             </div>
             {uncategorised > 0.004 ? <p className="text-sm text-muted-foreground">Total Expenses includes {formatMoney(uncategorised)} from transactions with no category, which the chart and table can't show.</p> : null}
@@ -138,10 +140,12 @@ export function CategoryView({ data, source, today }: { data: Txn[]; source: Sou
               <RankBars colors={{ [category]: COLORS[category]! }} rows={merchants.map((m) => ({ name: m.description, amount: m.amount, share: denom > 0 ? (m.amount / denom) * 100 : 0 }))} fill={COLORS[category]} />
               <details className="rounded-xl border border-border px-4 py-1">
                 <summary className="min-h-11 cursor-pointer text-sm font-semibold">View the merchants as a table</summary>
-                <table className="mt-2 w-full text-sm">
-                  <thead><tr className="border-b border-border text-left"><th className="py-2 font-semibold">Merchant</th><th className="py-2 text-right font-semibold">Amount</th></tr></thead>
-                  <tbody>{merchants.map((m) => <tr key={m.description} className="border-b border-border-soft"><td className="py-2">{m.description}</td><td className="tnum py-2 text-right">{formatMoney(m.amount)}</td></tr>)}</tbody>
+                <Sortable rows={merchants} cols={[['Merchant', (m) => m.description], ['Amount', (m) => m.amount, 'text-right']]}>{(sorted, head) => (
+                  <table className="mt-2 w-full text-sm">
+                  <thead><tr className="border-b border-border text-left">{head}</tr></thead>
+                  <tbody>{sorted.map((m) => <tr key={m.description} className="border-b border-border-soft"><td className="py-2">{m.description}</td><td className="tnum py-2 text-right">{formatMoney(m.amount)}</td></tr>)}</tbody>
                 </table>
+                )}</Sortable>
               </details>
             </section>
           ) : null}
