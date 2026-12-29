@@ -38,35 +38,43 @@ class Bad extends Error {}
 const json = async (c: { req: { json: () => Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>
 
 type Owner = { transaction_id: string } | { friend_expense_id: string }
+const ownerId = (o: Owner) => ('transaction_id' in o ? o.transaction_id : o.friend_expense_id)
 /**
- * The statements that make `list` the bill's repayments. Each is { payment_id | null, date, description, amount }; a payment must go the right way
- * and cannot be used for more than it was, counting what other bills already took from it. Throws Bad.
+ * The statements that make each `list` its bill's repayments. A line is { payment_id | null, date, description, amount }; a payment must go the right
+ * way and cannot be used for more than it was, over these bills together and any others that already took from it. Throws Bad. All owners are one kind.
  */
-async function repaymentStmts(db: D1Database, list: unknown, owner: Owner): Promise<D1PreparedStatement[]> {
-  if (!Array.isArray(list) || list.length > 50) throw new Bad('Up to 50 payments per bill.')
-  const rows = list.map((x: Record<string, unknown> | null) => {
-    const r = { payment: x?.payment_id == null ? null : text(x.payment_id), date: text(x?.date), description: text(x?.description).slice(0, 200), amount: cents(x?.amount) }
-    if (!isDay(r.date) || !r.description || !r.amount) throw new Bad('Each payment needs a date, a description and an amount above zero.')
-    return { ...r, amount: r.amount }
+async function repaymentStmts(db: D1Database, bills: { owner: Owner; list: unknown }[]): Promise<D1PreparedStatement[]> {
+  const parsed = bills.map(({ owner, list }) => {
+    if (!Array.isArray(list) || list.length > 50) throw new Bad('Up to 50 payments per bill.')
+    const rows = list.map((x: Record<string, unknown> | null) => {
+      const r = { payment: x?.payment_id == null ? null : text(x.payment_id), date: text(x?.date), description: text(x?.description).slice(0, 200), amount: cents(x?.amount) }
+      if (!isDay(r.date) || !r.description || !r.amount) throw new Bad('Each payment needs a date, a description and an amount above zero.')
+      return { ...r, amount: r.amount }
+    })
+    const ids = rows.flatMap((r) => r.payment ?? [])
+    if (new Set(ids).size !== ids.length) throw new Bad('The same payment is listed twice.')
+    return { owner, rows }
   })
-  const incoming = 'transaction_id' in owner, [tx, friend] = incoming ? [owner.transaction_id, null] : [null, owner.friend_expense_id]
-  const ids = rows.flatMap((r) => (r.payment === null ? [] : [r.payment]))
-  if (new Set(ids).size !== ids.length) throw new Bad('The same payment is listed twice.')
-  if (ids.length) {
-    const { results } = await db.prepare(`SELECT p.id, p.amount_cents, (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id AND r.transaction_id IS NOT ? AND r.friend_expense_id IS NULL)
-      + (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id AND r.friend_expense_id IS NOT ? AND r.transaction_id IS NULL) AS used FROM p2p_payments p WHERE p.id IN (${ids.map(() => '?').join(',')})`)
-      .bind(tx, friend, ...ids).all<{ id: string; amount_cents: number; used: number }>()
-    for (const r of rows) if (r.payment !== null) {
-      const p = results.find((x) => x.id === r.payment)
+  const incoming = 'transaction_id' in bills[0]!.owner
+  const want = new Map<string, { amount: number; description: string }>()
+  for (const r of parsed.flatMap((b) => b.rows)) if (r.payment !== null) want.set(r.payment, { amount: (want.get(r.payment)?.amount ?? 0) + r.amount, description: r.description })
+  if (want.size > 50) throw new Bad('Up to 50 payments at a time.')
+  if (want.size) {
+    const q = (n: number) => Array(n).fill('?').join(',')
+    const { results } = await db.prepare(`SELECT p.id, p.amount_cents, (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id AND COALESCE(r.transaction_id, r.friend_expense_id) NOT IN (${q(bills.length)})) AS used
+      FROM p2p_payments p WHERE p.id IN (${q(want.size)})`).bind(...bills.map((b) => ownerId(b.owner)), ...want.keys()).all<{ id: string; amount_cents: number; used: number }>()
+    for (const [id, w] of want) {
+      const p = results.find((x) => x.id === id)
       if (!p || p.amount_cents > 0 !== incoming) throw new Bad('A payment is no longer there. Reload and try again.')
-      if (r.amount > Math.abs(p.amount_cents) - p.used) throw new Bad(`Only $${((Math.abs(p.amount_cents) - p.used) / 100).toFixed(2)} of "${r.description}" is left to use.`)
+      if (w.amount > Math.abs(p.amount_cents) - p.used) throw new Bad(`Only $${((Math.abs(p.amount_cents) - p.used) / 100).toFixed(2)} of "${w.description}" is left to use.`)
     }
   }
-  const put = db.prepare('INSERT INTO repayments(transaction_id, friend_expense_id, payment_id, date, description, amount_cents) VALUES (?, ?, ?, ?, ?, ?)')
-  return [
-    incoming ? db.prepare('DELETE FROM repayments WHERE transaction_id = ?').bind(tx) : db.prepare('DELETE FROM repayments WHERE friend_expense_id = ?').bind(friend),
-    ...rows.map((r) => put.bind(tx, friend, r.payment, r.date, r.description, r.amount)),
-  ]
+  const col = incoming ? 'transaction_id' : 'friend_expense_id'
+  const put = db.prepare(`INSERT INTO repayments(${col}, payment_id, date, description, amount_cents) VALUES (?, ?, ?, ?, ?)`)
+  return parsed.flatMap(({ owner, rows }) => [
+    db.prepare(`DELETE FROM repayments WHERE ${col} = ?`).bind(ownerId(owner)),
+    ...rows.map((r) => put.bind(ownerId(owner), r.payment, r.date, r.description, r.amount)),
+  ])
 }
 
 // Everything the Shared Expenses screen shows. `left` is the part of a payment no bill uses yet.
@@ -87,17 +95,25 @@ shared.get('/api/shared', async (c) => {
 
 const refuse = (c: { json: (b: unknown, s: 400) => Response }) => (e: unknown) => { if (e instanceof Bad) return c.json({ error: e.message }, 400); throw e }
 
-// { id, share, repayments } -> { ok }. A bill the household paid: its share and what friends paid back, saved together. Replaces what was there.
-shared.put('/api/shared/bill', async (c) => {
-  const b = await json(c), db = c.env.DB, id = text(b.id), share = cents(b.share)
-  if (share === null) return c.json({ error: 'Your share must be zero or more.' }, 400)
-  const t = await db.prepare('SELECT amount_cents, is_expense FROM transactions WHERE id = ?').bind(id).first<{ amount_cents: number; is_expense: number }>()
-  if (!t) return c.json({ error: 'That transaction is no longer there. Reload and try again.' }, 404)
-  if (!t.is_expense) return c.json({ error: 'That transaction is not counted as spending, so it has no share to set.' }, 400)
-  if (share > t.amount_cents) return c.json({ error: 'Your share cannot be more than the transaction.' }, 400)
+// { bills: [{ id, share, repayments }] } -> { ok }. Bills the household paid: each one's share and what friends paid back. Replaces what was there; all or none.
+shared.put('/api/shared/bills', async (c) => {
+  const db = c.env.DB, list = (await json(c)).bills
+  if (!Array.isArray(list) || !list.length || list.length > 40) return c.json({ error: 'Choose 1 to 40 bills.' }, 400)
+  const bills = list.map((b: Record<string, unknown> | null) => ({ id: text(b?.id), share: cents(b?.share), repayments: b?.repayments ?? [] }))
+  if (new Set(bills.map((b) => b.id)).size !== bills.length) return c.json({ error: 'The same bill is listed twice.' }, 400)
+  const { results } = await db.prepare(`SELECT id, description, amount_cents, is_expense FROM transactions WHERE id IN (${bills.map(() => '?').join(',')})`).bind(...bills.map((b) => b.id))
+    .all<{ id: string; description: string; amount_cents: number; is_expense: number }>()
+  const stmts: D1PreparedStatement[] = []
+  for (const { id, share } of bills) {
+    const t = results.find((x) => x.id === id)
+    if (!t) return c.json({ error: 'A transaction is no longer there. Reload and try again.' }, 404)
+    if (!t.is_expense) return c.json({ error: `${t.description} is not counted as spending, so it has no share to set.` }, 400)
+    if (share === null) return c.json({ error: `Your share of ${t.description} must be zero or more.` }, 400)
+    if (share > t.amount_cents) return c.json({ error: `Your share of ${t.description} cannot be more than the transaction.` }, 400)
+    stmts.push(db.prepare('INSERT INTO shares(transaction_id, share_cents) VALUES (?, ?) ON CONFLICT(transaction_id) DO UPDATE SET share_cents = excluded.share_cents').bind(id, share))
+  }
   try {
-    const pay = await repaymentStmts(db, b.repayments ?? [], { transaction_id: id })
-    await db.batch([db.prepare('INSERT INTO shares(transaction_id, share_cents) VALUES (?, ?) ON CONFLICT(transaction_id) DO UPDATE SET share_cents = excluded.share_cents').bind(id, share), ...pay])
+    await db.batch([...stmts, ...(await repaymentStmts(db, bills.map((b) => ({ owner: { transaction_id: b.id }, list: b.repayments }))))])
     return c.json({ ok: true })
   } catch (e) { return refuse(c)(e) }
 })
@@ -111,7 +127,7 @@ async function saveFriend(c: any, id: string) {
   if (!amount) return c.json({ error: 'Your share must be more than zero.' }, 400)
   if (!category || category.length > 100) return c.json({ error: 'Category is required.' }, 400)
   try {
-    const pay = await repaymentStmts(db, b.repayments ?? [], { friend_expense_id: id })
+    const pay = await repaymentStmts(db, [{ owner: { friend_expense_id: id }, list: b.repayments ?? [] }])
     await db.batch([db.prepare(`INSERT INTO friend_expenses(id, date, description, amount_cents, category, sub_category) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET date = excluded.date, description = excluded.description, amount_cents = excluded.amount_cents, category = excluded.category, sub_category = excluded.sub_category`)
       .bind(id, date, description, amount, category, text(b.sub_category).slice(0, 100) || 'General'), ...pay])

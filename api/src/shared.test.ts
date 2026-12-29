@@ -104,13 +104,13 @@ test('a sync keeps only person-to-person lines of accounts with Transactions off
 test('one payment tallies against two bills, never for more than it was, and spending follows the share only', async () => {
   const e = env(); await off(e)
   await checking(e, [dinner(), tx('T2', '2026-03-05', 'BOWLING', '-120.00')], fromSam, toAmy)
-  const bill = (id: string, share: number, ...repayments: object[]) => call(e, 'PUT', '/api/shared/bill', { id, share, repayments })
+  const bill = (id: string, share: number, ...repayments: object[]) => call(e, 'PUT', '/api/shared/bills', { bills: [{ id, share, repayments }] })
   expect((await bill('T1', 50, pay('C:Z1', 150))).status).toBe(200)
   expect((await bill('T2', 30, pay('C:Z1', 90.01))).json.error).toContain('Only $90.00')
   expect((await bill('T2', 30, pay('C:Z1', 90))).status).toBe(200)
   expect((await bill('T1', 50, pay('C:Z1', 140), pay(null, 10))).status).toBe(200) // editing frees its own part first
   expect((await state(e)).payments.find((p: any) => p.id === 'C:Z1').left).toBe(10)
-  for (const bad of [[pay('C:Z2', 5)], [pay('gone', 5)], [pay('C:Z1', 1), pay('C:Z1', 1)], [pay(null, 0)], [{ ...pay(null, 5), date: 'x' }], 'x']) expect((await call(e, 'PUT', '/api/shared/bill', { id: 'T1', share: 1, repayments: bad })).status).toBe(400)
+  for (const bad of [[pay('C:Z2', 5)], [pay('gone', 5)], [pay('C:Z1', 1), pay('C:Z1', 1)], [pay(null, 0)], [{ ...pay(null, 5), date: 'x' }], 'x']) expect((await call(e, 'PUT', '/api/shared/bills', { bills: [{ id: 'T1', share: 1, repayments: bad }] })).status).toBe(400)
   expect((await bill('T1', 201)).status).toBe(400)
   expect((await spent(e)).map((x) => x[1])).toEqual([50, 30])
   expect((await state(e)).bills.find((b: any) => b.id === 'T1').repayments).toHaveLength(2)
@@ -121,7 +121,7 @@ test('one payment tallies against two bills, never for more than it was, and spe
 test('the tally survives the bank reissuing the ids of the bill and of the payment', async () => {
   const e = env(); await off(e)
   await checking(e, [dinner()], fromSam)
-  await call(e, 'PUT', '/api/shared/bill', { id: 'T1', share: 50, repayments: [pay('C:Z1', 150)] })
+  await call(e, 'PUT', '/api/shared/bills', { bills: [{ id: 'T1', share: 50, repayments: [pay('C:Z1', 150)] }] })
   await checking(e, [dinner('T1-NEW')], { ...fromSam, id: 'Z1-NEW' })
   const s = await state(e)
   expect(s.bills.map((b: any) => [b.id, b.share, b.repayments.length])).toEqual([['T1-NEW', 50, 1]])
@@ -153,4 +153,19 @@ test('the 90-day bank check adds only what is new, from accounts with Transactio
     expect(Math.round((Date.now() / 1000 - Number(new URL(url).searchParams.get('start-date'))) / 86400)).toBe(89)
   } finally { vi.unstubAllGlobals() }
   expect((await call({ ...e, SIMPLEFIN_ACCESS_URL: '' }, 'POST', '/api/shared/payments/refresh', {})).json.error).toContain('not linked')
+})
+
+test('several bills are saved together against one payment, all or none', async () => {
+  const e = env(); await off(e)
+  await checking(e, [dinner(), tx('T2', '2026-03-05', 'BOWLING', '-120.00')], fromSam)
+  const put = (...bills: object[]) => call(e, 'PUT', '/api/shared/bills', { bills })
+  const one = { id: 'T1', share: 50, repayments: [pay('C:Z1', 150)] }, two = { id: 'T2', share: 30, repayments: [pay('C:Z1', 90)] }
+  expect((await put(one, { ...two, repayments: [pay('C:Z1', 90.01)] })).json.error).toContain('Only $240.00') // too much over both together
+  for (const bad of [{ ...two, share: 121 }, { ...two, id: 'gone' }, one]) expect((await put(one, bad)).status).toBeGreaterThanOrEqual(400)
+  expect((await state(e)).bills).toEqual([])
+  expect((await put()).status).toBe(400)
+  expect((await put(one, two)).status).toBe(200)
+  expect((await spent(e)).map((x) => x[1])).toEqual([50, 30])
+  expect((await put({ ...one, repayments: [pay('C:Z1', 140)] }, { ...two, repayments: [pay('C:Z1', 100)] })).status).toBe(200) // moved between them
+  expect((await state(e)).payments[0].left).toBe(0)
 })
