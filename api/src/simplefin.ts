@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Env } from './env'
 import type { Batch } from './importer/merge'
 import { loadIncome, matchDeposits, problem, storeDeposits } from './income'
+import { storePayments, transactionsOff } from './shared'
 import { storeBatch } from './upload'
 
 // Port of run_simplefin_sync (Expense_app.py) and simplefin_client.py. The access URL is a bank-grade secret, so it lives in a Worker secret
@@ -115,6 +116,8 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
   let added = 0, replaced = 0
   const from = since === '9999-12-31' ? '' : new Date(Date.parse(`${since}T00:00:00Z`) - 7 * 86400_000).toISOString().slice(0, 10)
   for (const [bank, rows] of batches) { const r = await storeBatch(db, rows, bank, from); added += r.added; replaced += r.replaced }
+
+  await storePayments(db, transactionsOff(accounts, settings))
 
   // Paychecks, whatever the account's Transactions switch says. After the batch above, so a rule already follows an account that came back under a new id.
   const { rules } = await loadIncome(db)

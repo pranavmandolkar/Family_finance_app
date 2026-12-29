@@ -64,9 +64,10 @@ The Overview uses real deposits for a completed month, per person, only when non
 Deploy order: apply migrations (`0007`) to every profile's database before `npm run deploy`, or the Overview fails with "no such table".
 
 ## Shared expenses (Transactions page)
-`transactions` keeps the bank's full charge; `shares` holds the household's part of it (0 = a settlement, not spending) and `friend_expenses` holds what friends paid for. Reports read the `spending` view, which combines them. Money coming back is never matched to a bill, because friends settle a running balance.
+`transactions` keeps the bank's full charge; `shares` holds the household's part of it (0 = a settlement, not spending) and `friend_expenses` holds what friends paid for. Reports read the `spending` view, which combines them. The share alone decides what counts.
+Each sync also keeps the Zelle, Venmo and Cash App lines of accounts whose Transactions switch is **off** in `p2p_payments` (never spending, never income). `repayments` tallies them, or manual entries, against a bill; one payment can be spread over several.
 A share follows its row when a sync or a bank rename replaces it. Deleting a transaction that has a share (for example the wrong half of a duplicate pair) does not move the share to the other copy.
-Deploy order: apply migration `0008` to every profile's database before `npm run deploy`, or every report fails with "no such table".
+Deploy order: apply migrations `0008` and `0009` to every profile's database before `npm run deploy`, or every report fails with "no such table".
 
 ## Net Worth (Net Worth page > Manage Accounts)
 Add, edit and delete accounts, enter monthly balances (a loan or card you owe can be negative), merge two duplicate accounts, and manage the Bank / Account type / Owner choices. Merging also reconciles the two banks' transactions (and remembers the rename), all in one batch.
