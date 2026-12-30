@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { renameBank } from './banks'
 import { app } from './index'
 import { recategorize } from './rules'
+import { householdTest } from './shared'
 import { runSync } from './simplefin'
 import { sqliteD1 } from './sqlite-d1'
 
@@ -168,4 +169,15 @@ test('several bills are saved together against one payment, all or none', async 
   expect((await spent(e)).map((x) => x[1])).toEqual([50, 30])
   expect((await put({ ...one, repayments: [pay('C:Z1', 140)] }, { ...two, repayments: [pay('C:Z1', 100)] })).status).toBe(200) // moved between them
   expect((await state(e)).payments[0].left).toBe(0)
+})
+
+test('"ZEL" lines are kept too, and transfers inside the household are marked by the names in the Inputs tab', async () => {
+  const e = env(); await off(e)
+  await e.DB.prepare("INSERT INTO recurring_items(id, kind, person, amount_cents) VALUES ('1', 'income', 'Pat Doe', 1), ('2', 'income', 'Jo', 1), ('3', 'income', ' ', 1)").run()
+  const line = (id: string, d: string) => tx(id, '2026-03-05', d, '-10.00')
+  await checking(e, [], line('1', 'ZEL TO SAM SMITH'), line('2', 'ZEL TO PAT D'), line('3', 'Zelle payment to jo 123'), line('4', 'ZEL TO JOHN'), line('5', 'ZELDA GAMES'))
+  expect((await state(e)).payments.map((p: any) => [p.description, p.household])).toEqual([
+    ['ZEL TO SAM SMITH', false], ['ZEL TO PAT D', true], ['Zelle payment to jo 123', true], ['ZEL TO JOHN', false]])
+  expect(householdTest([])('ZEL TO PAT')).toBe(false)
+  expect(householdTest(['A.'])('ZEL TO AB')).toBe(false) // a name is text, not a pattern
 })

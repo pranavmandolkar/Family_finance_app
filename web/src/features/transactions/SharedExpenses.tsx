@@ -43,7 +43,9 @@ function Finder<T extends { id: string; date: string; description: string; amoun
 function Payments({ incoming, amountLabel = 'For this bill', payments, value, onChange, refresh, onPick }: {
   incoming: boolean; amountLabel?: string; payments: Payment[]; value: Line[]; onChange: (l: Line[]) => void; refresh: ReactNode; onPick?: (p: Payment) => void
 }) {
+  const [all, setAll] = useState(false)
   const used = new Set(value.map((v) => v.payment_id))
+  const unused = payments.filter((p) => p.incoming === incoming && p.left > 0 && !used.has(p.id)), own = unused.filter((p) => p.household).length
   const edit = (i: number, patch: Partial<Line>) => onChange(value.map((v, j) => (j === i ? { ...v, ...patch } : v)))
   return (
     <fieldset className="space-y-3">
@@ -58,9 +60,10 @@ function Payments({ incoming, amountLabel = 'For this bill', payments, value, on
           <button type="button" className={button} aria-label={`Remove ${v.description || 'this payment'}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><X aria-hidden="true" className="size-4" />Remove</button>
         </div>
       ))}
-      <Finder label={`Find ${incoming ? 'an incoming' : 'an outgoing'} Zelle or Venmo payment`} hint="Name, date or amount" rows={payments.filter((p) => p.incoming === incoming && p.left > 0 && !used.has(p.id))}
+      <Finder label={`Find ${incoming ? 'an incoming' : 'an outgoing'} Zelle or Venmo payment`} hint="Name, date or amount" rows={all ? unused : unused.filter((p) => !p.household)}
         note={(p) => `${p.account}${p.left < p.amount ? `, ${formatMoney(p.left)} not used yet` : ''}`} empty={`No unused ${incoming ? 'incoming' : 'outgoing'} payments.`}
         onPick={(p) => { onChange([...value, { payment_id: p.id, date: p.date, description: p.description, amount: String(p.left) }]); onPick?.(p) }} />
+      {own ? <p className="text-xs text-muted-foreground">{all ? `Showing ${own}` : `${own} hidden`}: to or from a name in your Inputs & Budget income sources, so probably your own household. <button type="button" className="min-h-6 font-semibold underline" onClick={() => setAll(!all)}>{all ? 'Hide' : 'Show'}</button></p> : null}
       <div className="flex flex-wrap gap-3">
         <button type="button" className={button} onClick={() => onChange([...value, { payment_id: null, date: '', description: '', amount: '' }])}><Plus aria-hidden="true" className="size-4" />Add a payment by hand</button>
         {refresh}
