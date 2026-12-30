@@ -1,6 +1,7 @@
 export type Trip = { id: string; name: string; start: string; end: string }
 export type TripExpense = {
   id: string; date: string; description: string; category: string | null; sub_category: string | null; amount: number; friend: boolean; trip_id: string | null
+  kind: string | null // what it was for, if picked by hand (see kinds.ts)
   exact: boolean // the bank said when it happened; otherwise `date` is the day it posted
 }
 export type TripData = { trips: Trip[]; expenses: TripExpense[] }
@@ -12,12 +13,18 @@ const DAY = 86_400_000
 export const during = (e: TripExpense, start: string, end: string) =>
   e.date >= start && e.date <= (e.exact ? end : new Date(Date.parse(end) + LATE_DAYS * DAY).toISOString().slice(0, 10))
 
-export function totals(list: TripExpense[], start: string, end: string) {
-  const cents = (n: number) => Math.round(n * 100), by = new Map<string, number>()
-  for (const e of list) by.set(e.category ?? 'No category', (by.get(e.category ?? 'No category') ?? 0) + cents(e.amount))
-  const total = [...by.values()].reduce((a, b) => a + b, 0), days = Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1
+export const EARLY_DAYS = 180
+/** Travel paid for in the months before the trip: flights and stays, whatever the vendor calls itself ("AIRBNB * HM..."). */
+export const bookedEarlier = (e: TripExpense, start: string) =>
+  e.category?.toLowerCase() === 'travel' && e.date < start && e.date >= new Date(Date.parse(start) - EARLY_DAYS * DAY).toISOString().slice(0, 10)
+
+/** `by` names the group an expense counts under. */
+export function totals(list: TripExpense[], start: string, end: string, by: (e: TripExpense) => string) {
+  const cents = (n: number) => Math.round(n * 100), sums = new Map<string, number>()
+  for (const e of list) sums.set(by(e), (sums.get(by(e)) ?? 0) + cents(e.amount))
+  const total = [...sums.values()].reduce((a, b) => a + b, 0), days = Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1
   return {
     total: total / 100, days, perDay: total / 100 / days,
-    categories: [...by].map(([name, c]) => ({ name, amount: c / 100, share: total ? (c / total) * 100 : 0 })).sort((a, b) => b.amount - a.amount || (a.name < b.name ? -1 : 1)),
+    groups: [...sums].map(([name, c]) => ({ name, amount: c / 100, share: total ? (c / total) * 100 : 0 })).sort((a, b) => b.amount - a.amount || (a.name < b.name ? -1 : 1)),
   }
 }
