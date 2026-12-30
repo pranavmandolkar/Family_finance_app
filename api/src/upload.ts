@@ -30,13 +30,13 @@ export async function storeBatch(db: D1Database, batch: Batch[], bankName: strin
 
   const stmts: D1PreparedStatement[] = []
   const added = add.map((r) => ({ r, id: r.simplefinId || crypto.randomUUID() }))
-  if (remove.length) { // a replaced row whose id changed (the bank reissued it) hands its share (see shared.ts) to the row that replaces it
-    const taken = new Set((await db.prepare('SELECT transaction_id AS id FROM shares').all<{ id: string }>()).results.map((s) => s.id))
+  if (remove.length) { // a replaced row whose id changed (the bank reissued it) hands its share and prepaid plan (see shared.ts, prepaid.ts) to the row that replaces it
+    const taken = new Set((await db.prepare('SELECT transaction_id AS id FROM shares UNION SELECT transaction_id FROM prepaid').all<{ id: string }>()).results.map((s) => s.id))
     const gone = new Set(remove), fresh = new Set(added.map((a) => a.id))
     for (const s of stored) {
       if (!gone.has(s.id) || fresh.has(s.id) || !taken.has(s.id)) continue
       const to = added.find(({ r, id }) => !taken.has(id) && replaces(r, s))
-      if (to) { taken.add(to.id); stmts.push(db.prepare('UPDATE shares SET transaction_id = ? WHERE transaction_id = ?').bind(to.id, s.id)) }
+      if (to) { taken.add(to.id); for (const t of ['shares', 'prepaid']) stmts.push(db.prepare(`UPDATE ${t} SET transaction_id = ? WHERE transaction_id = ?`).bind(to.id, s.id)) }
     }
   }
   for (let i = 0; i < remove.length; i += CHUNK) {

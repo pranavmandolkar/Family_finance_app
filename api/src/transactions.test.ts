@@ -16,7 +16,7 @@ test('transaction details: every row (returns and transfers too), app order, dol
   expect(rows.map((r) => r.Description)).toEqual(['EARLIER DAY', 'FIRST ADDED', 'SECOND ADDED', 'A REFUND'])
   expect(rows.map((r) => r.id)).toEqual(['m', 'z', 'a', 'r'])
   expect(rows.map((r) => r.Amount)).toEqual([18.4, 31, 40, -35])
-  expect(rows[0]).toEqual({ id: 'm', Date: '2026-01-05', Description: 'EARLIER DAY', Category: 'Dining', Enhanced_Category: 'Food & Dining', Sub_Category: 'General', Amount: 18.4, Bank: null, Share: null })
+  expect(rows[0]).toEqual({ id: 'm', Date: '2026-01-05', Description: 'EARLIER DAY', Category: 'Dining', Enhanced_Category: 'Food & Dining', Sub_Category: 'General', Amount: 18.4, Bank: null, Share: null, Prepaid: null })
   // the expenses-only endpoint the other screens use still leaves the refund out
   const exp = (await (await app.request('/api/transactions', {}, env)).json()) as unknown[]
   expect(exp).toHaveLength(3)

@@ -5,11 +5,8 @@ import { Sortable } from '@/components/Sortable'
 import { formatMoney } from '@/lib/money'
 import type { TxRow } from './compute'
 import { api } from './rules'
-import { allocate, matches, mergeLines, open, paid, shares, type Bill, type Friend, type Payment, type Repay, type SharedData } from './shared'
+import { allocate, button, input, matches, mergeLines, open, paid, primary, shares, type Bill, type Friend, type Payment, type Repay, type SharedData } from './shared'
 
-const input = 'mt-1 block min-h-11 w-full rounded-lg border border-input bg-card px-3'
-const primary = 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50'
-const button = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold hover:bg-primary-soft disabled:opacity-50'
 const SHOWN = 8
 type Line = Omit<Repay, 'amount'> & { amount: string }
 const lines = (r: Repay[]): Line[] => r.map((x) => ({ ...x, amount: String(x.amount) }))
@@ -17,7 +14,7 @@ const toBody = (l: Line[]) => l.map((x) => ({ ...x, amount: Number(x.amount) }))
 type Save = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ok: string) => Promise<boolean>
 
 /** A search box over rows; picking one hands it back. */
-function Finder<T extends { id: string; date: string; description: string; amount: number }>({ label, hint, rows, note, onPick, empty }: {
+export function Finder<T extends { id: string; date: string; description: string; amount: number }>({ label, hint, rows, note, onPick, empty }: {
   label: string; hint: string; rows: T[]; note: (r: T) => ReactNode; onPick: (r: T) => void; empty: string
 }) {
   const [q, setQ] = useState('')
