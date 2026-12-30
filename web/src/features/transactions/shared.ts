@@ -1,8 +1,8 @@
 // What GET /api/shared returns, and the small sums the Shared Expenses screen shows.
 export type Payment = { id: string; date: string; description: string; account: string; household: boolean; incoming: boolean; amount: number; left: number }
 export type Repay = { payment_id: string | null; date: string; description: string; amount: number }
-export type Bill = { id: string; date: string; description: string; category: string | null; sub_category: string | null; amount: number; share: number; repayments: Repay[] }
-export type Friend = { id: string; date: string; description: string; category: string; sub_category: string; amount: number; repayments: Repay[] }
+export type Bill = { id: string; date: string; description: string; category: string | null; sub_category: string | null; amount: number; share: number; repayments: Repay[]; trip?: string | null }
+export type Friend = { id: string; date: string; description: string; category: string; sub_category: string; amount: number; total: number | null; paid_by: string | null; repayments: Repay[]; trip?: string | null } // trip = the group trip it is settled with
 export type SharedData = { payments: Payment[]; bills: Bill[]; friends: Friend[] }
 
 const round = (n: number) => Math.round(n * 100) / 100

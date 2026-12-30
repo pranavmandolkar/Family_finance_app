@@ -1,7 +1,14 @@
-export type Trip = { id: string; name: string; start: string; end: string }
+import type { Repay } from '../transactions/shared'
+
+export type Trip = {
+  id: string; name: string; start: string; end: string
+  family: number | null; people: number | null // who went, the household and everyone; null = not a group trip
+  payments: (Repay & { incoming: boolean })[] // what settled the trip as a whole
+}
 export type TripExpense = {
   id: string; date: string; description: string; category: string | null; sub_category: string | null; amount: number; friend: boolean; trip_id: string | null
   kind: string | null // what it was for, if picked by hand (see kinds.ts)
+  full: number | null; shared: boolean; paid_by: string | null; repaid: number // the whole bill (null = not known), whether it was split, and what was paid back on it alone
   exact: boolean // the bank said when it happened; otherwise `date` is the day it posted
 }
 export type TripData = { trips: Trip[]; expenses: TripExpense[] }

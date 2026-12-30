@@ -79,7 +79,7 @@ test('an expense a friend paid for counts on its own date and category, survives
   expect(status).toBe(201)
   await recategorize(e.DB)
   expect((await call(e, 'GET', '/api/transactions')).json).toEqual([{ Date: '2026-02-14', Description: 'Brunch', Amount: 40, Enhanced_Category: 'Food & Dining', Sub_Category: 'General' }])
-  expect((await call(e, 'GET', '/api/shared')).json.friends).toEqual([{ ...brunch, id: json.id, sub_category: 'General', repayments: [] }])
+  expect((await call(e, 'GET', '/api/shared')).json.friends).toEqual([{ ...brunch, id: json.id, sub_category: 'General', repayments: [], total: null, paid_by: null, trip: null }])
   for (const bad of [{ date: '2026-02-30' }, { date: '' }, { amount: 0 }, { amount: -4 }, { amount: '40' }, { category: ' ' }, { description: '' }])
     expect((await call(e, 'POST', '/api/friend-expenses', { ...brunch, ...bad })).status).toBe(400)
   expect((await call(e, 'DELETE', `/api/friend-expenses/${json.id}`)).status).toBe(200)
