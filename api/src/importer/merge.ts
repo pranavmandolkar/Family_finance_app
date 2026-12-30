@@ -6,8 +6,8 @@ import type { Incoming } from './loaders'
 // Verified against the importer_merge_* sections of golden/expected.json by merge.test.ts.
 
 export type Stored = { id: string; date: string; description: string | null; amountCents: number; bank: string; account: string; simplefinId: string }
-/** `account` and `simplefinId` are only set by SimpleFIN syncs. */
-export type Batch = Incoming & { account?: string; simplefinId?: string }
+/** `account`, `simplefinId` and `transactedOn` are only set by SimpleFIN syncs. */
+export type Batch = Incoming & { account?: string; simplefinId?: string; transactedOn?: string | null }
 export type Added = Batch & Categorized & { account: string; simplefinId: string }
 
 const cents = (n: number) => Math.round(n * 100)

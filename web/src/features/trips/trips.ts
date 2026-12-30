@@ -1,0 +1,23 @@
+export type Trip = { id: string; name: string; start: string; end: string }
+export type TripExpense = {
+  id: string; date: string; description: string; category: string | null; sub_category: string | null; amount: number; friend: boolean; trip_id: string | null
+  exact: boolean // the bank said when it happened; otherwise `date` is the day it posted
+}
+export type TripData = { trips: Trip[]; expenses: TripExpense[] }
+
+export const LATE_DAYS = 3 // a card charge can post this long after the purchase
+const DAY = 86_400_000
+
+/** Charged on the trip's dates, or posted just after when only the posted day is known. */
+export const during = (e: TripExpense, start: string, end: string) =>
+  e.date >= start && e.date <= (e.exact ? end : new Date(Date.parse(end) + LATE_DAYS * DAY).toISOString().slice(0, 10))
+
+export function totals(list: TripExpense[], start: string, end: string) {
+  const cents = (n: number) => Math.round(n * 100), by = new Map<string, number>()
+  for (const e of list) by.set(e.category ?? 'No category', (by.get(e.category ?? 'No category') ?? 0) + cents(e.amount))
+  const total = [...by.values()].reduce((a, b) => a + b, 0), days = Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1
+  return {
+    total: total / 100, days, perDay: total / 100 / days,
+    categories: [...by].map(([name, c]) => ({ name, amount: c / 100, share: total ? (c / total) * 100 : 0 })).sort((a, b) => b.amount - a.amount || (a.name < b.name ? -1 : 1)),
+  }
+}

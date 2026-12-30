@@ -33,8 +33,8 @@ export function moveStmts(db: D1Database, dest: Row[], moved: Row[], into: strin
   return {
     renamed: keep.length, duplicates: dup.size,
     stmts: [
-      // a dropped row's share and prepaid plan (see shared.ts, prepaid.ts) go to an identical row that stays; with none free, OR IGNORE leaves it
-      ...['shares', 'prepaid'].flatMap((tbl) => chunked(db, [...dup], (q) => `UPDATE OR IGNORE ${tbl} SET transaction_id = (SELECT s.id FROM transactions s JOIN transactions d ON d.id = ${tbl}.transaction_id
+      // a dropped row's share, prepaid plan and trip (see shared.ts, prepaid.ts, trips.ts) go to an identical row that stays; with none free, OR IGNORE leaves it
+      ...['shares', 'prepaid', 'trip_expenses'].flatMap((tbl) => chunked(db, [...dup], (q) => `UPDATE OR IGNORE ${tbl} SET transaction_id = (SELECT s.id FROM transactions s JOIN transactions d ON d.id = ${tbl}.transaction_id
         WHERE s.bank = ? AND s.id <> d.id AND s.date = d.date AND s.description = d.description AND s.amount_cents = d.amount_cents AND COALESCE(s.account, '') = COALESCE(?, d.account, '')
           AND s.id NOT IN (SELECT transaction_id FROM ${tbl}) LIMIT 1) WHERE transaction_id IN (${q})`, into, intoAccount ?? null)),
       ...chunked(db, [...dup], (q) => `DELETE FROM transactions WHERE id IN (${q})`),

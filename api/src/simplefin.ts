@@ -12,7 +12,7 @@ import { storeBatch } from './upload'
 const LOOKBACK_DAYS = 40 // the bridge's own default window is short; dedup makes re-fetching harmless (see the old app's note)
 export class SimpleFINError extends Error {}
 
-type SfTx = { id?: string; posted?: number; description?: string; amount?: string | number; pending?: boolean }
+type SfTx = { id?: string; posted?: number; description?: string; amount?: string | number; pending?: boolean; transacted_at?: number }
 export type SfAccount = { id?: string; name?: string; org?: { name?: string }; balance?: string | number; transactions?: SfTx[]; errors?: string[] }
 type Payload = { accounts?: SfAccount[]; errors?: string[] }
 type Routing = { name: string; org: string; custom_bank: string; net_worth: boolean; transactions: boolean; last_seen: string }
@@ -105,8 +105,9 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
       if (!Number.isFinite(amount) || !Number.isFinite(posted) || t.posted == null) continue
       const date = new Date(posted * 1000).toISOString().slice(0, 10)
       if (date < since) since = date
+      const happened = Number(t.transacted_at) > 0 ? new Date(Number(t.transacted_at) * 1000).toISOString().slice(0, 10) : null
       // SimpleFIN signs a purchase negative; every loader here (and the expense filter) wants it positive.
-      batches.set(bank, [...(batches.get(bank) ?? []), { date, description: safe(t.description), category: null, amount, bank, isReturn: false, account: name, simplefinId: safe(t.id) }])
+      batches.set(bank, [...(batches.get(bank) ?? []), { date, description: safe(t.description), category: null, amount, bank, isReturn: false, account: name, simplefinId: safe(t.id), transactedOn: happened !== null && happened <= date ? happened : null }])
     }
   }
   for (const name of dropTx) stmts.push(db.prepare('DELETE FROM transactions WHERE account = ?').bind(name))
