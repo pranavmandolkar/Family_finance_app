@@ -24,6 +24,11 @@ describe('projection', () => {
     expect(p.rows.find((r) => r.category === 'Dining')!.projected).toBeCloseTo(620)
     expect(p.variableProjected).toBeCloseTo(2047.1 + 620)
   })
+  it('counts a part of a prepaid charge once', () => {
+    const p = projection(inp, [...exp, { Date: '2026-12-05', Amount: 150, Enhanced_Category: 'Fun', Prepaid: true }], 2026, 12, today)!
+    expect(p.variableProjected).toBeCloseTo(310 * 3.1 + 150)
+    expect(p.rows.find((r) => r.category === 'Fun')!.projected).toBeCloseTo(110 * 3.1 + 150)
+  })
   it('does not scale a bank charge that is the fixed payment itself (rent)', () => {
     const p = projection(inp, [...exp, { Date: '2026-12-01', Amount: 1000, Enhanced_Category: 'Housing' }], 2026, 12, today)!
     expect(p.rows.find((r) => r.category === 'Housing')!.projected).toBe(1000) // not 1000 + 1000 * 3.1

@@ -9,7 +9,7 @@ import { fetchPayload, SimpleFINError, type SfAccount } from './simplefin'
 
 export const shared = new Hono<{ Bindings: Env }>()
 
-const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) : null)
+export const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) : null)
 
 // { ids, share } -> { updated }. `share` is in dollars; 0 = not spending (a settlement), null = back to the full amount. All rows or none.
 shared.put('/api/shares', async (c) => {
@@ -33,7 +33,7 @@ shared.put('/api/shares', async (c) => {
 })
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d
+export const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d
 class Bad extends Error {}
 const json = async (c: { req: { json: () => Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>
 

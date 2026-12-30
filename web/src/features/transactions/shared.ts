@@ -62,3 +62,8 @@ export function matches(query: string, r: { date: string; description: string; a
   const text = `${r.date} ${r.description} ${r.amount.toFixed(2)}`.toLowerCase()
   return query.toLowerCase().replace(/[$,]/g, '').split(/\s+/).every((w) => text.includes(w))
 }
+
+// Styles used by the Shared and Prepaid screens.
+export const input = 'mt-1 block min-h-11 w-full rounded-lg border border-input bg-card px-3'
+export const primary = 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50'
+export const button = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold hover:bg-primary-soft disabled:opacity-50'

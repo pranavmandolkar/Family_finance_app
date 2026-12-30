@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeftRight, Download, Tags, Trash2, Upload, Users } from 'lucide-react'
+import { ArrowLeftRight, CalendarRange, Download, Tags, Trash2, Upload, Users } from 'lucide-react'
 import { CardTabs } from '@/components/fields'
 import { Live, SourceNote, type Source } from '@/lib/api'
 import { usePersisted } from '@/lib/persist'
@@ -10,6 +10,7 @@ import { MultiPick } from './MultiPick'
 import { CategoriesPanel } from './CategoriesPanel'
 import { api } from './rules'
 import { BanksPanel } from './BanksPanel'
+import { PrepaidExpenses } from './PrepaidExpenses'
 import { SharedExpenses } from './SharedExpenses'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { SimpleFinPanel } from './SimpleFinPanel'
@@ -22,6 +23,7 @@ const TABS = [
   { value: 'categories', label: 'Category Management', hint: 'Rules that decide how spending is categorized', icon: Tags },
   { value: 'upload', label: 'Transactions Files Upload', hint: 'Add bank files and review duplicates', icon: Upload },
   { value: 'shared', label: 'Shared Expenses', hint: 'Bills you split with friends', icon: Users },
+  { value: 'prepaid', label: 'Prepaid Expenses', hint: 'Payments that cover several months', icon: CalendarRange },
 ] as const
 
 const Chip = ({ children }: { children: string | null }) => (children ? <span className="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-deep">{children}</span> : <>—</>)
@@ -48,7 +50,7 @@ function Table({ rows, head, caption, pick }: { rows: TxRow[]; head: ReactNode; 
             {pick ? <td className="py-3 pr-2">{r.id ? <input type="checkbox" checked={pick.ids.has(r.id)} onChange={() => pick.toggle(r.id!)} aria-label={`Select ${r.Description}, ${r.Date.slice(0, 10)}, ${formatMoney(r.Amount)}`} className="size-5 accent-primary" /> : null}</td> : null}
             <td className="tnum py-3 pr-3 whitespace-nowrap text-muted-foreground">{r.Date.slice(0, 10)}</td><td className="py-3 pr-3 font-medium">{r.Description}</td>
             <td className="py-3 pr-3 text-muted-foreground">{r.Category ?? '—'}</td><td className="py-3 pr-3"><Chip>{r.Enhanced_Category}</Chip></td><td className="py-3 pr-3 text-muted-foreground">{r.Sub_Category ?? '—'}</td>
-            <td className={`tnum py-3 pr-3 text-right font-semibold ${r.Amount < 0 ? 'text-negative' : ''}`}>{formatMoney(r.Amount)}{r.Share != null ? <span className="block text-xs font-medium text-muted-foreground">{r.Share === 0 ? 'not counted' : `my share ${formatMoney(r.Share)}`}</span> : null}</td>
+            <td className={`tnum py-3 pr-3 text-right font-semibold ${r.Amount < 0 ? 'text-negative' : ''}`}>{formatMoney(r.Amount)}{r.Share != null ? <span className="block text-xs font-medium text-muted-foreground">{r.Share === 0 ? 'not counted' : `my share ${formatMoney(r.Share)}`}</span> : null}{r.Prepaid ? <span className="block text-xs font-medium text-muted-foreground">spread to {r.Prepaid.cancelled ?? r.Prepaid.end}</span> : null}</td>
             <td className="py-3">{r.Bank ? <span className="inline-block rounded-full bg-border-soft px-2.5 py-0.5 text-xs font-medium text-charcoal">{r.Bank}</span> : '—'}</td>
           </tr>
         ))}</tbody>
@@ -206,6 +208,7 @@ export function TransactionsView({ data, source, onUploaded = () => {} }: { data
       <CardTabs legend="Transactions section" value={tab} options={[...TABS]} onChange={setTab} />
       {tab === 'details' ? (data.length ? <Details rows={data} onChanged={onUploaded} /> : <p>No transactions yet. Use the Transactions Files Upload section to add your bank files.</p>)
         : tab === 'upload' ? <div className="space-y-8"><SimpleFinPanel onSynced={onUploaded} /><UploadPanel onUploaded={onUploaded} /><BanksPanel onChanged={onUploaded} /><DuplicatesPanel onChanged={onUploaded} /></div>
+        : tab === 'prepaid' ? <PrepaidExpenses rows={data} onChanged={onUploaded} />
         : tab === 'shared' ? <SharedExpenses rows={data} categories={[...new Set(data.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : [])))].sort()} onChanged={onUploaded} />
         : <CategoriesPanel descriptions={[...new Set(data.map((r) => r.Description))].sort()} onChanged={onUploaded} />}
     </div>

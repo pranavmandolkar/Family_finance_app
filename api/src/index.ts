@@ -12,6 +12,7 @@ import { runSync, simplefin } from './simplefin'
 import { transactions } from './transactions'
 import { upload } from './upload'
 import { shared } from './shared'
+import { prepaid } from './prepaid'
 
 export const app = new Hono<{ Bindings: Env; Variables: { email: string } }>()
 
@@ -51,7 +52,7 @@ app.use('/api/*', async (c, next) => {
 app.route('/', profile) // picks the profile's database from the email; every route below then runs against it
 
 // Rows in the shape the web screens already use, from the `spending` view: rows the importer flagged as expenses (using the app's own filter), at the
-// household's share of a shared bill, plus what friends paid for.
+// household's share of a shared bill and one part a month of a prepaid one, plus what friends paid for.
 app.get('/api/transactions', async (c) => {
   const { results } = await c.env.DB.prepare(
     'SELECT date, description, amount_cents, enhanced_category, sub_category FROM spending ORDER BY date, id',
@@ -79,7 +80,7 @@ app.get('/api/overview', async (c) => {
   const inc = await loadIncome(c.env.DB)
   const [items, expenses] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT kind, person, amount_cents, frequency, category, payment_type, start_month, end_month FROM recurring_items ORDER BY kind, rowid'),
-    c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category FROM spending ORDER BY date, id'),
+    c.env.DB.prepare('SELECT date, description, amount_cents, enhanced_category, prepaid FROM spending ORDER BY date, id'),
   ])
   const inputs: Record<'income' | 'payments' | 'adjustments' | 'budget', unknown[]> = { income: [], payments: [], adjustments: [], budget: [] }
   const list = { income: 'income', payment: 'payments', adjustment: 'adjustments', budget: 'budget' } as const
@@ -87,14 +88,15 @@ app.get('/api/overview', async (c) => {
     inputs[list[r.kind]].push({ amount: r.amount_cents / 100, frequency: r.frequency ?? '', category: r.category, payment_type: r.payment_type, start_month: r.start_month, end_month: r.end_month, ...(r.kind === 'income' ? { person: r.person } : {}) })
   return c.json({
     inputs: { ...inputs, actual_income: actualIncome(inc.rules, inc.deposits, inc.persons, new Date().toISOString().slice(0, 10)) },
-    expenses: (expenses.results as { date: string; description: string; amount_cents: number; enhanced_category: string | null }[])
-      .map((r) => ({ Date: r.date, Description: r.description, Amount: r.amount_cents / 100, Enhanced_Category: r.enhanced_category })),
+    expenses: (expenses.results as { date: string; description: string; amount_cents: number; enhanced_category: string | null; prepaid: number }[])
+      .map((r) => ({ Date: r.date, Description: r.description, Amount: r.amount_cents / 100, Enhanced_Category: r.enhanced_category, ...(r.prepaid ? { Prepaid: true } : {}) })),
   })
 })
 
 app.route('/', inputs)
 app.route('/', income)
 app.route('/', transactions)
+app.route('/', prepaid)
 app.route('/', rules)
 app.route('/', upload)
 app.route('/', simplefin)

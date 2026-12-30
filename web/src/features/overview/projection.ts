@@ -18,11 +18,14 @@ export function projection(inp: OverviewInputs, expenses: Expense[], year: numbe
   const scale = daysInMonth / today.day
 
   const so = new Map<string, number>() // variable spend so far, by category
-  let variableSoFar = 0
+  const pre = new Map<string, number>() // parts of prepaid charges: one a month, so never a daily pace
+  let variableSoFar = 0, prepaid = 0
   for (const e of expenses) {
     if (!e.Date.startsWith(ref.slice(0, 7))) continue
     variableSoFar += e.Amount
-    if (e.Enhanced_Category != null) so.set(e.Enhanced_Category, (so.get(e.Enhanced_Category) ?? 0) + e.Amount)
+    if (e.Prepaid) prepaid += e.Amount
+    if (e.Enhanced_Category != null && e.Prepaid) pre.set(e.Enhanced_Category, (pre.get(e.Enhanced_Category) ?? 0) + e.Amount)
+    else if (e.Enhanced_Category != null) so.set(e.Enhanced_Category, (so.get(e.Enhanced_Category) ?? 0) + e.Amount)
   }
   const fixedBy = new Map<string, number>()
   for (const p of inp.payments) if (isActive(p, ref) && p.category !== 'Savings') fixedBy.set(p.category ?? '', (fixedBy.get(p.category ?? '') ?? 0) + monthlyPayment(p.amount, p.frequency))
@@ -38,9 +41,9 @@ export function projection(inp: OverviewInputs, expenses: Expense[], year: numbe
   const sc = (c: string) => (once.has(c) ? 1 : scale)
   const covered = [...fixedBy].reduce((t, [c, f]) => t + Math.min(so.get(c) ?? 0, f), 0)
   const lump = [...so].reduce((t, [c, v]) => t + (once.has(c) ? v - Math.min(v, fixedBy.get(c) ?? 0) : 0), 0)
-  const variableProjected = (variableSoFar - covered - lump) * scale + lump
+  const variableProjected = (variableSoFar - prepaid - covered - lump) * scale + lump + prepaid
   const rows = [...budgetBy].map(([category, b]): ProjectionRow => {
-    const projected = (fixedBy.get(category) ?? 0) + Math.max(0, (so.get(category) ?? 0) - (fixedBy.get(category) ?? 0)) * sc(category)
+    const projected = (pre.get(category) ?? 0) + (fixedBy.get(category) ?? 0) + Math.max(0, (so.get(category) ?? 0) - (fixedBy.get(category) ?? 0)) * sc(category)
     return { category, budget: b, projected, over: projected - b }
   }).sort((a, b) => b.over - a.over || (a.category < b.category ? -1 : 1))
   return { variableSoFar, variableProjected, fixed, budget, remaining: budget - fixed - variableProjected + oneTime, rows }
