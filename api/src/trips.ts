@@ -6,9 +6,10 @@ import { isDay } from './shared'
 export const trips = new Hono<{ Bindings: Env }>()
 
 type Row = { id: string; date: string; exact: number; description: string; category: string | null; sub_category: string | null; cents: number; friend: number; trip_id: string | null; kind: string | null }
+// `exact`: only when the purchase day differs from the posted day. Some banks repeat the posted day as the purchase day, which says nothing about a late charge.
 // Every expense a trip can hold, at the household's share. Not the `spending` view: a trip shows a prepaid charge whole (less its refund), not by month.
 const expenses = async (db: D1Database) => (await db.prepare(`SELECT e.*, x.trip_id, x.kind FROM (
-    SELECT t.id, COALESCE(t.transacted_on, t.date) AS date, t.transacted_on IS NOT NULL AS exact, t.description, t.enhanced_category AS category, t.sub_category,
+    SELECT t.id, COALESCE(t.transacted_on, t.date) AS date, t.transacted_on < t.date AS exact, t.description, t.enhanced_category AS category, t.sub_category,
         MAX(0, MIN(COALESCE(s.share_cents, t.amount_cents), t.amount_cents) - COALESCE(p.refund_cents, 0)) AS cents, 0 AS friend
       FROM transactions t LEFT JOIN shares s ON s.transaction_id = t.id LEFT JOIN prepaid p ON p.transaction_id = t.id
      WHERE t.is_expense = 1 AND COALESCE(s.share_cents, 1) > 0
