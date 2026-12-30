@@ -10,7 +10,7 @@ import { MultiPick } from './MultiPick'
 import { CategoriesPanel } from './CategoriesPanel'
 import { api } from './rules'
 import { BanksPanel } from './BanksPanel'
-import { FriendExpenses } from './FriendExpenses'
+import { SharedExpenses } from './SharedExpenses'
 import { DuplicatesPanel } from './DuplicatesPanel'
 import { SimpleFinPanel } from './SimpleFinPanel'
 import { UploadPanel } from './UploadPanel'
@@ -206,7 +206,7 @@ export function TransactionsView({ data, source, onUploaded = () => {} }: { data
       <CardTabs legend="Transactions section" value={tab} options={[...TABS]} onChange={setTab} />
       {tab === 'details' ? (data.length ? <Details rows={data} onChanged={onUploaded} /> : <p>No transactions yet. Use the Transactions Files Upload section to add your bank files.</p>)
         : tab === 'upload' ? <div className="space-y-8"><SimpleFinPanel onSynced={onUploaded} /><UploadPanel onUploaded={onUploaded} /><BanksPanel onChanged={onUploaded} /><DuplicatesPanel onChanged={onUploaded} /></div>
-        : tab === 'shared' ? <FriendExpenses categories={[...new Set(data.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : [])))].sort()} onChanged={onUploaded} />
+        : tab === 'shared' ? <SharedExpenses rows={data} categories={[...new Set(data.flatMap((r) => (r.Enhanced_Category ? [r.Enhanced_Category] : [])))].sort()} onChanged={onUploaded} />
         : <CategoriesPanel descriptions={[...new Set(data.map((r) => r.Description))].sort()} onChanged={onUploaded} />}
     </div>
   )

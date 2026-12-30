@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Pencil, Plus, Trash2, X } from 'lucide-react'
+import { DateField, Segmented } from '@/components/fields'
+import { Sortable } from '@/components/Sortable'
+import { formatMoney } from '@/lib/money'
+import type { TxRow } from './compute'
+import { api } from './rules'
+import { matches, open, paid, suggestedShare, type Bill, type Friend, type Payment, type Repay, type SharedData } from './shared'
+
+const input = 'mt-1 block min-h-11 w-full rounded-lg border border-input bg-card px-3'
+const primary = 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-press disabled:opacity-50'
+const button = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold hover:bg-primary-soft disabled:opacity-50'
+const SHOWN = 8
+type Line = Omit<Repay, 'amount'> & { amount: string }
+const lines = (r: Repay[]): Line[] => r.map((x) => ({ ...x, amount: String(x.amount) }))
+const toBody = (l: Line[]) => l.map((x) => ({ ...x, amount: Number(x.amount) }))
+type Save = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ok: string) => Promise<boolean>
+
+/** A search box over rows; picking one hands it back. */
+function Finder<T extends { id: string; date: string; description: string; amount: number }>({ label, hint, rows, note, onPick, empty }: {
+  label: string; hint: string; rows: T[]; note: (r: T) => ReactNode; onPick: (r: T) => void; empty: string
+}) {
+  const [q, setQ] = useState('')
+  const hits = rows.filter((r) => matches(q.trim(), r))
+  return (
+    <div className="space-y-2">
+      <label className="block max-w-xl text-sm"><span className="font-semibold">{label}</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={hint} className={input} /></label>
+      {!rows.length ? <p className="text-sm text-muted-foreground">{empty}</p> : !hits.length ? <p role="status" className="text-sm text-muted-foreground">Nothing matches.</p> : (
+        <ul className="divide-y divide-border-soft rounded-xl border border-border-soft">
+          {hits.slice(0, SHOWN).map((r) => (
+            <li key={r.id}><button type="button" onClick={() => onPick(r)} className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-4 px-3 py-2 text-left text-sm hover:bg-primary-soft">
+              <span><span className="tnum mr-3 text-muted-foreground">{r.date}</span><b>{r.description}</b> <span className="text-muted-foreground">{note(r)}</span></span><span className="tnum font-semibold">{formatMoney(r.amount)}</span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+      {hits.length > SHOWN ? <p className="text-xs text-muted-foreground">{hits.length - SHOWN} more. Type to narrow it down.</p> : null}
+    </div>
+  )
+}
+
+/** The payments tallied against one bill: found Zelle/Venmo lines and manual entries, each with the part that belongs to this bill. */
+function Payments({ incoming, payments, value, onChange, refresh, onPick }: {
+  incoming: boolean; payments: Payment[]; value: Line[]; onChange: (l: Line[]) => void; refresh: ReactNode; onPick?: (p: Payment) => void
+}) {
+  const used = new Set(value.map((v) => v.payment_id))
+  const edit = (i: number, patch: Partial<Line>) => onChange(value.map((v, j) => (j === i ? { ...v, ...patch } : v)))
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-2 text-base font-semibold">{incoming ? 'What friends paid you back' : 'What you paid the friend back'}</legend>
+      {value.map((v, i) => (
+        <div key={v.payment_id ?? `m${i}`} className="grid items-end gap-3 rounded-xl border border-border-soft p-3 md:grid-cols-[1fr_2fr_1fr_auto]">
+          {v.payment_id ? <p className="text-sm md:col-span-2"><span className="tnum mr-3 text-muted-foreground">{v.date}</span><b>{v.description}</b></p> : <>
+            <DateField label="Date" value={v.date} onChange={(date) => edit(i, { date })} />
+            <label className="block text-sm"><span className="font-semibold">Who / how</span><input required maxLength={200} value={v.description} onChange={(e) => edit(i, { description: e.target.value })} placeholder="Sam, cash" className={input} /></label>
+          </>}
+          <label className="block text-sm"><span className="font-semibold">For this bill</span><input required type="number" inputMode="decimal" min="0.01" step="0.01" value={v.amount} onChange={(e) => edit(i, { amount: e.target.value })} className={input} /></label>
+          <button type="button" className={button} aria-label={`Remove ${v.description || 'this payment'}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><X aria-hidden="true" className="size-4" />Remove</button>
+        </div>
+      ))}
+      <Finder label={`Find ${incoming ? 'an incoming' : 'an outgoing'} Zelle or Venmo payment`} hint="Name, date or amount" rows={payments.filter((p) => p.incoming === incoming && p.left > 0 && !used.has(p.id))}
+        note={(p) => `${p.account}${p.left < p.amount ? `, ${formatMoney(p.left)} not used yet` : ''}`} empty={`No unused ${incoming ? 'incoming' : 'outgoing'} payments.`}
+        onPick={(p) => { onChange([...value, { payment_id: p.id, date: p.date, description: p.description, amount: String(p.left) }]); onPick?.(p) }} />
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={button} onClick={() => onChange([...value, { payment_id: null, date: '', description: '', amount: '' }])}><Plus aria-hidden="true" className="size-4" />Add a payment by hand</button>
+        {refresh}
+      </div>
+    </fieldset>
+  )
+}
+
+function Tally({ owed, list, incoming }: { owed: number; list: Line[] | Repay[]; incoming: boolean }) {
+  const left = open(owed, list)
+  return <span className={`font-semibold ${left > 0 ? 'text-warning' : 'text-positive'}`}>{left > 0 ? `${formatMoney(left)} still ${incoming ? 'owed to you' : 'to pay'}` : left < 0 ? `Settled, ${formatMoney(-left)} extra` : 'Settled'}</span>
+}
+
+function YouPaid({ rows, data, start, save, done, refresh }: { rows: (TxRow & { id: string; date: string; description: string; amount: number })[]; data: SharedData; start: Bill | null; save: Save; done: () => void; refresh: ReactNode }) {
+  const [bill, setBill] = useState<Omit<Bill, 'share' | 'repayments'> | null>(start)
+  const [typed, setTyped] = useState<string | null>(start ? String(start.share) : null) // null = follow the payments
+  const [list, setList] = useState<Line[]>(lines(start?.repayments ?? []))
+  if (!bill) return (
+    <Finder label="Find the bill you paid" hint="Restaurant, date or amount" rows={rows} note={(r) => r.Enhanced_Category} empty="No transactions yet."
+      onPick={(r) => {
+        const have = data.bills.find((b) => b.id === r.id) // already shared: carry on from what is saved
+        setBill({ id: r.id, date: r.date, description: r.description, category: r.Enhanced_Category, sub_category: r.Sub_Category, amount: r.amount })
+        setTyped(have ? String(have.share) : null); setList(lines(have?.repayments ?? []))
+      }} />
+  )
+  const share = typed ?? suggestedShare(bill.amount, list)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (await save('PUT', '/api/shared/bill', { id: bill.id, share: Number(share), repayments: toBody(list) }, `Saved. Reports count ${formatMoney(Number(share))} of ${bill.description}.`)) done()
+  }
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-5" aria-label={`Share ${bill.description}`}>
+      <dl className="grid gap-3 rounded-xl bg-primary-soft p-4 text-sm sm:grid-cols-3 lg:grid-cols-5">
+        {([['Bill', bill.description], ['Date', bill.date], ['Category', bill.category ?? '—'], ['Subcategory', bill.sub_category ?? '—'], ['Total', formatMoney(bill.amount)]] as const).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+      </dl>
+      <Payments incoming payments={data.payments} value={list} onChange={setList} refresh={refresh} />
+      <label className="block max-w-xs text-sm"><span className="font-semibold">Your share</span>
+        <input required type="number" inputMode="decimal" min="0" max={bill.amount} step="0.01" value={share} onChange={(e) => setTyped(e.target.value)} className={input} aria-describedby="share-hint" /></label>
+      <p id="share-hint" className="max-w-prose text-xs text-muted-foreground">Reports count this amount. Until you type it, it is the bill minus the payments above, so type it yourself if someone still owes you.</p>
+      {share !== '' ? <p role="status" className="text-sm">{formatMoney(bill.amount)} bill, {formatMoney(Number(share))} yours, {formatMoney(paid(list))} received. <Tally owed={bill.amount - Number(share)} list={list} incoming /></p> : null}
+      <div className="flex gap-3"><button type="submit" className={primary}>Save</button><button type="button" className={button} onClick={done}>Cancel</button></div>
+    </form>
+  )
+}
+
+function FriendPaid({ data, start, categories, save, done, refresh }: { data: SharedData; start: Friend | null; categories: string[]; save: Save; done: () => void; refresh: ReactNode }) {
+  const [form, setForm] = useState(() => ({ date: start?.date ?? '', description: start?.description ?? '', amount: start ? String(start.amount) : '', category: start?.category ?? '', sub_category: start?.sub_category ?? '' }))
+  const [list, setList] = useState<Line[]>(lines(start?.repayments ?? []))
+  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }))
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (await save(start ? 'PUT' : 'POST', `/api/friend-expenses${start ? `/${start.id}` : ''}`, { ...form, amount: Number(form.amount), repayments: toBody(list) }, `Saved ${form.description.trim()}.`)) done()
+  }
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-5" aria-label="Something a friend paid for">
+      <Payments incoming={false} payments={data.payments} value={list} onChange={setList} refresh={refresh}
+        onPick={(p) => setForm((f) => ({ ...f, date: f.date || p.date, amount: f.amount || String(p.left) }))} />
+      <div className="space-y-3">
+        <h3 className="text-base font-semibold">What it was for</h3>
+        <div className="grid gap-3 md:grid-cols-3">
+          <DateField label="Date it happened" value={form.date} onChange={set('date')} />
+          <label className="block text-sm"><span className="font-semibold">Description</span><input required maxLength={200} value={form.description} onChange={(e) => set('description')(e.target.value)} className={input} /></label>
+          <label className="block text-sm"><span className="font-semibold">Your share</span><input required type="number" inputMode="decimal" min="0.01" step="0.01" value={form.amount} onChange={(e) => set('amount')(e.target.value)} className={input} /></label>
+          <label className="block text-sm"><span className="font-semibold">Category</span><input required maxLength={100} list="fr-cats" value={form.category} onChange={(e) => set('category')(e.target.value)} className={input} /></label>
+          <label className="block text-sm"><span className="font-semibold">Subcategory</span><input maxLength={100} value={form.sub_category} onChange={(e) => set('sub_category')(e.target.value)} placeholder="General" className={input} /></label>
+        </div>
+        <datalist id="fr-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+      </div>
+      {Number(form.amount) > 0 ? <p role="status" className="text-sm">{formatMoney(Number(form.amount))} yours, {formatMoney(paid(list))} paid back. <Tally owed={Number(form.amount)} list={list} incoming={false} /></p> : null}
+      <div className="flex gap-3"><button type="submit" className={primary}>Save</button><button type="button" className={button} onClick={done}>{start ? 'Cancel' : 'Clear'}</button></div>
+    </form>
+  )
+}
+
+/** Bills shared with friends. The share decides what reports count; the payments are only a tally of who has paid back. */
+export function SharedExpenses({ rows, categories, onChanged }: { rows: TxRow[]; categories: string[]; onChanged: () => void }) {
+  const [data, setData] = useState<SharedData | null>(null)
+  const [who, setWho] = useState<'you' | 'friend'>('you')
+  const [edit, setEdit] = useState<{ bill?: Bill; friend?: Friend; key: number }>({ key: 0 }) // a new key starts the form over
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: string | null; error: string | null }>({ ok: null, error: null })
+  const reload = useCallback(() => { void api<SharedData>('GET', '/api/shared').then((r) => (r.ok ? setData(r.data) : setMsg({ ok: null, error: r.error }))) }, [])
+  useEffect(reload, [reload])
+  const start = (e: { bill?: Bill; friend?: Friend } = {}) => setEdit((o) => ({ ...e, key: o.key + 1 }))
+
+  const save: Save = async (method, path, body, ok) => {
+    setBusy(true)
+    const r = await api(method, path, body)
+    setBusy(false)
+    if (!r.ok) { setMsg({ ok: null, error: r.error }); return false }
+    setMsg({ ok, error: null }); reload(); onChanged()
+    return true
+  }
+  async function look() {
+    setBusy(true)
+    const r = await api<{ added: number }>('POST', '/api/shared/payments/refresh', {})
+    setBusy(false)
+    if (!r.ok) return setMsg({ ok: null, error: r.error })
+    setMsg({ ok: r.data.added ? `Found ${r.data.added} new payment${r.data.added === 1 ? '' : 's'}.` : 'No new Zelle or Venmo payments found.', error: null }); reload()
+  }
+  const refresh = <button type="button" className={button} disabled={busy} onClick={() => void look()}>{busy ? 'Working…' : 'Check my bank for the last 90 days'}</button>
+  const spend = rows.flatMap((r) => (r.id && r.Amount > 0 ? [{ ...r, id: r.id, date: r.Date.slice(0, 10), description: r.Description, amount: r.Amount }] : [])).reverse() // newest first
+  const all = data ? [
+    ...data.bills.filter((b) => b.share > 0 || b.repayments.length).map((b) => ({ ...b, who: 'You', total: b.amount, owed: b.amount - b.share, bill: b as Bill | undefined, friend: undefined as Friend | undefined })),
+    ...data.friends.map((f) => ({ ...f, who: 'A friend', total: null, share: f.amount, owed: f.amount, bill: undefined, friend: f })),
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)) : []
+  const remove = (x: (typeof all)[number]) => {
+    if (!window.confirm(x.friend ? `Delete ${x.description}?` : `Stop sharing ${x.description}? Reports will count the full ${formatMoney(x.total!)} again.`)) return
+    void (x.friend ? save('DELETE', `/api/friend-expenses/${x.id}`, undefined, `Deleted ${x.description}.`) : save('PUT', '/api/shares', { ids: [x.id], share: null }, `${x.description} counts in full again.`)).then((ok) => { if (ok) start() })
+  }
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="sh-h" className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-card">
+        <h2 id="sh-h" className="text-xl font-semibold">{edit.bill || edit.friend ? 'Edit shared expense' : 'Add a shared expense'}</h2>
+        <Segmented legend="Who paid the bill" value={who} options={[{ value: 'you', label: 'Paid by you' }, { value: 'friend', label: 'Paid by a friend' }]} onChange={(v) => { setWho(v); start() }} />
+        {msg.error ? <p role="alert" className="text-sm font-semibold text-alert">{msg.error}</p> : msg.ok ? <p role="status" className="text-sm font-semibold">{msg.ok}</p> : null}
+        {!data ? (msg.error ? null : <p role="status">Loading…</p>)
+          : who === 'you' ? <YouPaid key={edit.key} rows={spend} data={data} start={edit.bill ?? null} save={save} done={() => start()} refresh={refresh} />
+          : <FriendPaid key={edit.key} data={data} start={edit.friend ?? null} categories={categories} save={save} done={() => start()} refresh={refresh} />}
+      </section>
+
+      {data ? (
+        <section aria-labelledby="sl-h" className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <h2 id="sl-h" className="text-xl font-semibold">Your shared expenses</h2>
+          {all.length ? (
+            <div className="overflow-x-auto">
+              <Sortable rows={all} th="py-2 pr-3 font-semibold" cols={[['Date', (x) => x.date], ['Description', (x) => x.description], ['Category', (x) => x.category], ['Paid by', (x) => x.who], ['Bill', (x) => x.total, 'text-right'], ['Your share', (x) => x.share, 'text-right'], ['Status', (x) => open(x.owed, x.repayments)]]}>{(sorted, head) => (
+                <table className="w-full text-sm">
+                  <caption className="sr-only">Shared expenses and what is still open</caption>
+                  <thead><tr className="border-b border-border text-left">{head}<th className="py-2"><span className="sr-only">Actions</span></th></tr></thead>
+                  <tbody>{sorted.map((x) => (
+                    <tr key={`${x.who}${x.id}`} className="border-b border-border-soft">
+                      <td className="tnum py-1 pr-3 whitespace-nowrap">{x.date}</td><td className="py-1 pr-3">{x.description}</td><td className="py-1 pr-3">{x.category ?? '—'}</td><td className="py-1 pr-3">{x.who}</td>
+                      <td className="tnum py-1 pr-3 text-right">{x.total === null ? '—' : formatMoney(x.total)}</td><td className="tnum py-1 pr-3 text-right">{formatMoney(x.share)}</td>
+                      <td className="py-1 pr-3"><Tally owed={x.owed} list={x.repayments} incoming={!x.friend} /></td>
+                      <td className="py-1 text-right whitespace-nowrap">
+                        <button type="button" aria-label={`Edit ${x.description}, ${x.date}`} onClick={() => { setWho(x.friend ? 'friend' : 'you'); setMsg({ ok: null, error: null }); start({ bill: x.bill, friend: x.friend }); document.getElementById('sh-h')?.scrollIntoView({ block: 'center' }) }} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-primary hover:bg-primary-soft"><Pencil aria-hidden="true" className="size-4" />Edit</button>
+                        <button type="button" disabled={busy} aria-label={`Remove ${x.description}, ${x.date}`} onClick={() => remove(x)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-alert hover:bg-alert/10"><Trash2 aria-hidden="true" className="size-4" />Remove</button>
+                      </td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              )}</Sortable>
+            </div>
+          ) : <p className="text-sm text-muted-foreground">Nothing shared yet.</p>}
+        </section>
+      ) : null}
+    </div>
+  )
+}
