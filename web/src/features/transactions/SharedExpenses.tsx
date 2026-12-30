@@ -8,7 +8,7 @@ import { api } from './rules'
 import { allocate, button, input, matches, mergeLines, open, paid, primary, shares, type Bill, type Friend, type Payment, type Repay, type SharedData } from './shared'
 
 const SHOWN = 8
-type Line = Omit<Repay, 'amount'> & { amount: string }
+export type Line = Omit<Repay, 'amount'> & { amount: string }
 const lines = (r: Repay[]): Line[] => r.map((x) => ({ ...x, amount: String(x.amount) }))
 const toBody = (l: Line[]) => l.map((x) => ({ ...x, amount: Number(x.amount) }))
 type Save = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, ok: string) => Promise<boolean>
@@ -37,7 +37,7 @@ export function Finder<T extends { id: string; date: string; description: string
 }
 
 /** The payments tallied against one bill: found Zelle/Venmo lines and manual entries, each with the part that belongs to this bill. */
-function Payments({ incoming, amountLabel = 'For this bill', payments, value, onChange, refresh, onPick }: {
+export function Payments({ incoming, amountLabel = 'For this bill', payments, value, onChange, refresh, onPick }: {
   incoming: boolean; amountLabel?: string; payments: Payment[]; value: Line[]; onChange: (l: Line[]) => void; refresh: ReactNode; onPick?: (p: Payment) => void
 }) {
   const [all, setAll] = useState(false)
@@ -121,12 +121,12 @@ function YouPaid({ rows, data, start, save, done, refresh }: { rows: (TxRow & { 
 }
 
 function FriendPaid({ data, start, categories, save, done, refresh }: { data: SharedData; start: Friend | null; categories: string[]; save: Save; done: () => void; refresh: ReactNode }) {
-  const [form, setForm] = useState(() => ({ date: start?.date ?? '', description: start?.description ?? '', amount: start ? String(start.amount) : '', category: start?.category ?? '', sub_category: start?.sub_category ?? '' }))
+  const [form, setForm] = useState(() => ({ date: start?.date ?? '', description: start?.description ?? '', amount: start ? String(start.amount) : '', category: start?.category ?? '', sub_category: start?.sub_category ?? '', paid_by: start?.paid_by ?? '', total: start?.total == null ? '' : String(start.total) }))
   const [list, setList] = useState<Line[]>(lines(start?.repayments ?? []))
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }))
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (await save(start ? 'PUT' : 'POST', `/api/friend-expenses${start ? `/${start.id}` : ''}`, { ...form, amount: Number(form.amount), repayments: toBody(list) }, `Saved ${form.description.trim()}.`)) done()
+    if (await save(start ? 'PUT' : 'POST', `/api/friend-expenses${start ? `/${start.id}` : ''}`, { ...form, amount: Number(form.amount), total: form.total === '' ? null : Number(form.total), repayments: toBody(list) }, `Saved ${form.description.trim()}.`)) done()
   }
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5" aria-label="Something a friend paid for">
@@ -137,6 +137,8 @@ function FriendPaid({ data, start, categories, save, done, refresh }: { data: Sh
         <div className="grid gap-3 md:grid-cols-3">
           <DateField label="Date it happened" value={form.date} onChange={set('date')} />
           <label className="block text-sm"><span className="font-semibold">Description</span><input required maxLength={200} value={form.description} onChange={(e) => set('description')(e.target.value)} className={input} /></label>
+          <label className="block text-sm"><span className="font-semibold">Who paid</span><input maxLength={100} value={form.paid_by} onChange={(e) => set('paid_by')(e.target.value)} placeholder="Sam" className={input} /></label>
+          <label className="block text-sm"><span className="font-semibold">Full bill (optional)</span><input type="number" inputMode="decimal" min={form.amount || '0.01'} step="0.01" value={form.total} onChange={(e) => set('total')(e.target.value)} className={input} /></label>
           <label className="block text-sm"><span className="font-semibold">Your share</span><input required type="number" inputMode="decimal" min="0.01" step="0.01" value={form.amount} onChange={(e) => set('amount')(e.target.value)} className={input} /></label>
           <label className="block text-sm"><span className="font-semibold">Category</span><input required maxLength={100} list="fr-cats" value={form.category} onChange={(e) => set('category')(e.target.value)} className={input} /></label>
           <label className="block text-sm"><span className="font-semibold">Subcategory</span><input maxLength={100} value={form.sub_category} onChange={(e) => set('sub_category')(e.target.value)} placeholder="General" className={input} /></label>
@@ -179,7 +181,7 @@ export function SharedExpenses({ rows, categories, onChanged }: { rows: TxRow[];
   const spend = rows.flatMap((r) => (r.id && r.Amount > 0 ? [{ ...r, id: r.id, date: r.Date.slice(0, 10), description: r.Description, amount: r.Amount }] : [])).reverse() // newest first
   const all = data ? [
     ...data.bills.filter((b) => b.share > 0 || b.repayments.length).map((b) => ({ ...b, who: 'You', total: b.amount, owed: b.amount - b.share, bill: b as Bill | undefined, friend: undefined as Friend | undefined })),
-    ...data.friends.map((f) => ({ ...f, who: 'A friend', total: null, share: f.amount, owed: f.amount, bill: undefined, friend: f })),
+    ...data.friends.map((f) => ({ ...f, who: f.paid_by ?? 'A friend', share: f.amount, owed: f.amount, bill: undefined, friend: f })),
   ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)) : []
   const remove = (x: (typeof all)[number]) => {
     if (!window.confirm(x.friend ? `Delete ${x.description}?` : `Stop sharing ${x.description}? Reports will count the full ${formatMoney(x.total!)} again.`)) return
@@ -210,7 +212,7 @@ export function SharedExpenses({ rows, categories, onChanged }: { rows: TxRow[];
                     <tr key={`${x.who}${x.id}`} className="border-b border-border-soft">
                       <td className="tnum py-1 pr-3 whitespace-nowrap">{x.date}</td><td className="py-1 pr-3">{x.description}</td><td className="py-1 pr-3">{x.category ?? '—'}</td><td className="py-1 pr-3">{x.who}</td>
                       <td className="tnum py-1 pr-3 text-right">{x.total === null ? '—' : formatMoney(x.total)}</td><td className="tnum py-1 pr-3 text-right">{formatMoney(x.share)}</td>
-                      <td className="py-1 pr-3"><Tally owed={x.owed} list={x.repayments} incoming={!x.friend} /></td>
+                      <td className="py-1 pr-3">{x.trip && !x.repayments.length ? <span className="text-muted-foreground">Settle up on the trip {x.trip}</span> : <Tally owed={x.owed} list={x.repayments} incoming={!x.friend} />}</td>
                       <td className="py-1 text-right whitespace-nowrap">
                         <button type="button" aria-label={`Edit ${x.description}, ${x.date}`} onClick={() => { setWho(x.friend ? 'friend' : 'you'); setMsg({ ok: null, error: null }); start({ bill: x.bill, friend: x.friend }); document.getElementById('sh-h')?.scrollIntoView({ block: 'center' }) }} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-primary hover:bg-primary-soft"><Pencil aria-hidden="true" className="size-4" />Edit</button>
                         <button type="button" disabled={busy} aria-label={`Remove ${x.description}, ${x.date}`} onClick={() => remove(x)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-semibold text-alert hover:bg-alert/10"><Trash2 aria-hidden="true" className="size-4" />Remove</button>

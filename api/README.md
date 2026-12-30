@@ -71,9 +71,10 @@ A share follows its row when a sync or a bank rename replaces it. Deleting a tra
 `prepaid` holds the coverage of a charge paid up front, plus the last day covered and the refund if it was cancelled. The `spending` view counts the cost less the refund in equal parts, one for each month that begins while covered, up to today. The bank's own refund row is never counted, so the refund is entered on the plan. A plan follows its row the way a share does.
 
 ## Trips
+A group trip has a head count (`trips.family`, `trips.people`). Bills the household paid are split through `shares`; bills others paid are `friend_expenses` with the whole bill in `total_cents`. `repayments` rows with a `trip_id` settle the trip as a whole.
 `trips` holds a name and dates, `trip_expenses` the expenses picked for it: transactions or friend-paid expenses, each in one trip at most. Reports do not read either. A trip shows the household's share, and a prepaid charge whole. SimpleFIN sends no location, so the screen offers what was charged on the trip's dates; `trip_expenses.kind` holds a type (Food & drinks, Activities, ...) only when someone picked it; otherwise the screen works it out (`web/src/features/trips/kinds.ts`). `transactions.transacted_on` keeps the day a purchase happened when the bank sends it.
 
-Deploy order: apply migrations `0008` to `0012` to every profile's database before `npm run deploy`, or every report fails with "no such table".
+Deploy order: apply migrations `0008` to `0013` to every profile's database before `npm run deploy`, or every report fails with "no such table".
 
 ## Net Worth (Net Worth page > Manage Accounts)
 Add, edit and delete accounts, enter monthly balances (a loan or card you owe can be negative), merge two duplicate accounts, and manage the Bank / Account type / Owner choices. Merging also reconciles the two banks' transactions (and remembers the rename), all in one batch.

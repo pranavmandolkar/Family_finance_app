@@ -34,16 +34,16 @@ shared.put('/api/shares', async (c) => {
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 export const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d
-class Bad extends Error {}
+export class Bad extends Error {}
 const json = async (c: { req: { json: () => Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>
 
-type Owner = { transaction_id: string } | { friend_expense_id: string }
-const ownerId = (o: Owner) => ('transaction_id' in o ? o.transaction_id : o.friend_expense_id)
+type Owner = { transaction_id: string } | { friend_expense_id: string } | { trip_id: string; incoming: boolean } // a trip settles both ways
+const ownerId = (o: Owner) => ('transaction_id' in o ? o.transaction_id : 'trip_id' in o ? o.trip_id : o.friend_expense_id)
 /**
  * The statements that make each `list` its bill's repayments. A line is { payment_id | null, date, description, amount }; a payment must go the right
  * way and cannot be used for more than it was, over these bills together and any others that already took from it. Throws Bad. All owners are one kind.
  */
-async function repaymentStmts(db: D1Database, bills: { owner: Owner; list: unknown }[]): Promise<D1PreparedStatement[]> {
+export async function repaymentStmts(db: D1Database, bills: { owner: Owner; list: unknown }[]): Promise<D1PreparedStatement[]> {
   const parsed = bills.map(({ owner, list }) => {
     if (!Array.isArray(list) || list.length > 50) throw new Bad('Up to 50 payments per bill.')
     const rows = list.map((x: Record<string, unknown> | null) => {
@@ -55,13 +55,13 @@ async function repaymentStmts(db: D1Database, bills: { owner: Owner; list: unkno
     if (new Set(ids).size !== ids.length) throw new Bad('The same payment is listed twice.')
     return { owner, rows }
   })
-  const incoming = 'transaction_id' in bills[0]!.owner
+  const first = bills[0]!.owner, trip = 'trip_id' in first, incoming = 'trip_id' in first ? first.incoming : 'transaction_id' in first
   const want = new Map<string, { amount: number; description: string }>()
   for (const r of parsed.flatMap((b) => b.rows)) if (r.payment !== null) want.set(r.payment, { amount: (want.get(r.payment)?.amount ?? 0) + r.amount, description: r.description })
   if (want.size > 50) throw new Bad('Up to 50 payments at a time.')
   if (want.size) {
     const q = (n: number) => Array(n).fill('?').join(',')
-    const { results } = await db.prepare(`SELECT p.id, p.amount_cents, (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id AND COALESCE(r.transaction_id, r.friend_expense_id) NOT IN (${q(bills.length)})) AS used
+    const { results } = await db.prepare(`SELECT p.id, p.amount_cents, (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id AND COALESCE(r.transaction_id, r.friend_expense_id, r.trip_id) NOT IN (${q(bills.length)})) AS used
       FROM p2p_payments p WHERE p.id IN (${q(want.size)})`).bind(...bills.map((b) => ownerId(b.owner)), ...want.keys()).all<{ id: string; amount_cents: number; used: number }>()
     for (const [id, w] of want) {
       const p = results.find((x) => x.id === id)
@@ -69,11 +69,11 @@ async function repaymentStmts(db: D1Database, bills: { owner: Owner; list: unkno
       if (w.amount > Math.abs(p.amount_cents) - p.used) throw new Bad(`Only $${((Math.abs(p.amount_cents) - p.used) / 100).toFixed(2)} of "${w.description}" is left to use.`)
     }
   }
-  const col = incoming ? 'transaction_id' : 'friend_expense_id'
-  const put = db.prepare(`INSERT INTO repayments(${col}, payment_id, date, description, amount_cents) VALUES (?, ?, ?, ?, ?)`)
+  const col = trip ? 'trip_id' : incoming ? 'transaction_id' : 'friend_expense_id', way = trip ? Number(incoming) : null
+  const put = db.prepare(`INSERT INTO repayments(${col}, incoming, payment_id, date, description, amount_cents) VALUES (?, ?, ?, ?, ?, ?)`)
   return parsed.flatMap(({ owner, rows }) => [
-    db.prepare(`DELETE FROM repayments WHERE ${col} = ?`).bind(ownerId(owner)),
-    ...rows.map((r) => put.bind(ownerId(owner), r.payment, r.date, r.description, r.amount)),
+    db.prepare(`DELETE FROM repayments WHERE ${col} = ? AND incoming IS ?`).bind(ownerId(owner), way),
+    ...rows.map((r) => put.bind(ownerId(owner), way, r.payment, r.date, r.description, r.amount)),
   ])
 }
 
@@ -86,12 +86,14 @@ export function householdTest(persons: string[]): (description: string) => boole
 }
 
 // `household` payments are to or from someone named in the Inputs tab's income sources; the screen hides them, since a friend can share the name.
+// The group trip a bill is on, if any: such a bill is settled with the trip as a whole.
+const TRIP = (id: string) => `(SELECT g.name FROM trip_expenses x JOIN trips g ON g.id = x.trip_id WHERE x.transaction_id = ${id} AND g.people IS NOT NULL) AS trip`
 // Everything the Shared Expenses screen shows. `left` is the part of a payment no bill uses yet.
 shared.get('/api/shared', async (c) => {
   const [p, b, f, r, h] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT id, date, description, account, amount_cents, ABS(amount_cents) - (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id) AS left_cents FROM p2p_payments p ORDER BY date DESC, id'),
-    c.env.DB.prepare('SELECT t.id, t.date, t.description, t.enhanced_category AS category, t.sub_category, t.amount_cents, s.share_cents FROM shares s JOIN transactions t ON t.id = s.transaction_id ORDER BY t.date DESC, t.id'),
-    c.env.DB.prepare('SELECT id, date, description, category, sub_category, amount_cents FROM friend_expenses ORDER BY date DESC, rowid DESC'),
+    c.env.DB.prepare(`SELECT t.id, t.date, t.description, t.enhanced_category AS category, t.sub_category, t.amount_cents, s.share_cents, ${TRIP('t.id')} FROM shares s JOIN transactions t ON t.id = s.transaction_id ORDER BY t.date DESC, t.id`),
+    c.env.DB.prepare(`SELECT id, date, description, category, sub_category, amount_cents, MAX(total_cents, amount_cents) AS total_cents, paid_by, ${TRIP('friend_expenses.id')} FROM friend_expenses ORDER BY date DESC, rowid DESC`),
     c.env.DB.prepare('SELECT transaction_id, friend_expense_id, payment_id, date, description, amount_cents FROM repayments ORDER BY date, id'),
     c.env.DB.prepare("SELECT DISTINCT person FROM recurring_items WHERE kind = 'income' AND person IS NOT NULL"),
   ]) as unknown as { results: any[] }[]
@@ -100,11 +102,11 @@ shared.get('/api/shared', async (c) => {
   return c.json({
     payments: p!.results.map(({ amount_cents, left_cents, ...x }) => ({ ...x, household: household(x.description), incoming: amount_cents > 0, amount: Math.abs(amount_cents) / 100, left: left_cents / 100 })),
     bills: b!.results.map(({ amount_cents, share_cents, ...x }) => ({ ...x, amount: amount_cents / 100, share: Math.min(share_cents, amount_cents) / 100, repayments: paid('transaction_id', x.id) })),
-    friends: f!.results.map(({ amount_cents, ...x }) => ({ ...x, amount: amount_cents / 100, repayments: paid('friend_expense_id', x.id) })),
+    friends: f!.results.map(({ amount_cents, total_cents, ...x }) => ({ ...x, amount: amount_cents / 100, total: total_cents === null ? null : total_cents / 100, repayments: paid('friend_expense_id', x.id) })),
   })
 })
 
-const refuse = (c: { json: (b: unknown, s: 400) => Response }) => (e: unknown) => { if (e instanceof Bad) return c.json({ error: e.message }, 400); throw e }
+export const refuse = (c: { json: (b: unknown, s: 400) => Response }) => (e: unknown) => { if (e instanceof Bad) return c.json({ error: e.message }, 400); throw e }
 
 // { bills: [{ id, share, repayments }] } -> { ok }. Bills the household paid: each one's share and what friends paid back. Replaces what was there; all or none.
 shared.put('/api/shared/bills', async (c) => {
@@ -129,7 +131,8 @@ shared.put('/api/shared/bills', async (c) => {
   } catch (e) { return refuse(c)(e) }
 })
 
-// { date, description, amount, category, sub_category?, repayments? } -> { id }. `amount` is the household's part of something a friend paid for.
+// { date, description, amount, category, sub_category?, repayments?, total?, paid_by?, trip_id?, kind? } -> { id }. `amount` is the household's part of something a friend
+// paid for, `total` the whole bill. trip_id puts it on that trip. What is left out of an edit (repayments, total, paid_by) stays as it was.
 async function saveFriend(c: any, id: string) {
   const b = await json(c), db = c.env.DB as D1Database
   const date = text(b.date), description = text(b.description), category = text(b.category), amount = cents(b.amount)
@@ -137,11 +140,19 @@ async function saveFriend(c: any, id: string) {
   if (!description || description.length > 200) return c.json({ error: 'Description must be 1 to 200 characters.' }, 400)
   if (!amount) return c.json({ error: 'Your share must be more than zero.' }, 400)
   if (!category || category.length > 100) return c.json({ error: 'Category is required.' }, 400)
+  const total = b.total == null ? null : cents(b.total), trip = b.trip_id === undefined ? null : text(b.trip_id)
+  if (b.total != null && (total === null || total < amount)) return c.json({ error: 'The full bill cannot be less than your share.' }, 400)
+  if (trip !== null) {
+    if (!(await db.prepare('SELECT 1 FROM trips WHERE id = ?').bind(trip).first())) return c.json({ error: 'That trip is no longer there.' }, 404)
+    if (await db.prepare('SELECT 1 FROM trip_expenses WHERE transaction_id = ? AND trip_id <> ?').bind(id, trip).first()) return c.json({ error: 'That bill is already in another trip.' }, 409)
+  }
   try {
-    const pay = await repaymentStmts(db, [{ owner: { friend_expense_id: id }, list: b.repayments ?? [] }])
-    await db.batch([db.prepare(`INSERT INTO friend_expenses(id, date, description, amount_cents, category, sub_category) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET date = excluded.date, description = excluded.description, amount_cents = excluded.amount_cents, category = excluded.category, sub_category = excluded.sub_category`)
-      .bind(id, date, description, amount, category, text(b.sub_category).slice(0, 100) || 'General'), ...pay])
+    const pay = b.repayments === undefined ? [] : await repaymentStmts(db, [{ owner: { friend_expense_id: id }, list: b.repayments }])
+    await db.batch([db.prepare(`INSERT INTO friend_expenses(id, date, description, amount_cents, category, sub_category, total_cents, paid_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET date = excluded.date, description = excluded.description, amount_cents = excluded.amount_cents, category = excluded.category, sub_category = excluded.sub_category
+        ${b.total === undefined ? '' : ', total_cents = excluded.total_cents'}${b.paid_by === undefined ? '' : ', paid_by = excluded.paid_by'}`)
+      .bind(id, date, description, amount, category, text(b.sub_category).slice(0, 100) || 'General', total, text(b.paid_by).slice(0, 100) || null), ...pay,
+      ...(trip === null ? [] : [db.prepare('INSERT INTO trip_expenses(transaction_id, trip_id, kind) VALUES (?, ?, ?) ON CONFLICT(transaction_id) DO UPDATE SET kind = COALESCE(excluded.kind, kind)').bind(id, trip, text(b.kind).slice(0, 40) || null)])])
     return c.json({ id }, c.req.method === 'POST' ? 201 : 200)
   } catch (e) { return refuse(c)(e) }
 }

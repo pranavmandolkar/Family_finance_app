@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { matches } from '../transactions/shared'
 import { bookedEarlier, during, totals, type TripExpense } from './trips'
 
-const e = (date: string, amount = 10, category: string | null = 'Travel', exact = false): TripExpense => ({ id: date, date, description: 'X', category, sub_category: null, amount, friend: false, trip_id: null, exact, kind: null })
+const e = (date: string, amount = 10, category: string | null = 'Travel', exact = false): TripExpense => ({ id: date, date, description: 'X', category, sub_category: null, amount, friend: false, trip_id: null, exact, kind: null, full: amount, shared: false, paid_by: null, repaid: 0 })
 
 test('charges that post up to 3 days late are offered, unless the bank said when they happened', () => {
   const on = (d: string, exact = false) => during(e(d, 1, null, exact), '2026-03-30', '2026-04-02')

@@ -3,7 +3,7 @@ import { kindOf } from './kinds'
 import type { TripExpense } from './trips'
 
 const e = (description: string, category: string | null = 'Other', sub_category: string | null = 'General', kind: string | null = null): TripExpense =>
-  ({ id: description, date: '2026-11-25', description, category, sub_category, amount: 1, friend: false, trip_id: 't', exact: false, kind })
+  ({ id: description, date: '2026-11-25', description, category, sub_category, amount: 1, friend: false, trip_id: 't', exact: false, kind, full: 1, shared: false, paid_by: null, repaid: 0 })
 const auto = (...a: Parameters<typeof e>) => kindOf([])(e(...a))
 
 test('the sub-category decides, then words in the description, then the category', () => {

@@ -42,7 +42,7 @@ test('an expense stays in one trip, and saving replaces the list', async () => {
   expect((await call(e, 'POST', '/api/trips', { ...trip, name: 'Other', expenses: ['D'] })).status).toBe(409)
   expect((await state(e)).trips).toHaveLength(1)
   expect((await call(e, 'PUT', `/api/trips/${id}`, { ...trip, name: 'Austin 2', expenses: ['H'] })).status).toBe(200)
-  expect((await state(e)).trips).toEqual([{ id, ...trip, name: 'Austin 2' }])
+  expect((await state(e)).trips).toEqual([{ id, ...trip, name: 'Austin 2', family: null, people: null, payments: [] }])
   expect(await inTrip(e)).toEqual([['H', 400]])
 })
 
@@ -79,4 +79,44 @@ test('a kind picked for an expense survives an edit of the trip and a reissued i
   expect(await kinds()).toEqual([['D', null], ['H2', 'Activities']])
   for (const bad of [{ expense: 'H2' }, { expense: 'H2', kind: ' ' }, { kind: 'Other' }]) expect((await call(e, 'PUT', `/api/trips/${id}/kind`, bad)).status).toBe(400)
   expect((await call(e, 'PUT', `/api/trips/${id}/kind`, { expense: 'gone', kind: 'Other' })).status).toBe(404)
+})
+
+test('a group trip: full bills, my share, who paid, and payments that settle it', async () => {
+  const e = env(); await seed(e)
+  await e.DB.prepare("INSERT INTO p2p_payments VALUES ('in', '2026-03-09', 'ZEL FROM SAM', 'Spend', 30000), ('out', '2026-03-09', 'ZEL TO SAM', 'Spend', -4000)").run()
+  const { json: { id } } = await call(e, 'POST', '/api/trips', { ...trip, family: 3, people: 7, expenses: ['H', 'D'] })
+  await call(e, 'PUT', '/api/shares', { ids: ['H'], share: 100 }); await call(e, 'PUT', '/api/shares', { ids: ['D'], share: 0 }) // dinner was wholly for others
+  const taxi = { date: '2026-03-04', description: 'BOAT', amount: 90, total: 210, paid_by: 'Sam', category: 'Entertainment', trip_id: id, kind: 'Activities' }
+  const { json: { id: boat } } = await call(e, 'POST', '/api/friend-expenses', taxi)
+  const list = async () => (await state(e)).expenses.filter((x: any) => x.trip_id).map((x: any) => [x.description, x.full, x.amount, x.shared, x.paid_by, x.kind]).sort()
+  expect(await list()).toEqual([['BOAT', 210, 90, true, 'Sam', 'Activities'], ['DINNER', 90, 0, true, null, null], ['HOTEL', 400, 100, true, null, null]])
+  expect((await call(e, 'GET', '/api/transactions')).json.map((x: any) => [x.Description, x.Amount])).toEqual([['BOAT', 90], ['HOTEL', 100]])
+  const settle = (incoming: object[], outgoing: object[] = []) => call(e, 'PUT', `/api/trips/${id}/payments`, { incoming, outgoing })
+  const pay = (payment_id: string | null, amount: number) => ({ payment_id, date: '2026-03-09', description: 'Sam', amount })
+  expect((await settle([pay('in', 200), pay(null, 25)], [pay('out', 40)])).status).toBe(200)
+  expect((await state(e)).trips[0].payments.map((x: any) => [x.incoming, x.payment_id, x.amount])).toEqual([[true, 'in', 200], [true, null, 25], [false, 'out', 40]])
+  // the rest of the same Zelle can go to a bill, but not more, and the trip cannot then take it back
+  const bill = (amount: number) => call(e, 'PUT', '/api/shared/bills', { bills: [{ id: 'H', share: 100, repayments: [pay('in', amount)] }] })
+  expect((await bill(100.01)).json.error).toContain('Only $100.00'); expect((await bill(100)).status).toBe(200)
+  expect((await settle([pay('in', 200.01)])).status).toBe(400); expect((await settle([pay('out', 10)])).status).toBe(400)
+  expect((await state(e)).trips[0].payments).toHaveLength(3)
+  const s = (await call(e, 'GET', '/api/shared')).json
+  expect([s.payments.map((p: any) => p.left), s.friends[0].trip, s.bills.map((b: any) => b.trip)]).toEqual([[0, 0], 'Austin', ['Austin', 'Austin']])
+  // an edit from the Shared Expenses screen keeps the full bill, who paid and the kind
+  await call(e, 'PUT', `/api/friend-expenses/${boat}`, { date: '2026-03-04', description: 'BOAT', amount: 80, category: 'Entertainment', repayments: [] })
+  expect((await list())[0]).toEqual(['BOAT', 210, 80, true, 'Sam', 'Activities'])
+  await call(e, 'DELETE', `/api/trips/${id}`)
+  expect((await call(e, 'GET', '/api/shared')).json.payments.map((p: any) => p.left)).toEqual([200, 40])
+})
+
+test('group details that make no sense are refused', async () => {
+  const e = env(); await seed(e)
+  for (const bad of [{ family: 3 }, { family: 3, people: 2 }, { family: 0, people: 2 }, { family: 1.5, people: 2 }, { family: '1', people: 2 }]) expect((await call(e, 'POST', '/api/trips', { ...trip, expenses: [], ...bad })).status, JSON.stringify(bad)).toBe(400)
+  const { json: { id } } = await call(e, 'POST', '/api/trips', { ...trip, expenses: [] })
+  const bill = { date: '2026-03-04', description: 'BOAT', amount: 90, category: 'Travel', trip_id: id }
+  expect((await call(e, 'POST', '/api/friend-expenses', { ...bill, total: 89 })).status).toBe(400)
+  expect((await call(e, 'POST', '/api/friend-expenses', { ...bill, trip_id: 'gone' })).status).toBe(404)
+  expect((await call(e, 'PUT', '/api/trips/gone/payments', { incoming: [], outgoing: [] })).status).toBe(404)
+  expect((await call(e, 'PUT', `/api/trips/${id}/payments`, { incoming: [] })).status).toBe(400)
+  expect((await call(e, 'GET', '/api/shared')).json.friends).toEqual([])
 })
