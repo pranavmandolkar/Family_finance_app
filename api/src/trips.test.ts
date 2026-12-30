@@ -15,7 +15,7 @@ const tx = (id: string, day: string, description: string, amount: string, happen
 const sync = (e: E, ...transactions: object[]) => runSync(e, new Date('2026-03-10T12:00:00Z'),
   (async () => Response.json({ accounts: [{ id: 'A', name: 'Card', org: { name: 'Chase' }, balance: '0', transactions }] })) as unknown as typeof fetch)
 const hotel = (id = 'H') => tx(id, '2026-03-06', 'HOTEL', '-400.00', '2026-03-04')
-const seed = (e: E) => sync(e, hotel(), tx('D', '2026-03-05', 'DINNER', '-90.00'), tx('R', '2026-03-07', 'REFUND', '20.00'))
+const seed = (e: E) => sync(e, hotel(), tx('D', '2026-03-05', 'DINNER', '-90.00', '2026-03-05'), tx('R', '2026-03-07', 'REFUND', '20.00'))
 const trip = { name: 'Austin', start: '2026-03-03', end: '2026-03-05' }
 const state = async (e: E) => (await call(e, 'GET', '/api/trips')).json
 const inTrip = async (e: E) => (await state(e)).expenses.filter((x: any) => x.trip_id).map((x: any) => [x.id, x.amount])
