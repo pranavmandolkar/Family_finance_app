@@ -77,17 +77,28 @@ async function repaymentStmts(db: D1Database, bills: { owner: Owner; list: unkno
   ])
 }
 
+/** Tests a payment's text for a household member's first name as a whole word, any case: a transfer between two of your own accounts, not a friend. */
+export function householdTest(persons: string[]): (description: string) => boolean {
+  const names = persons.flatMap((p) => p.trim().split(/\s+/)[0] || []).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!names.length) return () => false
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(${names.join('|')})(?![\\p{L}\\p{N}])`, 'iu')
+  return (d) => re.test(d)
+}
+
+// `household` payments are to or from someone named in the Inputs tab's income sources; the screen hides them, since a friend can share the name.
 // Everything the Shared Expenses screen shows. `left` is the part of a payment no bill uses yet.
 shared.get('/api/shared', async (c) => {
-  const [p, b, f, r] = await c.env.DB.batch([
+  const [p, b, f, r, h] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT id, date, description, account, amount_cents, ABS(amount_cents) - (SELECT COALESCE(SUM(r.amount_cents), 0) FROM repayments r WHERE r.payment_id = p.id) AS left_cents FROM p2p_payments p ORDER BY date DESC, id'),
     c.env.DB.prepare('SELECT t.id, t.date, t.description, t.enhanced_category AS category, t.sub_category, t.amount_cents, s.share_cents FROM shares s JOIN transactions t ON t.id = s.transaction_id ORDER BY t.date DESC, t.id'),
     c.env.DB.prepare('SELECT id, date, description, category, sub_category, amount_cents FROM friend_expenses ORDER BY date DESC, rowid DESC'),
     c.env.DB.prepare('SELECT transaction_id, friend_expense_id, payment_id, date, description, amount_cents FROM repayments ORDER BY date, id'),
+    c.env.DB.prepare("SELECT DISTINCT person FROM recurring_items WHERE kind = 'income' AND person IS NOT NULL"),
   ]) as unknown as { results: any[] }[]
+  const household = householdTest(h!.results.map((x) => x.person))
   const paid = (k: 'transaction_id' | 'friend_expense_id', id: string) => r!.results.filter((x) => x[k] === id).map((x) => ({ payment_id: x.payment_id, date: x.date, description: x.description, amount: x.amount_cents / 100 }))
   return c.json({
-    payments: p!.results.map(({ amount_cents, left_cents, ...x }) => ({ ...x, incoming: amount_cents > 0, amount: Math.abs(amount_cents) / 100, left: left_cents / 100 })),
+    payments: p!.results.map(({ amount_cents, left_cents, ...x }) => ({ ...x, household: household(x.description), incoming: amount_cents > 0, amount: Math.abs(amount_cents) / 100, left: left_cents / 100 })),
     bills: b!.results.map(({ amount_cents, share_cents, ...x }) => ({ ...x, amount: amount_cents / 100, share: Math.min(share_cents, amount_cents) / 100, repayments: paid('transaction_id', x.id) })),
     friends: f!.results.map(({ amount_cents, ...x }) => ({ ...x, amount: amount_cents / 100, repayments: paid('friend_expense_id', x.id) })),
   })
@@ -145,7 +156,7 @@ shared.delete('/api/friend-expenses/:id', async (c) => {
   return r.meta.changes ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404)
 })
 
-const P2P = /zelle|venmo|cash ?app/i
+const P2P = /zelle|\bzel\b|venmo|cash ?app/i // some banks shorten it: "ZEL TO SAM"
 const DAY = 86_400_000
 /**
  * Save the person-to-person lines of these accounts. A stored line keeps its id, since bills point at it: a line the bank sends again under a new id

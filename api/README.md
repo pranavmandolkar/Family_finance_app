@@ -65,7 +65,7 @@ Deploy order: apply migrations (`0007`) to every profile's database before `npm 
 
 ## Shared expenses (Transactions page)
 `transactions` keeps the bank's full charge; `shares` holds the household's part of it (0 = a settlement, not spending) and `friend_expenses` holds what friends paid for. Reports read the `spending` view, which combines them. The share alone decides what counts.
-Each sync also keeps the Zelle, Venmo and Cash App lines of accounts whose Transactions switch is **off** in `p2p_payments` (never spending, never income). `repayments` tallies them, or manual entries, against a bill; one payment can be spread over several.
+Each sync also keeps the Zelle, Venmo and Cash App lines of accounts whose Transactions switch is **off** in `p2p_payments` (never spending, never income). `repayments` tallies them, or manual entries, against a bill; one payment can be spread over several. Payments that name someone from the income sources (Inputs & Budget) are treated as transfers inside the household and hidden behind a Show link.
 A share follows its row when a sync or a bank rename replaces it. Deleting a transaction that has a share (for example the wrong half of a duplicate pair) does not move the share to the other copy.
 Deploy order: apply migrations `0008` and `0009` to every profile's database before `npm run deploy`, or every report fails with "no such table".
 
