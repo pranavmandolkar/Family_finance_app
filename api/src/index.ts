@@ -13,6 +13,7 @@ import { transactions } from './transactions'
 import { upload } from './upload'
 import { shared } from './shared'
 import { prepaid } from './prepaid'
+import { trips } from './trips'
 
 export const app = new Hono<{ Bindings: Env; Variables: { email: string } }>()
 
@@ -97,6 +98,7 @@ app.route('/', inputs)
 app.route('/', income)
 app.route('/', transactions)
 app.route('/', prepaid)
+app.route('/', trips)
 app.route('/', rules)
 app.route('/', upload)
 app.route('/', simplefin)

@@ -58,8 +58,8 @@ export function mergeLines<T extends { payment_id: string | null; date: string; 
 }
 
 /** Every word typed must be in the row: its text, its date or its amount. */
-export function matches(query: string, r: { date: string; description: string; amount: number }) {
-  const text = `${r.date} ${r.description} ${r.amount.toFixed(2)}`.toLowerCase()
+export function matches(query: string, r: { date: string; description: string; amount: number; category?: string | null; sub_category?: string | null }) {
+  const text = `${r.date} ${r.description} ${r.amount.toFixed(2)} ${r.category ?? ''} ${r.sub_category ?? ''}`.toLowerCase()
   return query.toLowerCase().replace(/[$,]/g, '').split(/\s+/).every((w) => text.includes(w))
 }
 

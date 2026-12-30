@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import { bannerFor, type SyncStatus } from './lib/staleBanner'
 import {
-  ArrowLeftRight, BarChart3, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, SlidersHorizontal, Wallet,
+  ArrowLeftRight, BarChart3, CalendarDays, GitCompare, Landmark, LayoutDashboard, PieChart, Plane, SlidersHorizontal, Wallet,
   type LucideIcon,
 } from 'lucide-react'
 
+const TripsPage = lazy(() => import('@/features/trips/TripsPage'))
 const TransactionsPage = lazy(() => import('@/features/transactions/TransactionsPage'))
 const InputsPage = lazy(() => import('@/features/inputs/InputsPage'))
 const ComparisonPage = lazy(() => import('@/features/comparison/ComparisonPage'))
@@ -23,6 +24,7 @@ const PAGES: { path: string; label: string; icon: LucideIcon; golden: string; gr
   { group: 'Spending', path: '/categories', label: 'Expense by Category', icon: PieChart, golden: 'category_*' },
   { group: 'Spending', path: '/trends', label: 'Trends', icon: BarChart3, golden: 'trends_*' },
   { group: 'Spending', path: '/comparison', label: 'Category Comparison', icon: GitCompare, golden: 'comparison_*' },
+  { group: 'Spending', path: '/trips', label: 'Trips', icon: Plane, golden: 'none, new in this app' },
   { group: 'Manage', path: '/transactions', label: 'Transactions', icon: ArrowLeftRight, golden: 'importer_*, catmgmt_*' },
   { group: 'Manage', path: '/inputs', label: 'Inputs & Budget', icon: SlidersHorizontal, golden: 'income_*, payments_*' },
 ]
@@ -134,7 +136,7 @@ export default function App() {
           <Suspense fallback={<p role="status">Loading…</p>}>
           <Routes>
             {PAGES.map(({ path, label, golden }) => (
-              <Route key={path} path={path} element={path === '/net-worth' ? <NetWorthPage /> : path === '/' ? <OverviewPage /> : path === '/monthly' ? <MonthlySummaryPage /> : path === '/categories' ? <CategoryPage /> : path === '/trends' ? <TrendsPage /> : path === '/comparison' ? <ComparisonPage /> : path === '/inputs' ? <InputsPage /> : path === '/transactions' ? <TransactionsPage /> : <Placeholder label={label} golden={golden} />} />
+              <Route key={path} path={path} element={path === '/net-worth' ? <NetWorthPage /> : path === '/' ? <OverviewPage /> : path === '/monthly' ? <MonthlySummaryPage /> : path === '/categories' ? <CategoryPage /> : path === '/trends' ? <TrendsPage /> : path === '/comparison' ? <ComparisonPage /> : path === '/inputs' ? <InputsPage /> : path === '/transactions' ? <TransactionsPage /> : path === '/trips' ? <TripsPage /> : <Placeholder label={label} golden={golden} />} />
             ))}
           </Routes>
           </Suspense>
