@@ -27,9 +27,9 @@ const RULE = { simplefin_account_id: 'CHK', pattern: 'BILT HOUSING ACH', kind: '
 
 test('likely payments are found and grouped by wording, without saving anything', async () => {
   const { call, spent } = await setup()
-  const found = (await call('POST', '/api/bill-rules/find', {})).json
+  const found = (await call('POST', '/api/bill-rules/find', { account: 'CHK' })).json
   expect(found.map((g: any) => [g.pattern, g.payments.length])).toEqual([['BILT CARD PAYMENT', 1], ['BILT HOUSING ACH', 3]])
-  expect((await call('POST', '/api/bill-rules/find', { search: 'groc' })).json.map((g: any) => g.pattern)).toEqual(['GROCERY'])
+  expect((await call('POST', '/api/bill-rules/find', { account: 'CHK', search: 'groc' })).json.map((g: any) => g.pattern)).toEqual(['GROCERY'])
   expect(await spent()).toEqual([])
 })
 
@@ -77,4 +77,20 @@ test('a rule follows an account that comes back under a new id, and bad rules ar
   await runSync(e, NOW, feed([tx('X', '2026-12-20', '-55.00', 'BILT HOUSING ACH 7')], 'CHK2'))
   expect(await spent()).toHaveLength(4)
   expect((await call('DELETE', '/api/bill-rules/99')).status).toBe(404)
+})
+
+test('only the chosen account is asked for, and a slow bank is a clear error that saves nothing', async () => {
+  const { call } = await setup()
+  const ask = vi.fn(feed(RENT) as (url: string) => Promise<Response>)
+  vi.stubGlobal('fetch', ask)
+  expect((await call('POST', '/api/bill-rules/find', {})).status).toBe(400)
+  expect(ask).not.toHaveBeenCalled()
+  await call('POST', '/api/bill-rules/find', { account: 'CHK' })
+  await call('POST', '/api/bill-rules/find', { account: 'A&B' })
+  expect(ask.mock.calls.map(([u]) => new URL(u).searchParams.getAll('account'))).toEqual([['CHK'], ['A&B']])
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+  vi.stubGlobal('fetch', async (_: string, o: RequestInit) => { o.signal!.throwIfAborted() })
+  expect(await call('POST', '/api/bill-rules', RULE)).toMatchObject({ status: 502, json: { error: expect.stringMatching(/took too long/) } })
+  vi.restoreAllMocks()
+  expect((await call('GET', '/api/bill-rules')).json).toEqual([])
 })

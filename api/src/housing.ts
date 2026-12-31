@@ -54,20 +54,21 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 housing.get('/api/bill-rules', async (c) => c.json(await loadBills(c.env.DB, today())))
 
-/** The accounts whose own transactions are not kept, read back as far as the feed goes. */
-async function feed(env: Env): Promise<SfAccount[]> {
+/** One account, if its own transactions are not kept, read back as far as the feed goes. Asking for every account is slow. */
+async function feed(env: Env, account: string): Promise<SfAccount[]> {
   if (!env.SIMPLEFIN_ACCESS_URL) throw new SimpleFINError('SimpleFIN is not linked.')
-  const [{ accounts = [] }, s] = await Promise.all([fetchPayload(env.SIMPLEFIN_ACCESS_URL, new Date(), undefined, BACKFILL_DAYS), env.DB.prepare("SELECT value FROM settings WHERE key = 'simplefin_accounts'").first<{ value: string }>()])
-  return transactionsOff(accounts, s ? JSON.parse(s.value) : {})
+  const [{ accounts = [] }, s] = await Promise.all([fetchPayload(env.SIMPLEFIN_ACCESS_URL, new Date(), undefined, BACKFILL_DAYS, account), env.DB.prepare("SELECT value FROM settings WHERE key = 'simplefin_accounts'").first<{ value: string }>()])
+  return transactionsOff(accounts, s ? JSON.parse(s.value) : {}).filter((a) => a.id === account)
 }
 const refuse = (c: { json: (b: unknown, s: 502) => Response }) => (e: unknown) => { if (e instanceof SimpleFINError) return c.json({ error: e.message }, 502); throw e }
 
-// { search? } -> [{ account, name, pattern, payments }]: payments that look like housing, or contain the search text, grouped by wording. Nothing is saved.
+// { account, search? } -> [{ account, name, pattern, payments }]: payments that look like housing, or contain the search text, grouped by wording. Nothing is saved.
 housing.post('/api/bill-rules/find', async (c) => {
-  const b = (await c.req.json().catch(() => null)) as { search?: unknown } | null, search = typeof b?.search === 'string' ? b.search.trim() : ''
+  const b = (await c.req.json().catch(() => null)) as { account?: unknown; search?: unknown } | null, account = b?.account, search = typeof b?.search === 'string' ? b.search.trim() : ''
+  if (typeof account !== 'string' || !account) return c.json({ error: 'Choose an account.' }, 400)
   try {
     const groups = new Map<string, { account: string; name: string; pattern: string; payments: { date: string; description: string; amount: number }[] }>()
-    for (const l of outgoing(await feed(c.env)).sort((x, y) => (x.date < y.date ? 1 : -1))) {
+    for (const l of outgoing(await feed(c.env, account)).sort((x, y) => (x.date < y.date ? 1 : -1))) {
       if (search ? !has(l.description, search) : !LIKELY.test(l.description)) continue
       const words = l.description.split(/\s+/), n = words.findIndex((w) => /\d/.test(w)), stem = words.slice(0, n < 0 ? undefined : n).join(' ') // reference numbers change every month
       const pattern = stem.length >= 5 && has(l.description, stem) ? stem.slice(0, 200) : l.description.slice(0, 200), key = `${l.account} ${pattern.toLowerCase()}`
@@ -86,7 +87,7 @@ housing.post('/api/bill-rules', async (c) => {
   if (typeof account !== 'string' || !account) return c.json({ error: 'Choose an account.' }, 400)
   if (!kind) return c.json({ error: 'Choose Rent or Mortgage.' }, 400)
   try {
-    const accounts = await feed(c.env), rules = (await db.prepare('SELECT id, simplefin_account_id, pattern, category, sub_category FROM bill_rules ORDER BY id').all<BillRule>()).results
+    const accounts = await feed(c.env, account), rules = (await db.prepare('SELECT id, simplefin_account_id, pattern, category, sub_category FROM bill_rules ORDER BY id').all<BillRule>()).results
     const draft = { id: 0, simplefin_account_id: account, pattern, category: kind[0], sub_category: kind[1] }
     const found = matchBills([...rules, draft], accounts).filter((p) => p.rule_id === 0)
     if (!found.length) return c.json({ error: `No payment from that account in the last ${BACKFILL_DAYS} days contains "${pattern}", or another rule already counts it.` }, 400)

@@ -23,18 +23,21 @@ export type Status = { at: string; ok: boolean; error?: string; accounts?: numbe
 const safe = (v: unknown) => { const s = String(v ?? ''); return '=+-@'.includes(s[0] ?? 'x') ? `'${s}` : s }
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase()
 
-export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof fetch = fetch, days = LOOKBACK_DAYS): Promise<Payload> {
+/** `account`: ask for that one only. Someone is waiting for the answer then, so it also gives up after 45 seconds. */
+export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof fetch = fetch, days = LOOKBACK_DAYS, account?: string): Promise<Payload> {
   let u: URL
   try { u = new URL(accessUrl) } catch { throw new SimpleFINError('The stored SimpleFIN access URL is not a valid URL.') }
   if (!u.username || !u.password) throw new SimpleFINError('The stored SimpleFIN access URL is missing credentials.')
   const auth = btoa(`${decodeURIComponent(u.username)}:${decodeURIComponent(u.password)}`) // fetch refuses credentials inside the URL
   const where = `${u.origin}${u.pathname.replace(/\/$/, '')}/accounts` // no credentials: safe in messages
+  const signal = account ? AbortSignal.timeout(45_000) : undefined
+  const slow = () => new SimpleFINError('SimpleFIN took too long to answer. Nothing was changed. Try again in a few minutes.')
   let res: Response
   try {
-    res = await fetchFn(`${where}?start-date=${Math.floor(now.getTime() / 1000) - days * 86400}`, { headers: { Authorization: `Basic ${auth}` } })
-  } catch { throw new SimpleFINError(`Could not reach the SimpleFIN bridge at ${u.origin}.`) }
+    res = await fetchFn(`${where}?start-date=${Math.floor(now.getTime() / 1000) - days * 86400}${account ? `&account=${encodeURIComponent(account)}` : ''}`, { headers: { Authorization: `Basic ${auth}` }, signal })
+  } catch { if (signal?.aborted) throw slow(); throw new SimpleFINError(`Could not reach the SimpleFIN bridge at ${u.origin}.`) }
   if (!res.ok) throw new SimpleFINError(`SimpleFIN returned an error (HTTP ${res.status}) from ${u.origin}.`)
-  try { return (await res.json()) as Payload } catch { throw new SimpleFINError('The SimpleFIN response was not valid JSON.') }
+  try { return (await res.json()) as Payload } catch { if (signal?.aborted) throw slow(); throw new SimpleFINError('The SimpleFIN response was not valid JSON.') }
 }
 
 /** {new id: old id} for accounts that came back under a new id after the token was re-claimed. Only unambiguous matches (name, then org to break ties). */
