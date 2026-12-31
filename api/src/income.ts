@@ -110,7 +110,7 @@ income.post('/api/income-rules', async (c) => {
   if (!c.env.SIMPLEFIN_ACCESS_URL) return c.json({ error: 'SimpleFIN is not linked.' }, 400)
 
   let accounts: SfAccount[]
-  try { accounts = (await fetchPayload(c.env.SIMPLEFIN_ACCESS_URL, new Date(), undefined, BACKFILL_DAYS)).accounts ?? [] } catch (e) {
+  try { accounts = (await fetchPayload(c.env.SIMPLEFIN_ACCESS_URL, new Date(), undefined, BACKFILL_DAYS, account)).accounts ?? [] } catch (e) {
     if (e instanceof SimpleFINError) return c.json({ error: e.message }, 502)
     throw e
   }

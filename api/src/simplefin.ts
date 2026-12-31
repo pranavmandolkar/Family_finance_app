@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Env } from './env'
 import type { Batch } from './importer/merge'
 import { loadIncome, matchDeposits, problem, storeDeposits } from './income'
+import { loadBills, matchBills, outgoing, saveCandidates, storeBills, type BillRule } from './housing'
 import { storePayments, transactionsOff } from './shared'
 import { storeBatch } from './upload'
 
@@ -22,18 +23,21 @@ export type Status = { at: string; ok: boolean; error?: string; accounts?: numbe
 const safe = (v: unknown) => { const s = String(v ?? ''); return '=+-@'.includes(s[0] ?? 'x') ? `'${s}` : s }
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase()
 
-export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof fetch = fetch, days = LOOKBACK_DAYS): Promise<Payload> {
+/** `account`: ask for that one only. Someone is waiting for the answer then, so it also gives up after 45 seconds. */
+export async function fetchPayload(accessUrl: string, now: Date, fetchFn: typeof fetch = fetch, days = LOOKBACK_DAYS, account?: string): Promise<Payload> {
   let u: URL
   try { u = new URL(accessUrl) } catch { throw new SimpleFINError('The stored SimpleFIN access URL is not a valid URL.') }
   if (!u.username || !u.password) throw new SimpleFINError('The stored SimpleFIN access URL is missing credentials.')
   const auth = btoa(`${decodeURIComponent(u.username)}:${decodeURIComponent(u.password)}`) // fetch refuses credentials inside the URL
   const where = `${u.origin}${u.pathname.replace(/\/$/, '')}/accounts` // no credentials: safe in messages
+  const signal = account ? AbortSignal.timeout(45_000) : undefined
+  const slow = () => new SimpleFINError('SimpleFIN took too long to answer. Nothing was changed. Try again in a few minutes.')
   let res: Response
   try {
-    res = await fetchFn(`${where}?start-date=${Math.floor(now.getTime() / 1000) - days * 86400}`, { headers: { Authorization: `Basic ${auth}` } })
-  } catch { throw new SimpleFINError(`Could not reach the SimpleFIN bridge at ${u.origin}.`) }
+    res = await fetchFn(`${where}?start-date=${Math.floor(now.getTime() / 1000) - days * 86400}${account ? `&account=${encodeURIComponent(account)}` : ''}`, { headers: { Authorization: `Basic ${auth}` }, signal })
+  } catch { if (signal?.aborted) throw slow(); throw new SimpleFINError(`Could not reach the SimpleFIN bridge at ${u.origin}.`) }
   if (!res.ok) throw new SimpleFINError(`SimpleFIN returned an error (HTTP ${res.status}) from ${u.origin}.`)
-  try { return (await res.json()) as Payload } catch { throw new SimpleFINError('The SimpleFIN response was not valid JSON.') }
+  try { return (await res.json()) as Payload } catch { if (signal?.aborted) throw slow(); throw new SimpleFINError('The SimpleFIN response was not valid JSON.') }
 }
 
 /** {new id: old id} for accounts that came back under a new id after the token was re-claimed. Only unambiguous matches (name, then org to break ties). */
@@ -74,7 +78,8 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
     settings[id] = settings[old]!; delete settings[old]
     if (known.has(old)) { known.set(id, known.get(old)!); known.delete(old) }
     stmts.push(db.prepare('UPDATE accounts SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old),
-      db.prepare('UPDATE income_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old))
+      db.prepare('UPDATE income_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old),
+      db.prepare('UPDATE bill_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old))
   }
 
   const batches = new Map<string, Batch[]>() // by bank: a merge only dedups against its own bank
@@ -118,7 +123,17 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
   const from = since === '9999-12-31' ? '' : new Date(Date.parse(`${since}T00:00:00Z`) - 7 * 86400_000).toISOString().slice(0, 10)
   for (const [bank, rows] of batches) { const r = await storeBatch(db, rows, bank, from); added += r.added; replaced += r.replaced }
 
-  await storePayments(db, transactionsOff(accounts, settings))
+  const off = transactionsOff(accounts, settings), paid = outgoing(off), today = now.toISOString().slice(0, 10)
+  await storePayments(db, off)
+  await saveCandidates(db, paid, new Set(Object.keys(settings).filter((k) => !settings[k]!.transactions)), today)
+
+  // Rent and mortgage. Read after the batch above, like the paychecks below, so a rule already follows an account that came back under a new id.
+  const bills = (await db.prepare('SELECT id, simplefin_account_id, pattern, category, sub_category FROM bill_rules ORDER BY id').all<BillRule>()).results
+  if (bills.length) {
+    const found = storeBills(db, matchBills(bills, paid))
+    if (found.length) await db.batch(found)
+    for (const r of await loadBills(db, today)) if (r.problem) warnings.unshift(`${r.category} "${r.pattern}": ${r.problem}`)
+  }
 
   // Paychecks, whatever the account's Transactions switch says. After the batch above, so a rule already follows an account that came back under a new id.
   const { rules } = await loadIncome(db)

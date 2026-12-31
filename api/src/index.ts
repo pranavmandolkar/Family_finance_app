@@ -14,6 +14,7 @@ import { upload } from './upload'
 import { shared } from './shared'
 import { prepaid } from './prepaid'
 import { trips } from './trips'
+import { housing } from './housing'
 
 export const app = new Hono<{ Bindings: Env; Variables: { email: string } }>()
 
@@ -53,7 +54,7 @@ app.use('/api/*', async (c, next) => {
 app.route('/', profile) // picks the profile's database from the email; every route below then runs against it
 
 // Rows in the shape the web screens already use, from the `spending` view: rows the importer flagged as expenses (using the app's own filter), at the
-// household's share of a shared bill and one part a month of a prepaid one, plus what friends paid for.
+// household's share of a shared bill and one part a month of a prepaid one, plus what friends paid for and rent or mortgage paid from checking.
 app.get('/api/transactions', async (c) => {
   const { results } = await c.env.DB.prepare(
     'SELECT date, description, amount_cents, enhanced_category, sub_category FROM spending ORDER BY date, id',
@@ -99,6 +100,7 @@ app.route('/', income)
 app.route('/', transactions)
 app.route('/', prepaid)
 app.route('/', trips)
+app.route('/', housing)
 app.route('/', rules)
 app.route('/', upload)
 app.route('/', simplefin)

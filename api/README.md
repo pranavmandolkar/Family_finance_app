@@ -63,6 +63,9 @@ A rule names a person, a synced account and a piece of the deposit's description
 The Overview uses real deposits for a completed month, per person, only when none looks missing; the current month and every other month use the manual entry, so keep those entries. A late paycheck shows in the sync banner. Changing jobs: delete the rule (its months go back to the manual entry) and add the new one.
 Deploy order: apply migrations (`0007`) to every profile's database before `npm run deploy`, or the Overview fails with "no such table".
 
+## Rent and mortgage from checking (Inputs & Budget page)
+A rule names a synced account whose Transactions switch is off and a piece of the bank's description. Matching payments go to `bill_payments`, never to `transactions`. The `housing` view leaves out a payment when `transactions` has an expense within 10 days with the same category or amount, and `spending` counts the rest. Each sync also saves likely payments from those accounts (housing words, or $300 and up, kept 100 days) in the setting `bill_candidates`; the search and new rules read that, so nobody waits for SimpleFIN.
+
 ## Shared expenses (Transactions page)
 `transactions` keeps the bank's full charge; `shares` holds the household's part of it (0 = a settlement, not spending) and `friend_expenses` holds what friends paid for. Reports read the `spending` view, which combines them. The share alone decides what counts.
 Each sync also keeps the Zelle, Venmo and Cash App lines of accounts whose Transactions switch is **off** in `p2p_payments` (never spending, never income). `repayments` tallies them, or manual entries, against a bill; one payment can be spread over several. Payments that name someone from the income sources (Inputs & Budget) are treated as transfers inside the household and hidden behind a Show link.
@@ -74,7 +77,7 @@ A share follows its row when a sync or a bank rename replaces it. Deleting a tra
 A group trip has a head count (`trips.family`, `trips.people`). Bills the household paid are split through `shares`; bills others paid are `friend_expenses` with the whole bill in `total_cents`. `repayments` rows with a `trip_id` settle the trip as a whole.
 `trips` holds a name and dates, `trip_expenses` the expenses picked for it: transactions or friend-paid expenses, each in one trip at most. Reports do not read either. A trip shows the household's share, and a prepaid charge whole. SimpleFIN sends no location, so the screen offers what was charged on the trip's dates; `trip_expenses.kind` holds a type (Food & drinks, Activities, ...) only when someone picked it; otherwise the screen works it out (`web/src/features/trips/kinds.ts`). `transactions.transacted_on` keeps the day a purchase happened when the bank sends it.
 
-Deploy order: apply migrations `0008` to `0013` to every profile's database before `npm run deploy`, or every report fails with "no such table".
+Deploy order: apply migrations `0008` to `0014` to every profile's database before `npm run deploy`, or every report fails with "no such table".
 
 ## Net Worth (Net Worth page > Manage Accounts)
 Add, edit and delete accounts, enter monthly balances (a loan or card you owe can be negative), merge two duplicate accounts, and manage the Bank / Account type / Owner choices. Merging also reconciles the two banks' transactions (and remembers the rename), all in one batch.
