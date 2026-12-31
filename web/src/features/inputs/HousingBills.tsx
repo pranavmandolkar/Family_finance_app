@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Segmented, Select } from '@/components/fields'
+import { Segmented } from '@/components/fields'
 import { formatMoney } from '@/lib/money'
 import type { Acct } from '@/features/transactions/routing'
 import { api } from '@/features/transactions/rules'
@@ -16,7 +16,6 @@ export function HousingBills() {
   const [accts, setAccts] = useState<Acct[]>([])
   const [rules, setRules] = useState<Rule[]>([])
   const [kind, setKind] = useState<'Rent' | 'Mortgage'>('Rent')
-  const [account, setAccount] = useState('')
   const [search, setSearch] = useState('')
   const [found, setFound] = useState<Found[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -35,7 +34,7 @@ export function HousingBills() {
     if (!r.ok) { setMsg({ ok: null, error: r.error }); return null }
     return r.data
   }
-  const find = async (e: FormEvent) => { e.preventDefault(); setFound(null); setFound(await send<Found[]>('POST', '/api/bill-rules/find', { account, search })) }
+  const find = async (e: FormEvent) => { e.preventDefault(); setFound(null); setFound(await send<Found[]>('POST', '/api/bill-rules/find', { search })) }
   async function add(f: Found) {
     const r = await send<{ matched: number }>('POST', '/api/bill-rules', { simplefin_account_id: f.account, pattern: f.pattern, kind })
     if (!r) return
@@ -65,13 +64,12 @@ export function HousingBills() {
       ) : null}
       <Segmented legend="Type of payment" value={kind} options={[...KINDS]} onChange={setKind} />
       <form onSubmit={(e) => void find(e)} className="flex flex-wrap items-end gap-3">
-        <Select label="Account it is paid from" value={account} onChange={(v) => { setAccount(v); setFound(null) }} options={[{ value: '', label: 'Choose…' }, ...accts.filter((a) => !a.stale && !a.transactions).map((a) => ({ value: a.id, label: `${a.name} (${a.org})` }))]} />
         <label className="block w-full max-w-md text-sm"><span className="font-semibold">Words in the bank&apos;s description (optional)</span>
           <input type="search" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Leave empty to look for likely ones" className={input} /></label>
-        <button type="submit" disabled={busy || !account} className={primary}>{busy ? 'Checking the bank feed…' : 'Find my payment'}</button>
+        <button type="submit" disabled={busy} className={primary}>{busy ? 'Looking…' : 'Find my payment'}</button>
       </form>
       {msg.error ? <p role="alert" className="text-sm font-semibold text-alert">{msg.error}</p> : msg.ok ? <p role="status" className="text-sm font-semibold">{msg.ok}</p> : null}
-      {found && !found.length ? <p role="status" className="text-sm">Nothing found in this account in the last 90 days. Try another account, or a word from your bank statement.</p> : null}
+      {found && !found.length ? <p role="status" className="text-sm">Nothing found. Try a word from your bank statement. The search covers payments the bank sync has collected, about the last 40 days at first, from accounts with Transactions switched off. A payment under $300 is found only if its description mentions rent, a mortgage or housing.</p> : null}
       {found?.length ? <>
         <p className="text-sm">Pick your {kind.toLowerCase()} payment. Do not pick a payment that pays off a credit card, because the card&apos;s purchases are already counted.</p>
         <ul className="space-y-3">{found.map((f) => (

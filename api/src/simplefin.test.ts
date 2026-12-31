@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { app } from './index'
-import { reconnected, runSync } from './simplefin'
+import { fetchPayload, reconnected, runSync } from './simplefin'
 import { sqliteD1 } from './sqlite-d1'
 
 const URL_ = 'https://user:p%40ss@bridge.example/simplefin'
@@ -134,4 +134,15 @@ test('nothing is stale before a sync has stamped an account, or when only one ac
   expect(((await (await json(e, '/api/simplefin/status')).json()) as { stale: unknown[] }).stale).toEqual([])
   await runSync(e, NOW, bridge({ accounts: [acct()] }))
   expect(((await (await json(e, '/api/simplefin/status')).json()) as { stale: unknown[] }).stale).toEqual([])
+})
+
+test('asking for one account names it, and gives up with a clear error', async () => {
+  const seen: string[] = []
+  const answer = (async (u: string) => { seen.push(u); return Response.json({}) }) as unknown as typeof fetch
+  await fetchPayload('https://u:p@bridge.example/simplefin', NOW, answer, 89, 'A&B')
+  expect(new URL(seen[0]!).searchParams.getAll('account')).toEqual(['A&B'])
+  const spy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+  const slow = (async (_: string, o: RequestInit) => { o.signal!.throwIfAborted() }) as unknown as typeof fetch
+  await expect(fetchPayload('https://u:p@bridge.example/simplefin', NOW, slow, 89, 'A')).rejects.toThrow(/took too long/)
+  spy.mockRestore()
 })

@@ -64,7 +64,7 @@ The Overview uses real deposits for a completed month, per person, only when non
 Deploy order: apply migrations (`0007`) to every profile's database before `npm run deploy`, or the Overview fails with "no such table".
 
 ## Rent and mortgage from checking (Inputs & Budget page)
-A rule names a synced account whose Transactions switch is off and a piece of the bank's description. Matching payments go to `bill_payments`, never to `transactions`. The `housing` view leaves out a payment when `transactions` has an expense within 10 days with the same category or amount, and `spending` counts the rest. Adding a rule reads 89 days back; the sync then keeps it current.
+A rule names a synced account whose Transactions switch is off and a piece of the bank's description. Matching payments go to `bill_payments`, never to `transactions`. The `housing` view leaves out a payment when `transactions` has an expense within 10 days with the same category or amount, and `spending` counts the rest. Each sync also saves likely payments from those accounts (housing words, or $300 and up, kept 100 days) in the setting `bill_candidates`; the search and new rules read that, so nobody waits for SimpleFIN.
 
 ## Shared expenses (Transactions page)
 `transactions` keeps the bank's full charge; `shares` holds the household's part of it (0 = a settlement, not spending) and `friend_expenses` holds what friends paid for. Reports read the `spending` view, which combines them. The share alone decides what counts.

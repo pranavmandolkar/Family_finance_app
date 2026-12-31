@@ -8,28 +8,30 @@ beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }) })
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 const tx = (id: string, d: string, amount: string, description: string, over: object = {}) => ({ id, posted: Date.parse(`${d}T12:00:00Z`) / 1000, amount, description, ...over })
 const RENT = [tx('R1', '2026-10-01', '-2000.00', 'BILT HOUSING ACH 88121 WEB'), tx('R2', '2026-11-02', '-2000.00', 'BILT HOUSING ACH 90417 WEB'), tx('R3', '2026-12-01', '-2010.00', 'BILT HOUSING ACH 93001 WEB')]
-const OTHER = [tx('C', '2026-12-05', '-300.00', 'BILT CARD PAYMENT'), tx('G', '2026-12-06', '-40.00', 'GROCERY'), tx('I', '2026-12-07', '500.00', 'RENT REFUND'), tx('P', '2026-12-21', '-2000.00', 'BILT HOUSING ACH 1', { pending: true })]
+const OTHER = [tx('C', '2026-12-05', '-300.00', 'BILT CARD PAYMENT'), tx('G', '2026-12-06', '-40.00', 'GROCERY'), tx('B', '2026-12-08', '-450.00', 'BIG FURNITURE'), tx('I', '2026-12-07', '500.00', 'RENT REFUND'), tx('P', '2026-12-21', '-2000.00', 'BILT HOUSING ACH 1', { pending: true })]
 const feed = (transactions: object[], id = 'CHK') => (async () => Response.json({ accounts: [{ id, name: 'Checking', org: { name: 'Bank' }, balance: '10', transactions }] })) as unknown as typeof fetch
 
-async function setup(transactions: object[] = [...RENT, ...OTHER]) {
+async function setup(transactions: object[] = [...RENT, ...OTHER], sync = true) {
   const e = { DB: sqliteD1(), ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '', DEV_BYPASS_AUTH: '1', SIMPLEFIN_ACCESS_URL: 'https://u:p@bridge.example/simplefin' }
   await e.DB.prepare("INSERT INTO settings(key, value) VALUES ('simplefin_accounts', ?)").bind(JSON.stringify({ CHK: { name: 'Checking', org: 'Bank', custom_bank: '', net_worth: true, transactions: false, last_seen: '' } })).run()
-  vi.stubGlobal('fetch', feed(transactions))
+  if (sync) await runSync(e, NOW, feed(transactions))
+  const bank = vi.fn()
+  vi.stubGlobal('fetch', bank) // only the sync may wait for SimpleFIN
   const call = async (method: string, path: string, body?: unknown) => {
     const r = await app.request(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }, e)
     return { status: r.status, json: (await r.json()) as any }
   }
   const spent = async () => (await call('GET', '/api/transactions')).json.map((x: any) => [x.Date, x.Amount, x.Enhanced_Category])
   const charge = (id: string, date: string, cents: number, category: string, expense = 1) => e.DB.prepare('INSERT INTO transactions(id, date, description, amount_cents, enhanced_category, is_expense) VALUES (?, ?, ?, ?, ?, ?)').bind(id, date, id, cents, category, expense).run()
-  return { e, call, spent, charge }
+  return { e, call, spent, charge, bank }
 }
 const RULE = { simplefin_account_id: 'CHK', pattern: 'BILT HOUSING ACH', kind: 'Rent' }
 
 test('likely payments are found and grouped by wording, without saving anything', async () => {
   const { call, spent } = await setup()
-  const found = (await call('POST', '/api/bill-rules/find', { account: 'CHK' })).json
+  const found = (await call('POST', '/api/bill-rules/find', {})).json
   expect(found.map((g: any) => [g.pattern, g.payments.length])).toEqual([['BILT CARD PAYMENT', 1], ['BILT HOUSING ACH', 3]])
-  expect((await call('POST', '/api/bill-rules/find', { account: 'CHK', search: 'groc' })).json.map((g: any) => g.pattern)).toEqual(['GROCERY'])
+  expect((await call('POST', '/api/bill-rules/find', { search: 'big' })).json.map((g: any) => g.pattern)).toEqual(['BIG FURNITURE'])
   expect(await spent()).toEqual([])
 })
 
@@ -79,18 +81,16 @@ test('a rule follows an account that comes back under a new id, and bad rules ar
   expect((await call('DELETE', '/api/bill-rules/99')).status).toBe(404)
 })
 
-test('only the chosen account is asked for, and a slow bank is a clear error that saves nothing', async () => {
-  const { call } = await setup()
-  const ask = vi.fn(feed(RENT) as (url: string) => Promise<Response>)
-  vi.stubGlobal('fetch', ask)
-  expect((await call('POST', '/api/bill-rules/find', {})).status).toBe(400)
-  expect(ask).not.toHaveBeenCalled()
-  await call('POST', '/api/bill-rules/find', { account: 'CHK' })
-  await call('POST', '/api/bill-rules/find', { account: 'A&B' })
-  expect(ask.mock.calls.map(([u]) => new URL(u).searchParams.getAll('account'))).toEqual([['CHK'], ['A&B']])
-  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
-  vi.stubGlobal('fetch', async (_: string, o: RequestInit) => { o.signal!.throwIfAborted() })
-  expect(await call('POST', '/api/bill-rules', RULE)).toMatchObject({ status: 502, json: { error: expect.stringMatching(/took too long/) } })
-  vi.restoreAllMocks()
-  expect((await call('GET', '/api/bill-rules')).json).toEqual([])
+test('searching and adding never wait for SimpleFIN; they use what the syncs collected', async () => {
+  const none = await setup([], false)
+  for (const [path, body] of [['/api/bill-rules/find', {}], ['/api/bill-rules', RULE]] as const) expect(await none.call('POST', path, body)).toMatchObject({ status: 409, json: { error: expect.stringMatching(/Sync now/) } })
+  const { e, call, bank } = await setup()
+  await runSync(e, new Date('2027-01-05T12:00:00Z'), feed([{ ...RENT[2]!, id: 'R3-NEW' }, tx('R4', '2027-01-04', '-2010.00', 'BILT HOUSING ACH 95555 WEB')])) // a later, shorter window
+  const kept = async () => (await call('POST', '/api/bill-rules/find', { search: 'housing' })).json.flatMap((g: any) => g.payments.map((p: any) => p.date))
+  expect(await kept()).toEqual(['2027-01-04', '2026-12-01', '2026-11-02', '2026-10-01'])
+  await runSync(e, new Date('2027-01-20T12:00:00Z'), feed([]))
+  expect(await kept()).toEqual(['2027-01-04', '2026-12-01', '2026-11-02'])
+  expect((await call('POST', '/api/bill-rules', RULE)).json).toMatchObject({ matched: 3 })
+  expect((await e.DB.prepare("SELECT value FROM settings WHERE key = 'bill_candidates'").first<{ value: string }>())!.value).not.toContain('GROCERY')
+  expect(bank).not.toHaveBeenCalled()
 })
