@@ -3,6 +3,7 @@ import { Live } from '@/lib/api'
 import { CategoriesManager } from './CategoriesManager'
 import { reload, type Data } from './client'
 import { DepositRules } from './DepositRules'
+import { HousingBills } from './HousingBills'
 import { ItemSection } from './ItemSection'
 
 export function InputsView({ initial }: { initial: Data }) {
@@ -22,6 +23,7 @@ export function InputsView({ initial }: { initial: Data }) {
       </header>
       <ItemSection route="income" rows={data.income} categories={[]} subcategories={[]} onChanged={refresh} />
       <DepositRules persons={data.income.flatMap((i) => i.person ?? [])} />
+      <HousingBills />
       <ItemSection route="payments" rows={data.payments} categories={data.categories.recurring} subcategories={subs} onChanged={refresh} />
       <ItemSection route="budget" rows={data.budget} categories={data.categories.budget} subcategories={subs} onChanged={refresh} />
       <ItemSection route="adjustments" rows={data.adjustments} categories={[]} subcategories={subs} onChanged={refresh} />

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Env } from './env'
 import type { Batch } from './importer/merge'
 import { loadIncome, matchDeposits, problem, storeDeposits } from './income'
+import { loadBills, matchBills, storeBills, type BillRule } from './housing'
 import { storePayments, transactionsOff } from './shared'
 import { storeBatch } from './upload'
 
@@ -74,7 +75,8 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
     settings[id] = settings[old]!; delete settings[old]
     if (known.has(old)) { known.set(id, known.get(old)!); known.delete(old) }
     stmts.push(db.prepare('UPDATE accounts SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old),
-      db.prepare('UPDATE income_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old))
+      db.prepare('UPDATE income_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old),
+      db.prepare('UPDATE bill_rules SET simplefin_account_id = ? WHERE simplefin_account_id = ?').bind(id, old))
   }
 
   const batches = new Map<string, Batch[]>() // by bank: a merge only dedups against its own bank
@@ -119,6 +121,14 @@ export async function syncSimplefin(db: D1Database, accessUrl: string, now = new
   for (const [bank, rows] of batches) { const r = await storeBatch(db, rows, bank, from); added += r.added; replaced += r.replaced }
 
   await storePayments(db, transactionsOff(accounts, settings))
+
+  // Rent and mortgage. Read after the batch above, like the paychecks below, so a rule already follows an account that came back under a new id.
+  const bills = (await db.prepare('SELECT id, simplefin_account_id, pattern, category, sub_category FROM bill_rules ORDER BY id').all<BillRule>()).results
+  if (bills.length) {
+    const found = storeBills(db, matchBills(bills, transactionsOff(accounts, settings)))
+    if (found.length) await db.batch(found)
+    for (const r of await loadBills(db, now.toISOString().slice(0, 10))) if (r.problem) warnings.unshift(`${r.category} "${r.pattern}": ${r.problem}`)
+  }
 
   // Paychecks, whatever the account's Transactions switch says. After the batch above, so a rule already follows an account that came back under a new id.
   const { rules } = await loadIncome(db)
